@@ -12,31 +12,9 @@ const CARTRIDGES: Array[Dictionary] = [
 		"title": "ASTRO BURST '84",
 		"genre": "SHMUP · BULLET GRAZE",
 		"year": "1984",
-		"accent_color": Color(0.9137, 0.5294, 0.5529, 1.0), # Strawberry Pink #E9878D
+		"accent_color": Color(1.0000, 0.3020, 0.4275, 1.0),
 		"scene_path": "res://minigames/astro_burst/minigame_astro_burst.tscn",
-		"music_path": "res://assets/music/intro-cartucho-1.mp3",
-		"high_score": 0
-	},
-	{
-		"id": "neon_rebound",
-		"channel": "CH-04",
-		"title": "NEON REBOUND",
-		"genre": "ARCADE · PARRY & SMASH",
-		"year": "1986",
-		"accent_color": Color(0.4980, 0.6863, 0.7686, 1.0), # Sky Blue #7FAFC4
-		"scene_path": "res://minigames/neon_rebound/minigame_neon_rebound.tscn",
-		"music_path": "res://assets/music/intro-cartucho-2.mp3",
-		"high_score": 0
-	},
-	{
-		"id": "gravi_runner",
-		"channel": "CH-05",
-		"title": "GRAVI RUNNER",
-		"genre": "RUNNER · GRAVEDAD INVERSA",
-		"year": "1988",
-		"accent_color": Color(0.7176, 0.8471, 0.7569, 1.0), # Pistachio Green #B7D8C1
-		"scene_path": "res://minigames/gravi_runner/minigame_gravi_runner.tscn",
-		"music_path": "res://assets/music/intro-cartucho-3.mp3",
+		"music_path": "res://assets/music/intro.mp3",
 		"high_score": 0
 	}
 ]
@@ -86,6 +64,12 @@ func _ready() -> void:
 	_update_music_switch_visual()
 	tv_static_overlay.visible = false
 	no_signal_label.visible = false
+	if prev_button:
+		prev_button.visible = false
+	if next_button:
+		next_button.visible = false
+	if page_indicator_label:
+		page_indicator_label.visible = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if active_minigame != null or is_transitioning:
@@ -167,6 +151,12 @@ func _play_channel_switch_static(channel_name: String, target_game_id: String, m
 
 	tv_static_overlay.visible = false
 	no_signal_label.visible = false
+	if prev_button:
+		prev_button.visible = false
+	if next_button:
+		next_button.visible = false
+	if page_indicator_label:
+		page_indicator_label.visible = false
 	cartridge_preview.set_game(target_game_id)
 	RetroAudio.play_cartridge_music(music_path, true)
 

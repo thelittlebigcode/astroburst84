@@ -848,6 +848,7 @@ func _open_ship_select(for_continue: bool) -> void:
 	is_ship_select = true
 	_ship_select_for_continue = for_continue
 	ship_select_dimmer.visible = true
+	RetroAudio.play_cartridge_music("res://assets/music/menu.mp3", true)
 	play_button.visible = not for_continue
 	difficulty_row.visible = not for_continue
 	_update_ship_selection()
@@ -1770,7 +1771,7 @@ func _show_galaxy_map() -> void:
 	is_galaxy_map = true
 	galaxy_map_timer = 0.0
 	galaxy_map_dimmer.visible = true
-	RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
+	RetroAudio.play_cartridge_music("res://assets/music/menu.mp3", true)
 	var next_lvl: int = current_level + 1
 	map_status_label.text = "MISIÓN %d COMPLETADA\nRUMBO A MISIÓN %d: %s" % [current_level, next_lvl, LEVEL_NAMES[next_lvl - 1]]
 	if map_canvas:
