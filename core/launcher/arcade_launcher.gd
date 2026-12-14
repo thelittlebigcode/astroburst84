@@ -14,7 +14,7 @@ const CARTRIDGES: Array[Dictionary] = [
 		"year": "1984",
 		"accent_color": Color(1.0000, 0.3020, 0.4275, 1.0),
 		"scene_path": "res://minigames/astro_burst/minigame_astro_burst.tscn",
-		"music_path": "res://assets/music/intro.mp3",
+		"music_path": "res://assets/music/welcome.mp3",
 		"high_score": 0
 	}
 ]
@@ -48,6 +48,15 @@ const CARTRIDGES: Array[Dictionary] = [
 @onready var next_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/NextButton
 @onready var page_indicator_label: Label = $SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/PageIndicator
 @onready var play_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/PlayButton
+@onready var starfield_canvas: Control = $StarfieldCanvas
+@onready var settings_dimmer: ColorRect = $SettingsDimmer
+@onready var sound_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/SoundToggleBtn
+@onready var crt_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/CrtToggleBtn
+@onready var reset_score_btn: Button = $SettingsDimmer/Center/Panel/VBox/ResetScoreBtn
+@onready var crt_overlay: ColorRect = $CRTLayer/CRTOverlay
+
+var crt_enabled: bool = true
+var _menu_stars: Array[Dictionary] = []
 
 var current_index: int = 0
 var active_minigame: MinigameBase = null
@@ -58,6 +67,7 @@ var _channel_switch_id: int = 0
 func _ready() -> void:
 	_apply_safe_area()
 	_setup_retro_icons()
+	_init_menu_stars()
 	RetroAudio.set_music_muted(SaveManager.music_muted)
 	_init_scores()
 	_update_cartridge_display(false)
@@ -70,6 +80,43 @@ func _ready() -> void:
 		next_button.visible = false
 	if page_indicator_label:
 		page_indicator_label.visible = false
+
+func _init_menu_stars() -> void:
+	_menu_stars.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	var sizes: Array[float] = [1.5, 2.5, 4.0]
+	for i in range(48):
+		var sz: float = sizes[i % 3]
+		var spd: float = 16.0 + sz * 11.0
+		_menu_stars.append({
+			"pos": Vector2(rng.randf_range(0.0, 360.0), rng.randf_range(0.0, 640.0)),
+			"size": sz,
+			"speed": spd,
+			"alpha": rng.randf_range(0.35, 0.90)
+		})
+	if starfield_canvas:
+		starfield_canvas.draw.connect(_on_starfield_draw)
+
+func _process(delta: float) -> void:
+	if _menu_stars.is_empty() or active_minigame != null:
+		return
+	var w: float = maxf(360.0, size.x)
+	for s in _menu_stars:
+		s["pos"].x += float(s["speed"]) * delta
+		if s["pos"].x > w + 6.0:
+			s["pos"].x = -6.0
+	if starfield_canvas:
+		starfield_canvas.queue_redraw()
+
+func _on_starfield_draw() -> void:
+	if not starfield_canvas:
+		return
+	for s in _menu_stars:
+		var sz: float = float(s["size"])
+		var a: float = float(s["alpha"])
+		var col: Color = Color(1.0, 0.9608, 0.8392, a) if sz < 3.0 else Color(0.3608, 0.8824, 0.9020, a)
+		starfield_canvas.draw_rect(Rect2(s["pos"], Vector2(sz, sz)), col)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if active_minigame != null or is_transitioning:
@@ -194,6 +241,46 @@ func _on_exit_game_pressed() -> void:
 	RetroAudio.play_ui_click()
 	RetroAudio.stop_cartridge_music()
 	get_tree().quit()
+
+func _on_settings_pressed() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	_update_settings_ui()
+	settings_dimmer.visible = true
+
+func _on_settings_close_pressed() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	settings_dimmer.visible = false
+
+func _on_settings_sound_pressed() -> void:
+	_on_music_switch_pressed()
+	_update_settings_ui()
+
+func _on_settings_crt_pressed() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	crt_enabled = not crt_enabled
+	if crt_overlay:
+		crt_overlay.visible = crt_enabled
+	_update_settings_ui()
+
+func _on_settings_reset_score_pressed() -> void:
+	Haptics.pulse_medium()
+	RetroAudio.play_ui_click()
+	high_scores["astro_burst"] = 0
+	if SaveManager.has_method("reset_high_scores"):
+		SaveManager.reset_high_scores()
+	elif SaveManager.has_method("set_high_score"):
+		SaveManager.set_high_score("astro_burst", 0)
+	_update_cartridge_display(false)
+	reset_score_btn.text = "¡PUNTAJE REINICIADO!"
+
+func _update_settings_ui() -> void:
+	var active: bool = not RetroAudio.is_music_muted
+	sound_toggle_btn.text = "SONIDO: SI" if active else "SONIDO: NO"
+	crt_toggle_btn.text = "MODO CRT: SI" if crt_enabled else "MODO CRT: NO"
+	reset_score_btn.text = "RESETEAR PUNTAJE"
 
 func _on_play_pressed() -> void:
 	if is_transitioning or active_minigame != null:

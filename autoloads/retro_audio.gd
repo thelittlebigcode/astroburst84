@@ -105,13 +105,14 @@ func toggle_music_mute() -> bool:
 func set_music_ducking(ducked: bool) -> void:
 	music_player.volume_db = linear_to_db(0.5) if ducked else 0.0
 
-func _play_sfx(wav: AudioStreamWAV, volume_db: float = 0.0) -> void:
+func _play_sfx(wav: AudioStreamWAV, volume_db: float = 0.0, vary_pitch: bool = true) -> void:
 	if wav == null or sfx_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
 	_sfx_pool_idx = (_sfx_pool_idx + 1) % sfx_pool.size()
 	p.stream = wav
 	p.volume_db = volume_db
+	p.pitch_scale = randf_range(0.94, 1.07) if vary_pitch else 1.0
 	p.play()
 
 func play_tv_static() -> void:
@@ -128,7 +129,7 @@ func play_insert_jingle() -> void:
 		ui_player.play()
 
 func play_laser() -> void:
-	_play_sfx(sfx_laser_wav, -8.0)
+	_play_sfx(sfx_laser_wav, -6.5)
 
 func play_graze() -> void:
 	_play_sfx(sfx_graze_wav, -6.0)
@@ -166,7 +167,7 @@ func play_gameover() -> void:
 	_play_sfx(sfx_gameover_wav, -2.0)
 
 func play_powerup() -> void:
-	_play_sfx(sfx_powerup_wav, -3.0)
+	_play_sfx(sfx_powerup_wav, -2.0, false)
 
 func play_boss_warning() -> void:
 	_play_sfx(sfx_warning_wav, -4.0)

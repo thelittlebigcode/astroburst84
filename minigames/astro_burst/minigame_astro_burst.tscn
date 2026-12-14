@@ -251,14 +251,17 @@ mouse_filter = 2
 [node name="BossBox" type="VBoxContainer" parent="HUDLayer/HUD"]
 visible = false
 layout_mode = 1
-anchors_preset = 8
+anchors_preset = 7
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
+anchor_bottom = 1.0
 offset_left = -92.0
-offset_top = 68.0
+offset_top = -38.0
 offset_right = 92.0
-offset_bottom = 88.0
+offset_bottom = -12.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 3
 
@@ -784,6 +787,14 @@ theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("StyleBoxFlat_play_primary")
 text = "JUGAR"
 
+[node name="CancelBtn" type="Button" parent="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0000, 0.9608, 0.8392, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_seafoam")
+text = "CANCELAR"
+
 [node name="GameOverDimmer" type="ColorRect" parent="HUDLayer/HUD"]
 visible = false
 layout_mode = 1
@@ -884,5 +895,6 @@ text = "EXPULSAR CARTUCHO"
 [connection signal="pressed" from="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox/LevelTestRow/L6" to="." method="_on_test_level_pressed" binds= [6]]
 [connection signal="pressed" from="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox/LevelTestRow/L7" to="." method="_on_test_level_pressed" binds= [7]]
 [connection signal="pressed" from="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox/PlayBtn" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox/CancelBtn" to="." method="_on_ship_select_cancel_pressed"]
 [connection signal="pressed" from="HUDLayer/HUD/GameOverDimmer/Center/GameOverPanel/VBox/RetryBtn" to="." method="_on_retry_pressed"]
 [connection signal="pressed" from="HUDLayer/HUD/GameOverDimmer/Center/GameOverPanel/VBox/EjectBtn" to="." method="_on_exit_pressed"]

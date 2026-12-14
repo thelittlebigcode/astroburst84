@@ -848,7 +848,7 @@ func _open_ship_select(for_continue: bool) -> void:
 	is_ship_select = true
 	_ship_select_for_continue = for_continue
 	ship_select_dimmer.visible = true
-	RetroAudio.play_cartridge_music("res://assets/music/menu.mp3", true)
+	RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
 	play_button.visible = not for_continue
 	difficulty_row.visible = not for_continue
 	_update_ship_selection()
@@ -861,6 +861,19 @@ func _on_difficulty_selected(diff_id: int) -> void:
 	Haptics.pulse_light()
 	RetroAudio.play_ui_click()
 	_update_difficulty_buttons()
+
+func _on_ship_select_cancel_pressed() -> void:
+	if not is_ship_select:
+		return
+	Haptics.pulse_medium()
+	RetroAudio.play_ui_click()
+	is_ship_select = false
+	ship_select_dimmer.visible = false
+	if _ship_select_for_continue:
+		_ship_select_for_continue = false
+		_show_continue_prompt()
+	else:
+		request_exit()
 
 func _update_difficulty_buttons() -> void:
 	var btns: Array[Button] = [diff_escudero_btn, diff_caballero_btn, diff_guerrero_btn]
@@ -882,19 +895,19 @@ func _get_selection_style(selected: bool) -> StyleBoxFlat:
 	return style
 
 func _get_diff_hp_mult() -> float:
-	return 0.62 if difficulty_level == 0 else (1.55 if difficulty_level == 2 else 1.0)
+	return 0.43 if difficulty_level == 0 else (1.08 if difficulty_level == 2 else 0.70)
 
 func _get_diff_fire_cd_mult() -> float:
-	return 1.75 if difficulty_level == 0 else (0.62 if difficulty_level == 2 else 1.0)
+	return 2.50 if difficulty_level == 0 else (0.89 if difficulty_level == 2 else 1.43)
 
 func _get_diff_bullet_spd_mult() -> float:
-	return 0.68 if difficulty_level == 0 else (1.38 if difficulty_level == 2 else 1.0)
+	return 0.48 if difficulty_level == 0 else (0.97 if difficulty_level == 2 else 0.70)
 
 func _get_diff_spawn_mult() -> float:
-	return 1.65 if difficulty_level == 0 else (0.62 if difficulty_level == 2 else 1.0)
+	return 2.36 if difficulty_level == 0 else (0.89 if difficulty_level == 2 else 1.43)
 
 func _get_diff_damage() -> int:
-	return 12 if difficulty_level == 0 else (45 if difficulty_level == 2 else HIT_DAMAGE)
+	return 8 if difficulty_level == 0 else (31 if difficulty_level == 2 else 18)
 
 func _on_ship_selected(ship_id: int) -> void:
 	if not is_ship_select:
@@ -2089,7 +2102,7 @@ func _update_special_prizes(delta: float) -> void:
 	for i in range(special_prizes.size() - 1, -1, -1):
 		var sp: SpecialPrizeData = special_prizes[i]
 		sp.age += delta
-		sp.pos.y += sp.speed * delta
+		sp.pos.y += sp.speed * 1.30 * delta
 		sp.pos.x = clampf(sp.base_x + sin(sp.age * sp.wave_freq) * sp.wave_amp, play_min.x + 18.0, play_max.x - 18.0)
 
 		if sp.pos.distance_to(player_pos) <= 22.0:

@@ -4,6 +4,47 @@
 [ext_resource type="Script" path="res://core/launcher/cartridge_preview.gd" id="3_preview"]
 [ext_resource type="Shader" path="res://core/shaders/tv_static_noise.gdshader" id="4_static_shader"]
 [ext_resource type="Theme" path="res://core/launcher/retro_theme.tres" id="5_retro_theme"]
+[ext_resource type="Texture2D" path="res://assets/intro/4-nombre.png" id="6_brand_logo"]
+
+[sub_resource type="Shader" id="Shader_bg_radial"]
+code = "shader_type canvas_item;
+void fragment() {
+	vec3 c_top = vec3(0.1686, 0.0980, 0.2392);
+	vec3 c_bot = vec3(0.0500, 0.0800, 0.1300);
+	float t = clamp((UV.y - 0.70) / 0.30, 0.0, 1.0);
+	COLOR = vec4(mix(c_top, c_bot, t), 1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bg_radial"]
+shader = SubResource("Shader_bg_radial")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_panel"]
+bg_color = Color(0.04, 0.05, 0.11, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3608, 0.8824, 0.9020, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+
+[sub_resource type="Shader" id="Shader_crt_90s"]
+code = "shader_type canvas_item;
+void fragment() {
+	float scan = sin(FRAGCOORD.y * 3.14159) * 0.5 + 0.5;
+	float grid = sin(FRAGCOORD.x * 3.14159) * 0.5 + 0.5;
+	float dark = mix(0.22, 0.0, scan) + mix(0.06, 0.0, grid);
+	COLOR = vec4(0.0, 0.0, 0.02, dark);
+}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt_90s"]
+shader = SubResource("Shader_crt_90s")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_switch_track"]
 bg_color = Color(1.0000, 0.3020, 0.4275, 1)
@@ -179,6 +220,7 @@ theme = ExtResource("5_retro_theme")
 script = ExtResource("1_launcher")
 
 [node name="Background60" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_bg_radial")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -186,6 +228,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.1686, 0.0980, 0.2392, 1)
+
+[node name="StarfieldCanvas" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="AccentStripTop" type="ColorRect" parent="Background60"]
 visible = false
@@ -233,14 +284,16 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
-offset_top = 14.0
+offset_top = 28.0
 offset_right = -18.0
-offset_bottom = -16.0
+offset_bottom = -28.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
+alignment = 1
 
 [node name="TopBar" type="HBoxContainer" parent="SafeAreaRoot/LauncherUI/MainVBox"]
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 6
 
@@ -288,23 +341,13 @@ offset_bottom = 13.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_switch_knob")
 
-[node name="BrandHeader" type="VBoxContainer" parent="SafeAreaRoot/LauncherUI/MainVBox"]
+[node name="BrandLogo" type="TextureRect" parent="SafeAreaRoot/LauncherUI/MainVBox"]
+custom_minimum_size = Vector2(300, 96)
 layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="PocketTitle" type="Label" parent="SafeAreaRoot/LauncherUI/MainVBox/BrandHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1.0000, 0.9608, 0.8392, 1)
-theme_override_font_sizes/font_size = 24
-text = "POCKET"
-horizontal_alignment = 1
-
-[node name="ArcadeTitle" type="Label" parent="SafeAreaRoot/LauncherUI/MainVBox/BrandHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1.0000, 0.3020, 0.4275, 1)
-theme_override_font_sizes/font_size = 22
-text = "ARCADE '80s"
-horizontal_alignment = 1
+size_flags_horizontal = 4
+texture = ExtResource("6_brand_logo")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="GapTop" type="Control" parent="SafeAreaRoot/LauncherUI/MainVBox"]
 custom_minimum_size = Vector2(0, 8)
@@ -335,6 +378,7 @@ theme_override_font_sizes/font_size = 8
 text = "1984 · SHMUP · BULLET GRAZE"
 
 [node name="TitleLabel" type="Label" parent="SafeAreaRoot/LauncherUI/MainVBox"]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1.0000, 0.9608, 0.8392, 1)
 theme_override_font_sizes/font_size = 18
@@ -514,12 +558,12 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_btn_hover")
 icon_alignment = 1
 
 [node name="GapActions" type="Control" parent="SafeAreaRoot/LauncherUI/MainVBox"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
 [node name="ActionButtons" type="VBoxContainer" parent="SafeAreaRoot/LauncherUI/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
 [node name="PlayButton" type="Button" parent="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons"]
 custom_minimum_size = Vector2(260, 40)
@@ -530,7 +574,18 @@ theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_play_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_play_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_btn_pressed")
-text = "INSERTAR Y JUGAR"
+text = "COMENZAR"
+
+[node name="SettingsButton" type="Button" parent="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons"]
+custom_minimum_size = Vector2(260, 32)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1.0000, 0.9608, 0.8392, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_btn_hover")
+text = "CONFIGURACIÓN"
 
 [node name="ExitButton" type="Button" parent="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons"]
 custom_minimum_size = Vector2(260, 32)
@@ -551,4 +606,80 @@ size_flags_vertical = 3
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/PrevButton" to="." method="_on_prev_pressed"]
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/NextButton" to="." method="_on_next_pressed"]
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/ExitButton" to="." method="_on_exit_game_pressed"]
+
+[node name="SettingsDimmer" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.06, 0.92)
+
+[node name="Center" type="CenterContainer" parent="SettingsDimmer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="SettingsDimmer/Center"]
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings_panel")
+
+[node name="VBox" type="VBoxContainer" parent="SettingsDimmer/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="SettingsDimmer/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0000, 0.7216, 0.2980, 1)
+theme_override_font_sizes/font_size = 14
+text = "CONFIGURACIÓN"
+horizontal_alignment = 1
+
+[node name="SoundToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "SONIDO: SI"
+
+[node name="CrtToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "MODO CRT: SI"
+
+[node name="ResetScoreBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_play_btn")
+text = "RESETEAR PUNTAJE"
+
+[node name="CloseSettingsBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "CERRAR"
+
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/SoundToggleBtn" to="." method="_on_settings_sound_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CrtToggleBtn" to="." method="_on_settings_crt_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/ResetScoreBtn" to="." method="_on_settings_reset_score_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn" to="." method="_on_settings_close_pressed"]
+
+[node name="CRTLayer" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="CRTOverlay" type="ColorRect" parent="CRTLayer"]
+material = SubResource("ShaderMaterial_crt_90s")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
