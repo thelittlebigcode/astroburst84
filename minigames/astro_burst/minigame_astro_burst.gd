@@ -84,6 +84,44 @@ const BOSS_NAMES: Array[String] = [
 	"OMEGA ECLIPSE"
 ]
 
+const STORY_DATA: Array[Dictionary] = [
+	{
+		"villain": "GENERAL KAELOR · IRON VANGUARD",
+		"intro": "El General Kaelor bloquea el perímetro exterior con su acorazado de hierro. ¡Rompe su defensa!",
+		"defeat": "El casco de Kaelor cede entre chispas. La ruta hacia la Nebulosa Vortex queda despejada."
+	},
+	{
+		"villain": "VIPER-X · NEON HYDRA",
+		"intro": "La IA Viper-X controla las tormentas de plasma de la nebulosa. ¡Desactiva sus núcleos!",
+		"defeat": "Los circuitos de Viper-X colapsan. Sus sistemas de neón se apagan en la oscuridad."
+	},
+	{
+		"villain": "NYX · PHANTOM VIPER",
+		"intro": "El corsario espectral Nyx acecha desde las sombras del abismo. ¡No pierdas de vista su silueta!",
+		"defeat": "El visor de Nyx se hace añicos. El Abismo Estelar vuelve a ser seguro."
+	},
+	{
+		"villain": "KRONOS · BIO-LEVIATHAN",
+		"intro": "La bestia biomecánica Kronos devora las rutas de suministro. ¡Destruye su coraza!",
+		"defeat": "El Leviatán cae vencido entre humo y bioluminiscencia. El Cinturón Kronos está libre."
+	},
+	{
+		"villain": "IGNIS · SOLAR TITAN",
+		"intro": "El Coloso Ignis absorbe la energía de la estrella carmesí. ¡Enfría su núcleo de plasma!",
+		"defeat": "La armadura de Ignis se extingue. La estrella carmesí recupera su brillo natural."
+	},
+	{
+		"villain": "ALMIRANTE VEX · CRIMSON CITADEL",
+		"intro": "La Almirante Vex custodia el último portal hacia el núcleo. ¡Supera su flota imperial!",
+		"defeat": "El monóculo de Vex estalla en mil pedazos. El Portal Andrómeda se abre ante ti."
+	},
+	{
+		"villain": "EMPERADOR MALAKOR · OMEGA ECLIPSE",
+		"intro": "El Emperador Malakor amenaza con extinguir la galaxia. ¡Es la batalla final!",
+		"defeat": "La corona de obsidiana de Malakor se rompe. ¡Has salvado la galaxia!"
+	}
+]
+
 class StarData extends RefCounted:
 	var pos: Vector2
 	var speed: float
@@ -734,6 +772,13 @@ var is_paused: bool = false
 var is_dying: bool = false
 var death_slowmo_timer: float = 0.0
 var is_boss_dying: bool = false
+var is_story_card: bool = false
+var _story_is_intro: bool = true
+var _story_dimmer: ColorRect = null
+var _story_portrait: TextureRect = null
+var _story_title_label: Label = null
+var _story_text_label: Label = null
+var _story_continue_btn: Button = null
 var boss_death_timer: float = 0.0
 var boss_death_burst_cd: float = 0.0
 var is_victory_flyout: bool = false
@@ -781,6 +826,7 @@ func _ready() -> void:
 		map_canvas.draw.connect(_on_map_canvas_draw)
 	if pause_glyph:
 		pause_glyph.draw.connect(_on_pause_glyph_draw)
+	_init_story_overlay()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -1054,10 +1100,10 @@ func _reset_state() -> void:
 
 func _start_level(lvl: int) -> void:
 	_update_playfield_bounds()
-	is_active = true
+	is_active = false
 	current_level = lvl
 	level_time_left = 90.0
-	level_intro_timer = 2.3
+	level_intro_timer = 0.0
 	boss_warning_timer = 0.0
 	boss = null
 	_clear_boss_rig()
@@ -1082,10 +1128,8 @@ func _start_level(lvl: int) -> void:
 	shield_timer = 0.0
 	bomb_flash_timer = 0.0
 
-	var sec_name: String = LEVEL_NAMES[lvl - 1]
-	_show_banner("MISIÓN %d:\n%s" % [lvl, sec_name], COL_SKY, 2.2, 16)
-	_play_level_music(lvl)
 	_update_hud()
+	_show_story_card(lvl, true)
 
 func _play_level_music(lvl: int) -> void:
 	var base: String = "res://assets/music/game1_level%d" % lvl
@@ -1174,7 +1218,7 @@ func _update_relative_touch_target(screen_pos: Vector2) -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 
-	if is_paused:
+	if is_paused or is_story_card:
 		return
 
 	# 1. Explosión de derrota del jugador en cámara lenta
@@ -1213,11 +1257,7 @@ func _process(delta: float) -> void:
 			boss = null
 			_clear_boss_rig()
 			boss_box.visible = false
-			if current_level >= MAX_LEVELS:
-				_show_end_screen(true)
-			else:
-
-				_start_victory_flyout()
+			_show_story_card(current_level, false)
 		return
 
 	# 3. Mensaje de felicitación + nave saliendo volando de la pantalla
@@ -2936,3 +2976,117 @@ func _draw_special_prize(sp: SpecialPrizeData) -> void:
 		SpecialType.SHIELD:
 			playfield.draw_arc(pos, 6.0, 0.0, TAU, 16, col, 2.0)
 			playfield.draw_circle(pos, 2.8, COL_VANILLA)
+
+func _init_story_overlay() -> void:
+	if not hud_root:
+		return
+	_story_dimmer = ColorRect.new()
+	_story_dimmer.name = "StoryDimmer"
+	_story_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_story_dimmer.color = Color(0.05, 0.03, 0.12, 0.96)
+	_story_dimmer.visible = false
+	_story_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	hud_root.add_child(_story_dimmer)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_story_dimmer.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(288.0, 0.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	style.set_content_margin_all(14)
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 18)
+	panel.add_child(vbox)
+
+	_story_title_label = Label.new()
+	_story_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_title_label.add_theme_font_size_override("font_size", 13)
+	_story_title_label.add_theme_color_override("font_color", COL_APRICOT)
+	vbox.add_child(_story_title_label)
+
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var portrait_style := StyleBoxFlat.new()
+	portrait_style.bg_color = Color(0.0, 0.0, 0.0, 1.0)
+	portrait_style.border_color = COL_SKY
+	portrait_style.set_border_width_all(2)
+	portrait_style.set_content_margin_all(2)
+	portrait_frame.add_theme_stylebox_override("panel", portrait_style)
+	vbox.add_child(portrait_frame)
+
+	_story_portrait = TextureRect.new()
+	_story_portrait.custom_minimum_size = Vector2(248.0, 152.0)
+	_story_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_story_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_story_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait_frame.add_child(_story_portrait)
+
+	_story_text_label = Label.new()
+	_story_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_text_label.add_theme_font_size_override("font_size", 11)
+	_story_text_label.add_theme_color_override("font_color", COL_VANILLA)
+	vbox.add_child(_story_text_label)
+
+	_story_continue_btn = Button.new()
+	_story_continue_btn.text = "CONTINUAR"
+	_story_continue_btn.custom_minimum_size = Vector2(160.0, 32.0)
+	_story_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_story_continue_btn.pressed.connect(_on_story_continue_pressed)
+	vbox.add_child(_story_continue_btn)
+
+func _show_story_card(lvl: int, is_intro: bool) -> void:
+	if not _story_dimmer:
+		return
+	is_story_card = true
+	_story_is_intro = is_intro
+	var idx: int = clampi(lvl - 1, 0, STORY_DATA.size() - 1)
+	var data: Dictionary = STORY_DATA[idx]
+	var prefix: String = "AMENAZA DETECTADA" if is_intro else "VILLANO DERROTADO"
+	_story_title_label.text = "%s\n%s" % [prefix, String(data.get("villain", ""))]
+	_story_title_label.add_theme_color_override("font_color", COL_STRAWBERRY if is_intro else COL_PISTACHIO)
+	_story_text_label.text = String(data.get("intro" if is_intro else "defeat", ""))
+
+	var suffix: String = "intro" if is_intro else "defeat"
+	var img_path: String = "res://assets/story/astro_burst/boss_%d_%s.jpg" % [lvl, suffix]
+	var portrait_frame: Control = _story_portrait.get_parent() as Control
+	if ResourceLoader.exists(img_path):
+		_story_portrait.texture = load(img_path)
+		_story_portrait.visible = true
+		if portrait_frame:
+			portrait_frame.visible = true
+	else:
+		_story_portrait.texture = null
+		_story_portrait.visible = false
+		if portrait_frame:
+			portrait_frame.visible = false
+
+	_story_dimmer.visible = true
+	if _story_continue_btn:
+		_story_continue_btn.grab_focus()
+
+func _on_story_continue_pressed() -> void:
+	if not is_story_card:
+		return
+	Haptics.pulse_medium()
+	RetroAudio.play_ui_click()
+	is_story_card = false
+	_story_dimmer.visible = false
+	if _story_is_intro:
+		is_active = true
+		level_intro_timer = 1.6
+		var sec_name: String = LEVEL_NAMES[current_level - 1]
+		_show_banner("MISIÓN %d:\n%s" % [current_level, sec_name], COL_SKY, 1.8, 16)
+		_play_level_music(current_level)
+	else:
+		if current_level >= MAX_LEVELS:
+			_show_end_screen(true)
+		else:
+			_start_victory_flyout()
