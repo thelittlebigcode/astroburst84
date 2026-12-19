@@ -84,6 +84,19 @@ const BOSS_NAMES: Array[String] = [
 	"OMEGA ECLIPSE"
 ]
 
+const BOSS_PALETTES: Array[Dictionary] = [
+	{"primary": Color("#7CFF00"), "secondary": Color("#9D00FF"), "complement": Color("#E6FF99")}, # 1 Zyrax
+	{"primary": Color("#FF4500"), "secondary": Color("#D50000"), "complement": Color("#FFD600")}, # 2 Kragor
+	{"primary": Color("#00E5FF"), "secondary": Color("#0066FF"), "complement": Color("#E0FFFF")}, # 3 Crion
+	{"primary": Color("#FF8C00"), "secondary": Color("#FF2A00"), "complement": Color("#FFEE00")}, # 4 Vulkan
+	{"primary": Color("#0099FF"), "secondary": Color("#B0C4DE"), "complement": Color("#00FFFF")}, # 5 Unit-09
+	{"primary": Color("#FF00CC"), "secondary": Color("#00FF66"), "complement": Color("#7A00CC")}, # 6 Zoltar
+	{"primary": Color("#FF1744"), "secondary": Color("#AA00FF"), "complement": Color("#FFC400")}  # 7 Omega-Core
+]
+
+func _get_boss_palette(lvl: int) -> Dictionary:
+	return BOSS_PALETTES[clampi(lvl - 1, 0, BOSS_PALETTES.size() - 1)]
+
 const STORY_DATA: Array[Dictionary] = [
 	{
 		"villain": "COMANDANTE ZYRAX · ENJAMBRE ÁCIDO",
@@ -1937,8 +1950,9 @@ func _update_boss(delta: float) -> void:
 		boss_rig.boss6_beam = boss.hyper_beam_timer
 		var hp_r: float = float(boss.hp) / float(maxi(1, boss.max_hp))
 		if hp_r < 0.70 and randf() < (0.22 + (0.70 - hp_r) * 0.65):
+			var bpal: Dictionary = _get_boss_palette(boss.level)
 			var sp_pos: Vector2 = boss.pos + Vector2(randf_range(-26.0, 26.0), randf_range(-18.0, 18.0))
-			var sp_col: Color = COL_VANILLA if randf() > 0.55 else (COL_APRICOT if randf() > 0.45 else COL_STRAWBERRY)
+			var sp_col: Color = bpal["complement"] if randf() > 0.45 else bpal["secondary"]
 			_spawn_explosion(sp_pos, sp_col, 4, 145.0, 0.34, 4.0)
 		var chg_r: float = clampf(1.0 - (boss.fire_timer / 0.35), 0.0, 1.0) if boss.entered else 0.0
 		boss_rig.update_rig(delta, player_pos, hp_r, chg_r, boss.flash)
@@ -2843,13 +2857,17 @@ func _on_playfield_draw() -> void:
 				playfield.draw_line(start_p, Vector2(start_p.x, play_max.y), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, warn_a), 2.0)
 		elif boss.hyper_beam_timer > 0.0:
 			var bpulse: float = 0.8 + 0.2 * sin(elapsed_time * 42.0)
+			var hb_pal: Dictionary = _get_boss_palette(boss.level)
+			var hb_sec: Color = hb_pal["secondary"]
+			var hb_prim: Color = hb_pal["primary"]
+			var hb_comp: Color = hb_pal["complement"]
 			for sx in b_offs:
 				var bx: float = boss.pos.x + sx
 				var by: float = boss.pos.y + b_y_off
 				var bh: float = play_max.y - by
-				playfield.draw_rect(Rect2(bx - 16.0, by, 32.0, bh), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.32 * bpulse))
-				playfield.draw_rect(Rect2(bx - 9.0, by, 18.0, bh), Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.65 * bpulse))
-				playfield.draw_rect(Rect2(bx - 4.0, by, 8.0, bh), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.95 * bpulse))
+				playfield.draw_rect(Rect2(bx - 16.0, by, 32.0, bh), Color(hb_sec.r, hb_sec.g, hb_sec.b, 0.35 * bpulse))
+				playfield.draw_rect(Rect2(bx - 9.0, by, 18.0, bh), Color(hb_prim.r, hb_prim.g, hb_prim.b, 0.70 * bpulse))
+				playfield.draw_rect(Rect2(bx - 4.0, by, 8.0, bh), Color(hb_comp.r, hb_comp.g, hb_comp.b, 0.95 * bpulse))
 
 	if hyper_active_timer > 0.0 and selected_ship == 2:
 		var pulse: float = 0.75 + 0.25 * sin(elapsed_time * 50.0)
@@ -2905,14 +2923,22 @@ func _on_playfield_draw() -> void:
 		_draw_enemy(e, lvl_col)
 
 	var orb_pulse: float = 0.85 + 0.2 * sin(elapsed_time * 18.0)
-	var col_tail := Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.4)
-	var col_glow := Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.25)
+	var eb_prim: Color = COL_STRAWBERRY
+	var eb_sec: Color = COL_STRAWBERRY
+	var eb_comp: Color = COL_VANILLA
+	if boss != null:
+		var b_pal: Dictionary = _get_boss_palette(boss.level)
+		eb_prim = b_pal["primary"]
+		eb_sec = b_pal["secondary"]
+		eb_comp = b_pal["complement"]
+	var col_tail := Color(eb_sec.r, eb_sec.g, eb_sec.b, 0.45)
+	var col_glow := Color(eb_sec.r, eb_sec.g, eb_sec.b, 0.28)
 	for b in enemy_bullets:
 		var tail_dir: Vector2 = -b.vel.normalized() if b.vel.length_squared() > 1.0 else Vector2.UP
 		playfield.draw_line(b.pos, b.pos + tail_dir * 8.0, col_tail, b.radius * 1.4)
 		playfield.draw_circle(b.pos, b.radius * 1.9 * orb_pulse, col_glow)
-		playfield.draw_circle(b.pos, b.radius * 1.15, COL_STRAWBERRY)
-		playfield.draw_circle(b.pos, b.radius * 0.55, COL_VANILLA)
+		playfield.draw_circle(b.pos, b.radius * 1.15, eb_prim)
+		playfield.draw_circle(b.pos, b.radius * 0.55, eb_comp)
 
 	for p in particles:
 		var a: float = clampf(p.life / p.max_life, 0.0, 1.0)
