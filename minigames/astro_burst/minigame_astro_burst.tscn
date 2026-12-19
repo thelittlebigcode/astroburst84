@@ -628,7 +628,6 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_btn_seafoam")
 text = "ONDA SÓNICA"
 
 [node name="BossTestLabel" type="Label" parent="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox"]
-visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4941, 0.8510, 0.3412, 1)
 theme_override_font_sizes/font_size = 8
@@ -636,7 +635,6 @@ text = "TEST JEFES (TEMPORAL)"
 horizontal_alignment = 1
 
 [node name="BossTestRow" type="HBoxContainer" parent="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox"]
-visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 
@@ -704,7 +702,6 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_btn_seafoam")
 text = "J7"
 
 [node name="LevelTestLabel" type="Label" parent="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox"]
-visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4941, 0.8510, 0.3412, 1)
 theme_override_font_sizes/font_size = 8
@@ -712,7 +709,6 @@ text = "TEST NIVELES (TEMPORAL)"
 horizontal_alignment = 1
 
 [node name="LevelTestRow" type="HBoxContainer" parent="HUDLayer/HUD/ShipSelectDimmer/Center/ShipSelectPanel/VBox"]
-visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 

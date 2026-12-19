@@ -86,39 +86,39 @@ const BOSS_NAMES: Array[String] = [
 
 const STORY_DATA: Array[Dictionary] = [
 	{
-		"villain": "GENERAL KAELOR · IRON VANGUARD",
-		"intro": "El General Kaelor bloquea el perímetro exterior con su acorazado de hierro. ¡Rompe su defensa!",
-		"defeat": "El casco de Kaelor cede entre chispas. La ruta hacia la Nebulosa Vortex queda despejada."
+		"villain": "COMANDANTE ZYRAX · ENJAMBRE ÁCIDO",
+		"intro": "El Comandante Zyrax lidera el enjambre insectoide con su nave avispa biomecánica. ¡Esquiva sus aguijones de ácido!",
+		"defeat": "Las alas translúcidas de Zyrax se quiebran en el vacío. El Sector Colmena queda despejado."
 	},
 	{
-		"villain": "VIPER-X · NEON HYDRA",
-		"intro": "La IA Viper-X controla las tormentas de plasma de la nebulosa. ¡Desactiva sus núcleos!",
-		"defeat": "Los circuitos de Viper-X colapsan. Sus sistemas de neón se apagan en la oscuridad."
+		"villain": "SEÑOR KRAGOR · IMPERIO ESCAMA",
+		"intro": "El Señor de la Guerra Kragor comanda cazas acorazados de bronce y escamas. ¡Resiste sus cañones de plasma!",
+		"defeat": "El visor cibernético de Kragor estalla entre chispas. La flota reptiliana se retira."
 	},
 	{
-		"villain": "NYX · PHANTOM VIPER",
-		"intro": "El corsario espectral Nyx acecha desde las sombras del abismo. ¡No pierdas de vista su silueta!",
-		"defeat": "El visor de Nyx se hace añicos. El Abismo Estelar vuelve a ser seguro."
+		"villain": "CRION · NÉBULA GLACIAL",
+		"intro": "La entidad cristalina Crion pilota un prisma glacial que congela el espacio. ¡Rompe su escudo de escarcha!",
+		"defeat": "Los cristales de Crion se fragmentan en polvo estelar. La Nébula Glacial recupera su curso."
 	},
 	{
-		"villain": "KRONOS · BIO-LEVIATHAN",
-		"intro": "La bestia biomecánica Kronos devora las rutas de suministro. ¡Destruye su coraza!",
-		"defeat": "El Leviatán cae vencido entre humo y bioluminiscencia. El Cinturón Kronos está libre."
+		"villain": "VULKAN · NÚCLEO VOLCÁNICO",
+		"intro": "El coloso de obsidiana Vulkan embiste con su nave asteroide fundida. ¡Enfría su furia de magma!",
+		"defeat": "La roca incandescente de Vulkan se solidifica y se apaga. El Núcleo Volcánico está a salvo."
 	},
 	{
-		"villain": "IGNIS · SOLAR TITAN",
-		"intro": "El Coloso Ignis absorbe la energía de la estrella carmesí. ¡Enfría su núcleo de plasma!",
-		"defeat": "La armadura de Ignis se extingue. La estrella carmesí recupera su brillo natural."
+		"villain": "UNIT-09 · RED CENTRAL",
+		"intro": "El androide táctico Unit-09 calcula cada disparo desde su caza delta cromado. ¡Supera su precisión láser!",
+		"defeat": "Los drones escudo de Unit-09 colapsan. La Red Central pierde el control del sector."
 	},
 	{
-		"villain": "ALMIRANTE VEX · CRIMSON CITADEL",
-		"intro": "La Almirante Vex custodia el último portal hacia el núcleo. ¡Supera su flota imperial!",
-		"defeat": "El monóculo de Vex estalla en mil pedazos. El Portal Andrómeda se abre ante ti."
+		"villain": "ZOLTAR · VACÍO CÓSMICO",
+		"intro": "El ser abisal Zoltar manipula energía psíquica desde su platillo con tentáculos metálicos. ¡No caigas en su trance!",
+		"defeat": "El orbe magenta de Zoltar implosiona en silencio. El portal hacia el trono final se abre."
 	},
 	{
-		"villain": "EMPERADOR MALAKOR · OMEGA ECLIPSE",
-		"intro": "El Emperador Malakor amenaza con extinguir la galaxia. ¡Es la batalla final!",
-		"defeat": "La corona de obsidiana de Malakor se rompe. ¡Has salvado la galaxia!"
+		"villain": "EMPERADOR OMEGA-CORE · FUSIÓN SUPREMA",
+		"intro": "El Emperador del Vacío despliega sus seis alas mecánicas y su acorazado dorado. ¡Es la batalla final por la galaxia!",
+		"defeat": "El reactor carmesí de Omega-Core se extingue para siempre. ¡Has salvado la galaxia!"
 	}
 ]
 
@@ -248,11 +248,22 @@ class BossRig extends Node2D:
 	var layer_chassis: Node2D
 	var layer_core: Node2D
 	var layer_turrets: Node2D
+	var boss1_sprite: AnimatedSprite2D = null
 	var _boss1_tex: ImageTexture = null
+	var _boss2_tex: ImageTexture = null
+	var _boss3_tex: ImageTexture = null
+	var _boss4_tex: ImageTexture = null
+	var _boss5_tex: ImageTexture = null
+	var _boss6_tex: ImageTexture = null
 	var _boss7_tex: ImageTexture = null
 
 	func _init() -> void:
 		_build_boss1_pixel_art()
+		_build_boss2_pixel_art()
+		_build_boss3_pixel_art()
+		_build_boss4_pixel_art()
+		_build_boss5_pixel_art()
+		_build_boss6_pixel_art()
 		_build_boss7_pixel_art()
 		layer_back = Node2D.new()
 		layer_back.z_index = -2
@@ -280,6 +291,23 @@ class BossRig extends Node2D:
 		add_child(layer_turrets)
 		layer_turrets.draw.connect(_draw_turrets_layer)
 
+		boss1_sprite = AnimatedSprite2D.new()
+		boss1_sprite.name = "IronVanguardSprite"
+		boss1_sprite.visible = false
+		boss1_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		boss1_sprite.scale = Vector2(1.74, 1.74)
+		var flight_frames := SpriteFrames.new()
+		flight_frames.add_animation("flight")
+		flight_frames.set_animation_loop("flight", true)
+		flight_frames.set_animation_speed("flight", 32.0)
+		for frame_number in range(1, 17):
+			var frame_path: String = "res://assets/sprites/bosses/iron_vanguard/flight_%02d.png" % frame_number
+			var frame_texture := load(frame_path) as Texture2D
+			if frame_texture != null:
+				flight_frames.add_frame("flight", frame_texture)
+		boss1_sprite.sprite_frames = flight_frames
+		add_child(boss1_sprite)
+
 	func setup(p_level: int, p_accent: Color) -> void:
 		level = clampi(p_level, 1, 7)
 		accent_col = p_accent
@@ -288,6 +316,8 @@ class BossRig extends Node2D:
 		charge_ratio = 0.0
 		flash_amt = 0.0
 		recoil_amt = 0.0
+		modulate = Color.WHITE
+		boss1_sprite.visible = false
 		_queue_all()
 
 	func update_rig(delta: float, p_target_pos: Vector2, p_hp_ratio: float, p_charge: float, p_flash: float) -> void:
@@ -304,6 +334,18 @@ class BossRig extends Node2D:
 		layer_chassis.position = Vector2(0.0, sin(time_acc * 2.6) * 1.1)
 		layer_core.position = Vector2(0.0, cos(time_acc * 3.5) * 1.5 - recoil_amt * 1.5)
 		layer_turrets.position = Vector2(0.0, -recoil_amt * 4.0)
+		if flash_amt > 0.2:
+			modulate = COL_VANILLA
+		elif hp_ratio < 0.70:
+			var dmg_ratio: float = clampf((0.70 - hp_ratio) / 0.70, 0.0, 1.0)
+			var blink_spd: float = 7.0 + dmg_ratio * 22.0
+			var blink_mix: float = (0.28 + dmg_ratio * 0.58) * (0.5 + 0.5 * sin(time_acc * blink_spd))
+			modulate = Color.WHITE.lerp(COL_STRAWBERRY, blink_mix)
+		else:
+			modulate = Color.WHITE
+		if boss1_sprite.visible:
+			boss1_sprite.position = Vector2(0.0, -recoil_amt * 4.0)
+			boss1_sprite.modulate = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 		_queue_all()
 
 	func trigger_recoil() -> void:
@@ -324,6 +366,8 @@ class BossRig extends Node2D:
 		return delta_v.normalized() if delta_v.length_squared() > 1.0 else Vector2.DOWN
 
 	func _draw_back_layer() -> void:
+		if boss1_sprite.visible:
+			return
 		var wing_col := Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.52)
 		var flap: float = sin(time_acc * 24.0) * 0.28
 
@@ -376,6 +420,8 @@ class BossRig extends Node2D:
 					layer_back.draw_arc(Vector2(side * 16.0, 8.0), 26.0, -PI * 0.7 - flap * side * 0.5, 0.0, 12, wing_col, 6.0)
 
 	func _draw_limbs_layer() -> void:
+		if boss1_sprite.visible:
+			return
 		match level:
 			1:
 				# Jefe 1: 4 patas + 2 brazos largos con pinzas hidráulicas
@@ -457,30 +503,30 @@ class BossRig extends Node2D:
 
 	func _build_boss1_pixel_art() -> void:
 		var rows: Array[String] = [
+			"......DD............DD......",
+			".....DGGD..........DGGD.....",
+			".....DGWD....DD....DGWD.....",
+			".....DBBD...DGGD...DBBD.....",
+			".....DBBD...DGGD...DBBD.....",
+			".....DDDDDDDGWWGDDDDDDD.....",
+			".......DDDGDDDDDDGDDD.......",
+			"......DGGGDGGGGGGDGGGD......",
+			".....DGGGDDDDDDDDDDGGGD.....",
+			".....DGGDDGDDDDDDGDDGGD.....",
+			"......DDDGDGGGGGGDGDDD......",
+			".......DDGGGGGGGGGGDD.......",
+			".......DDDDDDDDDDDDDD.......",
+			"......DDGGGGGGGGGGGGDD......",
+			"......DDDDDDDDDDDDDDDD......",
+			".......DDGGGGGGGGGGDD.......",
+			"........DDDDDDDDDDDD........",
+			".........DDGGGGGGDD.........",
 			"..........DDDDDDDD..........",
-			"........DDGGGGGGGGDD........",
-			".......DGGRRRRRRRRGGD.......",
-			"......DGRRRRRWWRRRRRGD......",
-			".....DGRRRBBBBBBBBRRRGD.....",
-			"....DGRRBBDDDDDDDDBBRRGD....",
-			"...DGGRBDDRRRRRRRRDDBRGGD...",
-			"..DDBBDDRRRRRWWRRRRRDDBBDD..",
-			".DGGBBDRRRRRBBBBBRRRRDBBGGD.",
-			".DGGBDRRRBBDDDDDDBBRRRDBGDD.",
-			"DDGGBDRRBDAAAAAAAAADBRDBGGDD",
-			"DGGGBDRRBDAAWWWWWAADBRDBGGGD",
-			"DGGGBDRRBDAWWWWWWWADBRDBGGGD",
-			"DGGGBDRRBDAAWWWWWAADBRDBGGGD",
-			"DDGGBDRRBDAAAAAAAAADBRDBGGDD",
-			".DGGBDRRRBBDDDDDDBBRRRDBGGD.",
-			".DGGBBDRRRRRBBBBBRRRRDBBGGD.",
-			"..DDBBDDRRRRRRRRRRRRDDBBDD..",
-			"...DGGBBDDDDDDDDDDDDBBGGD...",
-			"....DGGGGRRRRRRRRRRGGGGD....",
-			".....DDGGBBDDDDDDBBGGDD.....",
-			"......DGGD........DGGD......",
-			"......DAAD........DAAD......",
-			".......DD..........DD......."
+			"...........DGGGGD...........",
+			"...........DGGGGD...........",
+			"............DDDD............",
+			"............................",
+			"............................",
 		]
 		var h: int = rows.size()
 		var w: int = rows[0].length()
@@ -499,6 +545,158 @@ class BossRig extends Node2D:
 					"R": px_col = COL_STRAWBERRY
 				img.set_pixel(x, y, px_col)
 		_boss1_tex = ImageTexture.create_from_image(img)
+
+	func _build_boss2_pixel_art() -> void:
+		var rows: Array[String] = [
+			"......DDD..........DDD......",
+			".....DAAAD........DAAAD.....",
+			".....DDDDDD..AA..DDDDDD.....",
+			"....DAAGGAADAGGAADAAGGAAD...",
+			"...DAAGGGAAADGGADAAAGGGAAAD.",
+			"..DAAGGGGAAAAAAAAGGGGGGAAAD.",
+			".DAAGGGDDDDAAWWAAADDDDGGGAA.",
+			"DAAGGDDDD..DARRAD..DDDDGGAAD",
+			"DAAGDDD....DARRAD....DDDGGAAD".substr(0, 28),
+			"DDD........DARRAD........DDD",
+			".....DDD...DARRAD...DDD.....",
+			"....DRRRD..DARRAD..DRRRD....",
+			"....DAAAD..DAWWAD..DAAAD....",
+			"....DDDDD..DRRRRD..DDDDD....",
+			"...........DRRRRD...........",
+			"...........DARRAD...........",
+			"............DGGD............",
+			"............DGGD............",
+			"............DAAD............",
+			"............DAAD............",
+			".............AA.............",
+			".............AA.............",
+			"............................",
+			"............................",
+		]
+		var h: int = rows.size()
+		var w: int = rows[0].length()
+		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in range(h):
+			var line: String = rows[y]
+			for x in range(w):
+				var ch: String = line[x]
+				var px_col: Color = Color(0, 0, 0, 0)
+				match ch:
+					"D": px_col = COL_OCEAN
+					"G": px_col = COL_PISTACHIO
+					"B": px_col = COL_SKY
+					"A": px_col = COL_APRICOT
+					"W": px_col = COL_VANILLA
+					"R": px_col = COL_STRAWBERRY
+				img.set_pixel(x, y, px_col)
+		_boss2_tex = ImageTexture.create_from_image(img)
+
+	func _build_pixel_grid(rows: Array[String]) -> ImageTexture:
+		var h: int = rows.size()
+		var w: int = rows[0].length()
+		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in range(h):
+			var line: String = rows[y]
+			for x in range(w):
+				var ch: String = line[x]
+				var px_col: Color = Color(0, 0, 0, 0)
+				match ch:
+					"D": px_col = COL_OCEAN
+					"G": px_col = COL_PISTACHIO
+					"B": px_col = COL_SKY
+					"A": px_col = COL_APRICOT
+					"W": px_col = COL_VANILLA
+					"R": px_col = COL_STRAWBERRY
+				img.set_pixel(x, y, px_col)
+		return ImageTexture.create_from_image(img)
+
+	func _build_boss3_pixel_art() -> void:
+		_boss3_tex = _build_pixel_grid([
+			"............DDDD............",
+			"...........DWWWWB...........",
+			"..........DBBBBBBD..........",
+			"....DDD..DBWWWWWWBD..DDD....",
+			"...DBWBDDBBBWWWWBBBDDBWBD...",
+			"..DBWWWBBBBDDDDDDBBBBWWWBD..",
+			".DBBWWWBDDDDWWWWDDDDBWWWBBD.",
+			"DBBBWWBDDBBBBBBBBBBBDDBWWBBD",
+			"DBBWWBBDDBWWBBBBWWBBDDBBWWBD",
+			".DBBWBBDDBBWWWWWWBBBDDBBWBD.",
+			"..DBBBBDDBBBBBBBBBBBDDBBBD..",
+			"...DDDD.DBBDDDDDDBBD.DDDD...",
+			"........DBBWWWWWWBBD........",
+			".........DBBBBBBBBD.........",
+			"..........DBWWWWBD..........",
+			"...........DBBBBD...........",
+			"............DBBD............",
+			".............WW.............",
+			"............................",
+			"............................",
+		])
+
+	func _build_boss4_pixel_art() -> void:
+		_boss4_tex = _build_pixel_grid([
+			"......DDDD........DDDD......",
+			".....DRRRRD......DRRRRD.....",
+			"....DRAAAARDDDDDDRAAAARD....",
+			"...DRAAWWAAARRRRAAAWWAARD...",
+			"..DRRAAWWAAARRRRAAAWWAARRD..",
+			".DDRRRRRDDDDAAAAADDDDRRRRDD.",
+			"DDRRRRRRDRRRWWWWWRRRDRRRRRRD",
+			"DRRAAARRDRRWWAAAWWRRDRRAAARD",
+			"DRRAAARRDRRWAAAAWWRRDRRAAARD",
+			".DDRRRRRDRRRWWWWWRRRDRRRRRD.",
+			"..DDRRRRDDDDAAAAADDDDRRRRD..",
+			"...DDRRRRRRRRRRRRRRRRRRRD...",
+			"....DDRRRAAARRRRAAARRRDD....",
+			".....DDRRAAARRRRAAARRDD.....",
+			"......DDDRRRRRRRRRRDDD......",
+			"........DDDDAAAAADDDD.......",
+			"...........DRRRRD...........",
+			"............DDDD............",
+		])
+
+	func _build_boss5_pixel_art() -> void:
+		_boss5_tex = _build_pixel_grid([
+			"....DDDDDDDDDDDDDDDDDDDD....",
+			"...DBBBBBBBBBBBBBBBBBBBBD...",
+			"..DBGGGGDDDDDDDDDDDDGGGGBD..",
+			".DBGGDDDDGGGGGGGGGGDDDDGGBD.",
+			"DBGGDDBBBBBBBBBBBBBBBBDDBGGD",
+			"DBGDDBBDDDDDDDDDDDDDDBBDDGBD",
+			"DBGDDBDRRRRRWWWWWRRRRDDBDGDB".substr(0, 28),
+			"DBGDDBDRRRRRWWWWWRRRRDDBDGBD",
+			"DBGDDBBDDDDDDDDDDDDDDBBDDGBD",
+			"DBGGDDBBBBBBBBBBBBBBBBDDBGGD",
+			".DBGGDDDDGGGGGGGGGGDDDDGGBD.",
+			"..DBGGGGDDDDDDDDDDDDGGGGBD..",
+			"...DBBBBBBBBBBBBBBBBBBBBD...",
+			"....DDDDD..DDDDDD..DDDDD....",
+			".....DGGD...DBBD...DGGD.....",
+			".....DRRD...DRRD...DRRD.....",
+			"......DD.....DD.....DD......",
+			"............................",
+		])
+
+	func _build_boss6_pixel_art() -> void:
+		_boss6_tex = _build_pixel_grid([
+			".........DDDDDDDDDD.........",
+			".......DDBBBBBBBBBDDD.......",
+			".....DDBBDDDDDDDDDDBBDD.....",
+			"...DDBBDRRRRRRRRRRRDDBBDD...",
+			"..DBBDRRRRBBBBBBBBRRRRDDBBD.",
+			".DBBDRRRBBDDWWWWWRBBRRRDDBBD",
+			"DBBDRRRBBDWWWWWWWWWRBBRRRDBD",
+			"DBBDRRRBBDDWWWWWWWRBBRRRDDBD",
+			".DBBDRRRRBBBBBBBBBBBRRRDDBBD",
+			"..DBBDRRRRRRRRRRRRRRRRDDBBD.",
+			"...DDBBDDDDDDDDDDDDDDBBDD...",
+			"....DRRD..DDDDDDDD..DRRD....",
+			"....DBBD............DBBD....",
+			".....DD..............DD.....",
+			"............................",
+			"............................",
+		])
 
 	func _build_boss7_pixel_art() -> void:
 		var rows: Array[String] = [
@@ -547,41 +745,87 @@ class BossRig extends Node2D:
 		_boss7_tex = ImageTexture.create_from_image(img)
 
 	func _draw_chassis_layer() -> void:
+		if boss1_sprite.visible:
+			return
 		var c_col: Color = _hull_color(accent_col)
 		match level:
 			1:
+				# Jefe 1 (Avispa Cibernética): 2 pares de alas vibrantes + patas articuladas
+				var flap: float = sin(time_acc * 18.0) * 4.5
+				var wing_col := Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.82)
+				var wing_vein := COL_OCEAN
+				for side in [-1.0, 1.0]:
+					# Ala superior grande
+					var u_pts := PackedVector2Array([
+						Vector2(side * 8.0, -6.0),
+						Vector2(side * 46.0, -18.0 + flap),
+						Vector2(side * 42.0, -2.0 + flap),
+						Vector2(side * 10.0, 2.0)
+					])
+					layer_chassis.draw_colored_polygon(u_pts, wing_col)
+					layer_chassis.draw_polyline(u_pts, wing_vein, 1.6)
+					# Ala inferior más pequeña
+					var l_pts := PackedVector2Array([
+						Vector2(side * 8.0, 2.0),
+						Vector2(side * 34.0, 8.0 - flap * 0.7),
+						Vector2(side * 28.0, 16.0 - flap * 0.7),
+						Vector2(side * 8.0, 8.0)
+					])
+					layer_chassis.draw_colored_polygon(l_pts, wing_col)
+					layer_chassis.draw_polyline(l_pts, wing_vein, 1.4)
 				if _boss1_tex != null:
 					var mod_col: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss1_tex, Rect2(-28, -24, 56, 48), false, mod_col)
 				else:
 					layer_chassis.draw_rect(Rect2(-22, -20, 44, 38), c_col)
 			2:
-				layer_chassis.draw_rect(Rect2(-14, -14, 28, 28), c_col)
-				layer_chassis.draw_rect(Rect2(-26, -6, 52, 12), COL_PISTACHIO)
+				# Jefe 2: Nave interceptor escamada con llamas de propulsores animadas
+				var fl2: float = 6.0 + float(int(time_acc * 26.0) % 5)
+				for tx in [-12.0, 12.0]:
+					layer_chassis.draw_rect(Rect2(tx - 3.5, -24.0 - fl2, 7.0, fl2), COL_STRAWBERRY)
+					layer_chassis.draw_rect(Rect2(tx - 2.0, -24.0 - fl2 * 0.65, 4.0, fl2 * 0.65), COL_VANILLA)
+				if _boss2_tex != null:
+					var mod2: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
+					layer_chassis.draw_texture_rect(_boss2_tex, Rect2(-28, -24, 56, 48), false, mod2)
+				else:
+					layer_chassis.draw_rect(Rect2(-14, -14, 28, 28), c_col)
 			3:
-				# Jefe 3: Chasis blindado escalonado con corona y hombreras macizas
-				layer_chassis.draw_rect(Rect2(-16, -32, 32, 60), c_col)
-				layer_chassis.draw_rect(Rect2(-24, -22, 48, 16), COL_PISTACHIO)
-				layer_chassis.draw_rect(Rect2(-20, -28, 40, 8), COL_SKY)
-				layer_chassis.draw_rect(Rect2(-12, -24, 24, 46), COL_OCEAN, false, 2.0)
+				# Jefe 3 (Hielo / Cristal): Alas cristalinas oscilantes + sprite cristalino
+				var cry_osc: float = sin(time_acc * 3.6) * 3.0 + charge_ratio * 4.0
+				layer_chassis.draw_rect(Rect2(-34.0 - cry_osc, -10.0, 8.0, 20.0), COL_SKY)
+				layer_chassis.draw_rect(Rect2(26.0 + cry_osc, -10.0, 8.0, 20.0), COL_SKY)
+				if _boss3_tex != null:
+					var mod3: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
+					layer_chassis.draw_texture_rect(_boss3_tex, Rect2(-28, -22, 56, 44), false, mod3)
 			4:
-				# Jefe 4: Casco central ancho conectado a los grandes propulsores
-				layer_chassis.draw_rect(Rect2(-24, -18, 48, 34), c_col)
-				layer_chassis.draw_rect(Rect2(-30, -6, 60, 10), COL_PISTACHIO)
+				# Jefe 4 (Lava / Magma): Respiraderos volcánicos pulsantes + acorazado magma
+				var mag_p: float = 0.7 + 0.3 * sin(time_acc * 8.0)
+				layer_chassis.draw_circle(Vector2(-24, 0), 7.0 * mag_p, Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.5))
+				layer_chassis.draw_circle(Vector2(24, 0), 7.0 * mag_p, Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.5))
+				if _boss4_tex != null:
+					var mod4: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
+					layer_chassis.draw_texture_rect(_boss4_tex, Rect2(-28, -22, 56, 44), false, mod4)
 			5:
-				# Jefe 5: Gran Esfera blindada
-				layer_chassis.draw_circle(Vector2.ZERO, 26.0, c_col)
-				layer_chassis.draw_arc(Vector2.ZERO, 26.0, 0.0, TAU, 24, COL_OCEAN, 2.5)
-				layer_chassis.draw_arc(Vector2.ZERO, 20.0, -PI * 0.85, -PI * 0.15, 16, COL_PISTACHIO, 4.0)
+				# Jefe 5 (Robots Láser): Estación cibernética pixel art
+				if _boss5_tex != null:
+					var mod5: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
+					layer_chassis.draw_texture_rect(_boss5_tex, Rect2(-28, -22, 56, 44), false, mod5)
 			6:
-				# Jefe 6: Cuerpo blindado escalonado con hombreras angulares y cuna inferior curva
-				layer_chassis.draw_rect(Rect2(-22, -18, 44, 30), c_col)
-				layer_chassis.draw_rect(Rect2(-28, -12, 56, 12), COL_PISTACHIO)
-				layer_chassis.draw_rect(Rect2(-16, -22, 32, 8), COL_SKY)
-				layer_chassis.draw_arc(Vector2(0, 6), 20.0, 0.0, PI, 14, COL_OCEAN, 5.0)
-				layer_chassis.draw_rect(Rect2(-18, -12, 36, 20), COL_OCEAN, false, 2.0)
+				# Jefe 6 (Aliens Psíquicos): Aura psíquica rotatoria + platillo bio-psíquico
+				var psy_rot: float = time_acc * 3.0
+				layer_chassis.draw_arc(Vector2.ZERO, 29.0, psy_rot, psy_rot + PI * 1.2, 18, Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.65), 1.8)
+				if _boss6_tex != null:
+					var mod6: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
+					layer_chassis.draw_texture_rect(_boss6_tex, Rect2(-28, -20, 56, 40), false, mod6)
 			_:
-				# Jefe 7 (Final): Sprite Pixel Art colosal de Emperador Espacial
+				# Jefe 7 (Final): Alas mecánicas articuladas con movimiento + Sprite colosal
+				var w7_flap: float = sin(time_acc * 3.8) * 3.5 + charge_ratio * 4.5
+				var w7_y: float = sin(time_acc * 3.8 + 0.6) * 2.5
+				var w7_col: Color = COL_VANILLA if flash_amt > 0.2 else (COL_STRAWBERRY if hp_ratio < 0.5 else COL_APRICOT)
+				layer_chassis.draw_rect(Rect2(-46.0 - w7_flap, -14.0 + w7_y, 12.0, 26.0), w7_col)
+				layer_chassis.draw_rect(Rect2(34.0 + w7_flap, -14.0 + w7_y, 12.0, 26.0), w7_col)
+				layer_chassis.draw_rect(Rect2(-52.0 - w7_flap, -8.0 + w7_y, 7.0, 14.0), COL_SKY)
+				layer_chassis.draw_rect(Rect2(45.0 + w7_flap, -8.0 + w7_y, 7.0, 14.0), COL_SKY)
 				if _boss7_tex != null:
 					var mod7: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss7_tex, Rect2(-36, -26, 72, 52), false, mod7)
@@ -589,6 +833,8 @@ class BossRig extends Node2D:
 					layer_chassis.draw_rect(Rect2(-30, -24, 60, 46), c_col)
 
 	func _draw_core_layer() -> void:
+		if boss1_sprite.visible:
+			return
 		var rage: bool = hp_ratio < 0.5 or charge_ratio > 0.65
 		var core_col: Color = COL_STRAWBERRY if rage else COL_SKY
 		var pulse: float = 1.0 + sin(time_acc * 12.0) * 0.16 + charge_ratio * 0.25
@@ -621,6 +867,8 @@ class BossRig extends Node2D:
 				layer_core.draw_rect(Rect2(side * (6.0 + open_w) - 2.0, 12.0, 4.0, 7.0), COL_PISTACHIO)
 
 	func _draw_turrets_layer() -> void:
+		if boss1_sprite.visible:
+			return
 		var glow_col: Color = COL_STRAWBERRY if charge_ratio > 0.6 else COL_VANILLA
 		var aim: Vector2 = _aim_dir()
 
@@ -677,6 +925,14 @@ class BossRig extends Node2D:
 						layer_turrets.draw_circle(p, 4.8, COL_VANILLA)
 					elif boss6_beam > 0.0:
 						layer_turrets.draw_circle(p, 7.5, COL_VANILLA)
+			1:
+				var kick1: float = -recoil_amt * 5.0
+				for sx in [-16.0, 16.0]:
+					var tp := Vector2(sx, 12.0 + kick1)
+					layer_turrets.draw_rect(Rect2(tp - Vector2(3.5, 4.0), Vector2(7.0, 9.0)), COL_PISTACHIO)
+					if charge_ratio > 0.55:
+						layer_turrets.draw_circle(tp + Vector2(0, 6.0), 4.2 * charge_ratio, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.55))
+					layer_turrets.draw_circle(tp + Vector2(0, 6.0), 2.6, glow_col)
 			_:
 				for sx in [-16.0, 16.0]:
 					var tp := Vector2(sx, 12.0)
@@ -1641,7 +1897,7 @@ func _update_boss(delta: float) -> void:
 		var organic_sway: Vector2 = Vector2(sin(elapsed_time * 2.2) * 18.0, cos(elapsed_time * 3.1) * 9.0)
 		var smooth_rate: float = clampf((boss.move_speed / 48.0) * delta, 0.0, 0.25)
 		boss.pos = boss.pos.lerp(boss.target_pos + organic_sway, smooth_rate)
-		boss.pos.x = clampf(boss.pos.x, play_min.x + 44.0, play_max.x - 44.0)
+		boss.pos.x = clampf(boss.pos.x, play_min.x + 54.0, play_max.x - 54.0)
 		boss.pos.y = clampf(boss.pos.y, play_min.y + 74.0, play_min.y + 150.0)
 
 		boss.fire_timer -= delta
@@ -1680,13 +1936,17 @@ func _update_boss(delta: float) -> void:
 		boss_rig.boss6_warn = boss.hyper_warn_timer
 		boss_rig.boss6_beam = boss.hyper_beam_timer
 		var hp_r: float = float(boss.hp) / float(maxi(1, boss.max_hp))
+		if hp_r < 0.70 and randf() < (0.22 + (0.70 - hp_r) * 0.65):
+			var sp_pos: Vector2 = boss.pos + Vector2(randf_range(-26.0, 26.0), randf_range(-18.0, 18.0))
+			var sp_col: Color = COL_VANILLA if randf() > 0.55 else (COL_APRICOT if randf() > 0.45 else COL_STRAWBERRY)
+			_spawn_explosion(sp_pos, sp_col, 4, 145.0, 0.34, 4.0)
 		var chg_r: float = clampf(1.0 - (boss.fire_timer / 0.35), 0.0, 1.0) if boss.entered else 0.0
 		boss_rig.update_rig(delta, player_pos, hp_r, chg_r, boss.flash)
 
 	# Incluso el rayo nivel 3 causa mínimo daño (1 por impacto) para que el jefe sea imponente
 	for b_idx in range(player_bullets.size() - 1, -1, -1):
 		var pb: PlayerBulletData = player_bullets[b_idx]
-		if absf(pb.pos.x - boss.pos.x) <= 36.0 + pb.hit_radius and absf(pb.pos.y - boss.pos.y) <= 24.0 + pb.hit_radius * 0.5:
+		if absf(pb.pos.x - boss.pos.x) <= 51.0 + pb.hit_radius and absf(pb.pos.y - boss.pos.y) <= 33.0 + pb.hit_radius * 0.5:
 			player_bullets.remove_at(b_idx)
 			boss.hp -= 1
 			boss.flash = 0.55
@@ -1696,7 +1956,7 @@ func _update_boss(delta: float) -> void:
 				_defeat_boss()
 				return
 
-	if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and boss.pos.distance_to(player_pos) <= 30.0 + PLAYER_HIT_RADIUS:
+	if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and boss.pos.distance_to(player_pos) <= 43.0 + PLAYER_HIT_RADIUS:
 		_damage_player()
 
 func _fire_boss_pattern() -> void:
@@ -1824,7 +2084,9 @@ func _show_galaxy_map() -> void:
 	is_galaxy_map = true
 	galaxy_map_timer = 0.0
 	galaxy_map_dimmer.visible = true
-	RetroAudio.play_cartridge_music("res://assets/music/menu.mp3", true)
+	if RetroAudio.hyper_player and RetroAudio.hyper_player.playing:
+		RetroAudio.hyper_player.stop()
+	RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
 	var next_lvl: int = current_level + 1
 	map_status_label.text = "MISIÓN %d COMPLETADA\nRUMBO A MISIÓN %d: %s" % [current_level, next_lvl, LEVEL_NAMES[next_lvl - 1]]
 	if map_canvas:
@@ -2315,7 +2577,7 @@ func _update_hyper_beam(delta: float) -> void:
 			if e.pos.y < player_pos.y and absf(e.pos.x - player_pos.x) <= beam_half_w + 14.0:
 				_destroy_enemy(i)
 
-		if boss != null and boss.pos.y < player_pos.y and absf(boss.pos.x - player_pos.x) <= beam_half_w + 34.0:
+		if boss != null and boss.pos.y < player_pos.y and absf(boss.pos.x - player_pos.x) <= beam_half_w + 52.0:
 			if int(hyper_active_timer * 10.0) != int((hyper_active_timer + delta) * 10.0):
 				boss.hp -= 2
 				boss.flash = 0.8
