@@ -655,6 +655,12 @@ layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
 text = "MODO CRT: SI"
 
+[node name="LangToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "IDIOMA: ESPAÑOL"
+
 [node name="ResetScoreBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
@@ -669,6 +675,7 @@ text = "CERRAR"
 
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/SoundToggleBtn" to="." method="_on_settings_sound_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CrtToggleBtn" to="." method="_on_settings_crt_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/LangToggleBtn" to="." method="_on_settings_lang_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/ResetScoreBtn" to="." method="_on_settings_reset_score_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn" to="." method="_on_settings_close_pressed"]
 

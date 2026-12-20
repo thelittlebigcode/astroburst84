@@ -14,7 +14,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Retro Pocket Arcade"
+config/name="Astro Burst 84"
 run/main_scene="res://core/launcher/arcade_launcher.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://assets/icon.png"

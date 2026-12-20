@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad / Privacy Policy — RoboZeta</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <style>
+    :root {
+      --bg: #0b0e1a;
+      --card: #13182b;
+      --border: #263056;
+      --text: #e6ebff;
+      --muted: #9aa7d1;
+      --accent: #00e5ff;
+      --accent-2: #ff2a85;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #171e38 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+    .brand span {
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .lang-switch button {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+    .lang-switch button.active {
+      background: var(--accent);
+      color: #06101d;
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.75rem;
+    }
+    .updated {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 {
+      color: var(--accent);
+      font-size: 1.1rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.4rem;
+    }
+    p { margin: 0 0 0.85rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <img src="/favicon.png" alt="RoboZeta" onerror="this.style.display='none'" />
+        <span>ROBOZETA</span>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language selector">
+        <button id="btn-es" class="active" type="button" onclick="setLang('es')">Español</button>
+        <button id="btn-en" type="button" onclick="setLang('en')">English</button>
+      </div>
+    </header>
+
+    <section id="content-es">
+      <h1>Política de Privacidad</h1>
+      <div class="updated">Última actualización: 20 de diciembre de 2026</div>
+
+      <p><strong>RoboZeta</strong> respeta tu privacidad. Esta Política de Privacidad describe cómo los juegos y aplicaciones móviles publicados por <strong>RoboZeta</strong> manejan la información del usuario.</p>
+
+      <h2>1. Recopilación de datos</h2>
+      <p>Nuestras aplicaciones no recopilan, almacenan ni transmiten información personal identificable (como nombre, correo electrónico, ubicación o identificadores del dispositivo).</p>
+
+      <h2>2. Almacenamiento local</h2>
+      <p>Los juegos guardan únicamente de forma local en tu dispositivo tus puntuaciones máximas, progreso y preferencias de configuración (como volumen o ajustes visuales). Estos datos nunca salen de tu dispositivo.</p>
+
+      <h2>3. Anuncios y servicios de terceros</h2>
+      <p>Nuestras aplicaciones no contienen anuncios publicitarios, compras dentro de la aplicación ni SDKs de análisis o rastreo de terceros.</p>
+
+      <h2>4. Privacidad infantil</h2>
+      <p>Al no recopilar ningún tipo de dato personal, nuestras aplicaciones cumplen con las normativas de protección de menores.</p>
+
+      <h2>5. Contacto</h2>
+      <p>Si tienes preguntas sobre esta política, puedes contactarnos a través de: <a href="https://robozeta.com">https://robozeta.com</a></p>
+    </section>
+
+    <section id="content-en" hidden>
+      <h1>Privacy Policy</h1>
+      <div class="updated">Last updated: December 20, 2026</div>
+
+      <p><strong>RoboZeta</strong> respects your privacy. This Privacy Policy explains how mobile games and applications published by <strong>RoboZeta</strong> handle user information.</p>
+
+      <h2>1. Data Collection</h2>
+      <p>Our applications do not collect, store, or transmit any personally identifiable information (such as name, email address, location, or device identifiers).</p>
+
+      <h2>2. Local Storage</h2>
+      <p>Our games only store your high scores, progress, and settings preferences (such as audio volume or visual settings) locally on your device. This data never leaves your device.</p>
+
+      <h2>3. Ads and Third-Party Services</h2>
+      <p>Our applications contain no advertisements, no in-app purchases, and no third-party analytics or tracking SDKs.</p>
+
+      <h2>4. Children's Privacy</h2>
+      <p>Because our applications do not collect any personal data, they comply with children's privacy regulations.</p>
+
+      <h2>5. Contact</h2>
+      <p>If you have any questions about this policy, please contact us via: <a href="https://robozeta.com">https://robozeta.com</a></p>
+    </section>
+
+    <footer>
+      © 2026 RoboZeta · <a href="https://robozeta.com">robozeta.com</a>
+    </footer>
+  </main>
+
+  <script>
+    function setLang(lang) {
+      const isEs = lang === 'es';
+      document.documentElement.lang = lang;
+      document.getElementById('content-es').hidden = !isEs;
+      document.getElementById('content-en').hidden = isEs;
+      document.getElementById('btn-es').classList.toggle('active', isEs);
+      document.getElementById('btn-en').classList.toggle('active', !isEs);
+    }
+    if (navigator.language && !navigator.language.toLowerCase().startsWith('es')) {
+      setLang('en');
+    }
+  </script>
+</body>
+</html>

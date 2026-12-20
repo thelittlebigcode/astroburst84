@@ -105,6 +105,50 @@ func _get_boss3_beam_spread() -> float:
 	var elapsed_beam: float = clampf(2.2 - boss.hyper_beam_timer, 0.0, 0.6)
 	return lerpf(deg_to_rad(45.0), deg_to_rad(30.0), elapsed_beam / 0.6)
 
+func _is_es() -> bool:
+	return TranslationServer.get_locale().begins_with("es")
+
+func _t(es_txt: String, en_txt: String) -> String:
+	return es_txt if _is_es() else en_txt
+
+const STORY_DATA_EN: Array[Dictionary] = [
+	{
+		"villain": "COMMANDER ZYRAX · ACID SWARM",
+		"intro": "Commander Zyrax leads the insectoid swarm in his biomechanical wasp ship. Dodge his acid stingers!",
+		"defeat": "Zyrax's translucent wings shatter in the void. The Hive Sector is clear."
+	},
+	{
+		"villain": "WARLORD KRAGOR · PLASMA SCALE",
+		"intro": "Kragor commands the reptilian fleet with twin plasma cannons. Break through his armored scales!",
+		"defeat": "Kragor's plasma core collapses. The Reptilian Sector falls silent."
+	},
+	{
+		"villain": "CRION · CRYSTAL SOVEREIGN",
+		"intro": "Crion freezes the stars with converging crystal laser beams. Watch the closing angles!",
+		"defeat": "Crion's crystal spires fracture into stardust. The Frost Sector is free."
+	},
+	{
+		"villain": "VULKAN · MAGMA TITAN",
+		"intro": "Vulkan erupts from the volcanic core, hurling exploding magma bombs. Stay clear of the blast!",
+		"defeat": "Vulkan's molten reactor cools into dark stone. The Magma Sector is secured."
+	},
+	{
+		"villain": "UNIT-09 · LASER SENTINEL",
+		"intro": "Unit-09 locks onto targets with dual orbital laser pods. Move when the guide lines flash!",
+		"defeat": "Unit-09's optical matrix powers down. The Cyber Sector is liberated."
+	},
+	{
+		"villain": "ZOLTAR · PSYCHIC OVERLORD",
+		"intro": "Zoltar's cyber-octopus saucer bends space with aimed mental rays and bouncing orbs!",
+		"defeat": "Zoltar's psychic dome cracks open. Only the Omega-Core remains."
+	},
+	{
+		"villain": "EMPEROR OMEGA-CORE",
+		"intro": "The supreme fortress awakens with six wing cannons and twin hyper-lasers. Give it everything!",
+		"defeat": "Omega-Core's evil eye fades forever. Peace returns to the galaxy—you are a true legend!"
+	}
+]
+
 const STORY_DATA: Array[Dictionary] = [
 	{
 		"villain": "COMANDANTE ZYRAX · ENJAMBRE ÁCIDO",
@@ -667,26 +711,45 @@ class BossRig extends Node2D:
 		])
 
 	func _build_boss4_pixel_art() -> void:
-		_boss4_tex = _build_pixel_grid([
-			"......DDDD........DDDD......",
-			".....DRRRRD......DRRRRD.....",
-			"....DRAAAARDDDDDDRAAAARD....",
-			"...DRAAWWAAARRRRAAAWWAARD...",
-			"..DRRAAWWAAARRRRAAAWWAARRD..",
-			".DDRRRRRDDDDAAAAADDDDRRRRDD.",
-			"DDRRRRRRDRRRWWWWWRRRDRRRRRRD",
-			"DRRAAARRDRRWWAAAWWRRDRRAAARD",
-			"DRRAAARRDRRWAAAAWWRRDRRAAARD",
-			".DDRRRRRDRRRWWWWWRRRDRRRRRD.",
-			"..DDRRRRDDDDAAAAADDDDRRRRD..",
-			"...DDRRRRRRRRRRRRRRRRRRRD...",
-			"....DDRRRAAARRRRAAARRRDD....",
-			".....DDRRAAARRRRAAARRDD.....",
-			"......DDDRRRRRRRRRRDDD......",
-			"........DDDDAAAAADDDD.......",
-			"...........DRRRRD...........",
-			"............DDDD............",
-		])
+		var rows: Array[String] = [
+			"......YY..........YY........",
+			".....YOOY..DDDD..YOOY.......",
+			"....DDDDDDBYYYYBDDDDDD......",
+			"...DDDDRRDBYDDYBDRRDDDD.....",
+			"..DDRRRRDDBYYYYBDRRRRRDD....",
+			".DDRROORRRDDDDDDRRROORRDD...",
+			"DDRROYYOORROYYOORROYYOORRD..",
+			"DDRROYYOORROYYOORROYYOORRD..",
+			".DDRROORRRROYYOORRROORRDD...",
+			"..DDRRRRRRROYYOORRRRRRDD....",
+			"...DDDDDDRROYYOORDDDDDD.....",
+			"....DDDDRRROYYOORRRDDD......",
+			".....DDRRROYYYYOORRDD.......",
+			"......DDRROORROORRDD........",
+			".......DDYYDDDDYYDD.........",
+			"........YY......YY..........",
+			"............................",
+			"............................",
+		]
+		var h: int = rows.size()
+		var w: int = rows[0].length()
+		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var c_dark := Color("#2D161E")
+		var c_red := Color("#FF2A00")
+		var c_orange := Color("#FF8C00")
+		var c_yellow := Color("#FFEE00")
+		for y in range(h):
+			var line: String = rows[y]
+			for x in range(w):
+				var ch: String = line[x]
+				var px_col: Color = Color(0, 0, 0, 0)
+				match ch:
+					"D": px_col = c_dark
+					"R": px_col = c_red
+					"O": px_col = c_orange
+					"Y": px_col = c_yellow
+				img.set_pixel(x, y, px_col)
+		_boss4_tex = ImageTexture.create_from_image(img)
 
 	func _build_boss5_pixel_art() -> void:
 		var rows: Array[String] = [
@@ -774,47 +837,40 @@ class BossRig extends Node2D:
 
 	func _build_boss7_pixel_art() -> void:
 		var rows: Array[String] = [
-			".............DDDDDDDDDD.............",
-			"...........DDGGGGGGGGGGDD...........",
-			".........DDGGRRRRRRRRRRGGDD.........",
-			"........DGGGBBWWWWWWWWBBGGGD........",
-			".......DGGGBDDDDDDDDDDDDBGGGD.......",
-			"......DGGGBDRRRRRRRRRRRRDBGGGD......",
-			"....DDDGGGBDRRBBBBBBBBRRDBGGGDDD....",
-			"...DGGGGGBDRRBBDDDDDDBBRRDBGGGGGD...",
-			"..DGGRRRRBDRRBAAAAAAAAABRDBRRRRGGD..",
-			".DGGRRWWWBDRRBAWWWWWWWABRDBWWWRRGGD.",
-			".DGGRRBBBBDRRBAWDDDDDWABRDBBBBRRGGD.",
-			"DDGGRRDDDDDRRBAWDRRRDWABRDDDDRRRGGDD",
-			"DGGGRRRRRRDRRBAWDRWRDWABRRRRRRRRGGGD",
-			"DGGGRRBBBBDRRBAWDRRRDWABRRRBBBBRGGGD",
-			"DDGGRRDDDDDRRBAWDDDDDWABRDDDDRRRGGDD",
-			".DGGRRBBBBDRRBAAAAAAAAABRDBBBBRRGGD.",
-			".DGGRRRRRBDRRBBDDDDDDBBRRDBRRRRRGGD.",
-			"..DDGGBBBBDRRRRBBBBBBBRRRDBBBBGGDD..",
-			"...DDGGGGBDDRRRRRRRRRRRRDDBGGGGDD...",
-			".....DDDGGGBDDDDDDDDDDDDBGGGDDD.....",
-			"........DGGGGRRRRRRRRRRGGGGD........",
-			".........DDGGGBBDDDDDBBGGDD.........",
-			"..........DGGGD......DGGGD..........",
-			"..........DAAAD......DAAAD..........",
-			"...........DDD........DDD..........."
+			"............GGGG............",
+			"...........GGRRGG...........",
+			"....GG....GGRRRRGG....GG....",
+			"...GRRG..DGGRRRRGGD..GRRG...",
+			"..DDRRRDDGGRRRRRRGGDDRRRDD..",
+			".DDDRRRRRGGDDDDDDGGRRRRRDDD.",
+			"DDDRRGGDDRRDDDDDDRRDDGGRRDDD",
+			"DDRRGGDDRRDDDDDDDDDDRRDGGRDD",
+			".DDRRGDDRDDDDDDDDDDDRDDGRDD.",
+			"..DDRRDDRDDDDDDDDDDDRDDRDD..",
+			".DDRRGGDDRDDDDDDDDDDRDDGGRD.",
+			"DDDRRGGDDRRDDDDDDRRDDGGRRDDD",
+			".DDDRRRRRGGDDDDDDGGRRRRRDDD.",
+			"..DDRRRDDGGRRRRRRGGDDRRRDD..",
+			"...GRRG..DGGRRRRGGD..GRRG...",
+			"....GG....GGRRRRGG....GG....",
+			"...........GGRRGG...........",
+			"............GGGG............",
 		]
 		var h: int = rows.size()
 		var w: int = rows[0].length()
 		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var c_dark := Color("#1C0A24")
+		var c_gold := Color("#FFC400")
+		var c_red := Color("#FF1744")
 		for y in range(h):
 			var line: String = rows[y]
 			for x in range(w):
 				var ch: String = line[x]
 				var px_col: Color = Color(0, 0, 0, 0)
 				match ch:
-					"D": px_col = COL_OCEAN
-					"G": px_col = COL_PISTACHIO
-					"B": px_col = COL_SKY
-					"A": px_col = COL_APRICOT
-					"W": px_col = COL_VANILLA
-					"R": px_col = COL_STRAWBERRY
+					"D": px_col = c_dark
+					"G": px_col = c_gold
+					"R": px_col = c_red
 				img.set_pixel(x, y, px_col)
 		_boss7_tex = ImageTexture.create_from_image(img)
 
@@ -872,10 +928,14 @@ class BossRig extends Node2D:
 					var mod3: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss3_tex, Rect2(-28, -22, 56, 44), false, mod3)
 			4:
-				# Jefe 4 (Lava / Magma): Respiraderos volcánicos pulsantes + acorazado magma
+				# Jefe 4 (Vulkan): Robonave volcánica con 2 puños gigantes de magma animados
 				var mag_p: float = 0.7 + 0.3 * sin(time_acc * 8.0)
-				layer_chassis.draw_circle(Vector2(-24, 0), 7.0 * mag_p, Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.5))
-				layer_chassis.draw_circle(Vector2(24, 0), 7.0 * mag_p, Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.5))
+				for side4 in [-1.0, 1.0]:
+					var fy4: float = 6.0 + sin(time_acc * 4.2 + side4) * 3.5
+					var fx4: float = side4 * 34.0
+					layer_chassis.draw_rect(Rect2(fx4 - 8.0, fy4 - 8.0, 16.0, 16.0), Color("#2D161E"))
+					layer_chassis.draw_rect(Rect2(fx4 - 6.0, fy4 - 6.0, 12.0, 12.0), Color("#FF2A00"), false, 2.0)
+					layer_chassis.draw_rect(Rect2(fx4 - 4.0, fy4 + 2.0, 8.0, 5.0), Color(1.0, 0.93, 0.0, mag_p))
 				if _boss4_tex != null:
 					var mod4: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss4_tex, Rect2(-28, -22, 56, 44), false, mod4)
@@ -907,19 +967,32 @@ class BossRig extends Node2D:
 					var mod6: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss6_tex, Rect2(-28, -20, 56, 40), false, mod6)
 			_:
-				# Jefe 7 (Final): Alas mecánicas articuladas con movimiento + Sprite colosal
-				var w7_flap: float = sin(time_acc * 3.8) * 3.5 + charge_ratio * 4.5
-				var w7_y: float = sin(time_acc * 3.8 + 0.6) * 2.5
-				var w7_col: Color = COL_VANILLA if flash_amt > 0.2 else (COL_STRAWBERRY if hp_ratio < 0.5 else COL_APRICOT)
-				layer_chassis.draw_rect(Rect2(-46.0 - w7_flap, -14.0 + w7_y, 12.0, 26.0), w7_col)
-				layer_chassis.draw_rect(Rect2(34.0 + w7_flap, -14.0 + w7_y, 12.0, 26.0), w7_col)
-				layer_chassis.draw_rect(Rect2(-52.0 - w7_flap, -8.0 + w7_y, 7.0, 14.0), COL_SKY)
-				layer_chassis.draw_rect(Rect2(45.0 + w7_flap, -8.0 + w7_y, 7.0, 14.0), COL_SKY)
+				# Jefe 7 (Omega-Core): Fortaleza guerrera con 6 cañones alares, vórtice central y rayos violetas
+				var fl7: float = 5.0 + float(int(time_acc * 26.0) % 5)
+				for tx7 in [-14.0, 0.0, 14.0]:
+					layer_chassis.draw_rect(Rect2(tx7 - 3.0, -28.0 - fl7, 6.0, fl7), Color("#FF1744"))
+					layer_chassis.draw_rect(Rect2(tx7 - 1.5, -28.0 - fl7 * 0.6, 3.0, fl7 * 0.6), Color("#FFC400"))
+				for row7 in range(3):
+					var ry7: float = -12.0 + float(row7) * 12.0
+					var osc7: float = sin(time_acc * 3.8 + float(row7) * 1.1) * 3.5 + charge_ratio * 3.0
+					for side7 in [-1.0, 1.0]:
+						var wx7: float = side7 * (32.0 + osc7)
+						layer_chassis.draw_rect(Rect2(wx7 - 11.0, ry7 - 3.5, 22.0, 7.0), Color("#1C0A24"))
+						layer_chassis.draw_rect(Rect2(wx7 - 9.0, ry7 - 2.0, 18.0, 4.0), Color("#FFC400"), false, 1.4)
+						layer_chassis.draw_circle(Vector2(wx7 + side7 * 9.0, ry7), 2.8, Color("#FF1744"))
+				var v_rot: float = time_acc * 5.0
+				layer_chassis.draw_arc(Vector2.ZERO, 32.0, v_rot, v_rot + PI * 1.3, 18, Color("#AA00FF"), 1.8)
 				if _boss7_tex != null:
 					var mod7: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss7_tex, Rect2(-36, -26, 72, 52), false, mod7)
-				else:
-					layer_chassis.draw_rect(Rect2(-30, -24, 60, 46), c_col)
+					layer_chassis.draw_texture_rect(_boss7_tex, Rect2(-32, -24, 64, 48), false, mod7)
+				layer_chassis.draw_circle(Vector2.ZERO, 9.5, Color("#1C0A24"))
+				layer_chassis.draw_arc(Vector2.ZERO, 9.5, -v_rot * 1.4, -v_rot * 1.4 + PI * 1.5, 16, Color("#FF1744"), 2.6)
+				# Ojo malévolo central que sigue al jugador
+				var eye_dir: Vector2 = (target_world_pos - position).normalized() if (target_world_pos - position).length_squared() > 1.0 else Vector2.DOWN
+				var pupil_pos: Vector2 = eye_dir * 2.8
+				layer_chassis.draw_circle(Vector2.ZERO, 6.2, Color("#FF1744"))
+				layer_chassis.draw_rect(Rect2(pupil_pos - Vector2(1.4, 4.5), Vector2(2.8, 9.0)), Color("#1C0A24"))
+				layer_chassis.draw_circle(pupil_pos + Vector2(-0.6, -1.5), 1.4, Color("#FFC400"))
 
 	func _draw_core_layer() -> void:
 		if boss1_sprite.visible:
@@ -1153,6 +1226,7 @@ var _player_ship_texs: Dictionary = {}
 
 func _ready() -> void:
 	super._ready()
+	_apply_locale_texts()
 	_init_pixel_sprites()
 	_update_playfield_bounds()
 	get_viewport().size_changed.connect(_update_playfield_bounds)
@@ -1235,12 +1309,59 @@ func on_game_start() -> void:
 	_reset_state()
 	_open_ship_select(false)
 
+func _apply_locale_texts() -> void:
+	var es: bool = _is_es()
+	if ship_select_dimmer != null:
+		var t := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/ShipSelectTitle") as Label
+		if t: t.text = "ELIGE TU NAVE" if es else "CHOOSE YOUR SHIP"
+		var sub := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/ShipSelectSubtitle") as Label
+		if sub: sub.text = "CADA NAVE TIENE SU PROPIO DISPARO E HYPER RAYO" if es else "EACH SHIP HAS ITS OWN WEAPON & HYPER BEAM"
+		var dl := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/DifficultyLabel") as Label
+		if dl: dl.text = "NIVEL DE DIFICULTAD" if es else "DIFFICULTY LEVEL"
+		if diff_escudero_btn: diff_escudero_btn.text = "ESCUDERO\n(BAJO)" if es else "SQUIRE\n(EASY)"
+		if diff_caballero_btn: diff_caballero_btn.text = "CABALLERO\n(MEDIO)" if es else "KNIGHT\n(MEDIUM)"
+		if diff_guerrero_btn: diff_guerrero_btn.text = "GUERRERO\n(ALTO)" if es else "WARRIOR\n(HARD)"
+		var s1 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship1Row/Ship1Btn") as Button
+		if s1: s1.text = "NAVE 1 · NOVA SPREAD\nBolitas · Hyper: Circular" if es else "SHIP 1 · NOVA SPREAD\nOrbs · Hyper: Radial"
+		var s2 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship2Row/Ship2Btn") as Button
+		if s2: s2.text = "NAVE 2 · RAYO LÁSER\nLáseres · Hyper: Súper Láser" if es else "SHIP 2 · LASER BEAM\nLasers · Hyper: Super Laser"
+		var s3 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship3Row/Ship3Btn") as Button
+		if s3: s3.text = "NAVE 3 · ONDA SÓNICA\nOndas · Hyper: Maremoto" if es else "SHIP 3 · SONIC WAVE\nWaves · Hyper: Tidal Surge"
+		if play_button: play_button.text = "JUGAR" if es else "PLAY"
+		var cb := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/CancelBtn") as Button
+		if cb: cb.text = "CANCELAR" if es else "CANCEL"
+	if pause_dimmer != null:
+		var pt := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/PauseTitle") as Label
+		if pt: pt.text = "PAUSA" if es else "PAUSED"
+		var rb := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/ResumeBtn") as Button
+		if rb: rb.text = "CONTINUAR" if es else "RESUME"
+		var rsb := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/RestartBtn") as Button
+		if rsb: rsb.text = "REINICIAR" if es else "RESTART"
+		var peb := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/PauseExitBtn") as Button
+		if peb: peb.text = "SALIR" if es else "EXIT"
+	if continue_dimmer != null:
+		var ct := continue_dimmer.get_node_or_null("Center/ContinuePanel/VBox/ContinueTitle") as Label
+		if ct: ct.text = "¿CONTINUAR?" if es else "CONTINUE?"
+		var cbtn := continue_dimmer.get_node_or_null("Center/ContinuePanel/VBox/ContinueBtn") as Button
+		if cbtn: cbtn.text = "CONTINUAR" if es else "CONTINUE"
+		var qbtn := continue_dimmer.get_node_or_null("Center/ContinuePanel/VBox/QuitBtn") as Button
+		if qbtn: qbtn.text = "RENDIRSE" if es else "GIVE UP"
+	if galaxy_map_dimmer != null:
+		var mt := galaxy_map_dimmer.get_node_or_null("Center/MapPanel/VBox/MapTitle") as Label
+		if mt: mt.text = "MAPA GALÁCTICO" if es else "GALAXY MAP"
+		var nmb := galaxy_map_dimmer.get_node_or_null("Center/MapPanel/VBox/NextMissionBtn") as Button
+		if nmb: nmb.text = "SIGUIENTE MISIÓN" if es else "NEXT MISSION"
+	if hyper_hint_label:
+		hyper_hint_label.text = "¡DOBLE TAP: HYPER!" if es else "DOUBLE TAP: HYPER!"
+
 func _open_ship_select(for_continue: bool) -> void:
+	_apply_locale_texts()
 	is_active = false
 	is_ship_select = true
 	_ship_select_for_continue = for_continue
 	ship_select_dimmer.visible = true
-	RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
+	if not for_continue:
+		RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
 	play_button.visible = not for_continue
 	difficulty_row.visible = not for_continue
 	_update_ship_selection()
@@ -1351,8 +1472,9 @@ func _start_selected_ship() -> void:
 		player_bullets.clear()
 		enemy_bullets.clear()
 		is_active = true
+		_play_level_music(current_level)
 		_update_hud()
-		_show_banner("¡CONTINUANDO!\n(%d RESTANTES)" % continues_left, COL_PISTACHIO, 1.3, 13)
+		_show_banner(_t("¡CONTINUANDO!\n(%d RESTANTES)", "CONTINUING!\n(%d LEFT)") % continues_left, COL_PISTACHIO, 1.3, 13)
 	else:
 		is_active = true
 		_start_level(1)
@@ -1694,7 +1816,7 @@ func _update_beam_duration(delta: float) -> void:
 			beam_tier = 1
 			beam_timer = 0.0
 			weapon_items = 0
-			_show_banner("RAYO NORMAL", COL_SKY, 0.8, 12)
+			_show_banner(_t("RAYO NORMAL", "NORMAL BEAM"), COL_SKY, 0.8, 12)
 		_update_weapon_label()
 
 func _handle_movement(delta: float) -> void:
@@ -2155,6 +2277,15 @@ func _trigger_boss_special() -> void:
 			boss.fire_timer = 1.85
 			boss.target_pos = player_pos
 			RetroAudio.play_boss_warning()
+		_:
+			# Jefe 7 (Omega-Core): Juicio Omega (2 Hiper-Láseres + 4 bolas grandes rebotantes)
+			boss.special_lock_timer = 2.85
+			boss.hyper_warn_timer = 0.85
+			boss.fire_timer = 3.0
+			RetroAudio.play_boss_warning()
+			for ang_off in [-0.85, -0.40, 0.40, 0.85]:
+				var o_ang: float = PI * 0.5 + ang_off
+				enemy_bullets.append(BulletData.new(origin, Vector2(cos(o_ang), sin(o_ang)) * 195.0, 8.5, 4))
 
 func _fire_boss_pattern() -> void:
 	if boss.hyper_warn_timer <= 0.0 and boss.hyper_beam_timer <= 0.0 and boss.special_lock_timer <= 0.0 and randf() < 0.28:
@@ -2290,7 +2421,7 @@ func _start_victory_flyout() -> void:
 	is_victory_flyout = true
 	flyout_timer = 2.0
 	flyout_speed = 80.0
-	_show_banner("¡FELICITACIONES!\nHAS TERMINADO\nEL NIVEL %d" % current_level, COL_PISTACHIO, 2.2, 14)
+	_show_banner(_t("¡FELICITACIONES!\nHAS TERMINADO\nEL NIVEL %d", "CONGRATULATIONS!\nLEVEL %d\nCOMPLETE") % current_level, COL_PISTACHIO, 2.2, 14)
 	RetroAudio.play_insert_jingle()
 
 func _show_galaxy_map() -> void:
@@ -2301,7 +2432,7 @@ func _show_galaxy_map() -> void:
 		RetroAudio.hyper_player.stop()
 	RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
 	var next_lvl: int = current_level + 1
-	map_status_label.text = "MISIÓN %d COMPLETADA\nRUMBO A MISIÓN %d: %s" % [current_level, next_lvl, LEVEL_NAMES[next_lvl - 1]]
+	map_status_label.text = _t("MISIÓN %d COMPLETADA\nRUMBO A MISIÓN %d: %s", "MISSION %d COMPLETE\nHEADING TO MISSION %d: %s") % [current_level, next_lvl, LEVEL_NAMES[next_lvl - 1]]
 	if map_canvas:
 		map_canvas.queue_redraw()
 
@@ -2638,13 +2769,13 @@ func _collect_special_prize(sp: SpecialPrizeData) -> void:
 	match stype:
 		SpecialType.FREEZE:
 			freeze_timer = 4.5
-			_show_banner("¡TIEMPO CONGELADO!\n(4.5s)", COL_SKY, 1.3, 14)
+			_show_banner(_t("¡TIEMPO CONGELADO!\n(4.5s)", "TIME FREEZE!\n(4.5s)"), COL_SKY, 1.3, 14)
 			_spawn_explosion(sp.pos, COL_SKY, 18)
 		SpecialType.BOMB:
 			bomb_flash_timer = 0.45
 			_add_shake(0.75)
 			RetroAudio.play_explosion()
-			_show_banner("¡BOMBA NOVA!", COL_STRAWBERRY, 1.2, 16)
+			_show_banner(_t("¡BOMBA NOVA!", "NOVA BOMB!"), COL_STRAWBERRY, 1.2, 16)
 			enemy_bullets.clear()
 			for idx in range(enemies.size() - 1, -1, -1):
 				_destroy_enemy(idx)
@@ -2654,7 +2785,7 @@ func _collect_special_prize(sp: SpecialPrizeData) -> void:
 				boss_bar.value = boss.hp
 		SpecialType.SHIELD:
 			shield_timer = 5.0
-			_show_banner("¡CAMPO DE FUERZA!\n(5 SEGUNDOS)", COL_PISTACHIO, 1.3, 14)
+			_show_banner(_t("¡CAMPO DE FUERZA!\n(5 SEGUNDOS)", "FORCE FIELD!\n(5 SECONDS)"), COL_PISTACHIO, 1.3, 14)
 			_spawn_explosion(sp.pos, COL_PISTACHIO, 18)
 
 	_update_hud()
@@ -2672,17 +2803,16 @@ func _collect_powerup(pu: PowerUpData) -> void:
 					beam_tier = 2
 					beam_timer = MEDIO_DURATION
 					weapon_items = 0
-					_show_banner("¡RAYO MEDIO! (20s)", COL_SKY, 1.1, 14)
+					_show_banner(_t("¡RAYO MEDIO! (20s)", "MEDIUM BEAM! (20s)"), COL_SKY, 1.1, 14)
 				else:
-
-					_show_banner("RAYO (%d/%d)" % [weapon_items, MEDIO_REQ], COL_SKY, 0.7, 11)
+					_show_banner(_t("RAYO (%d/%d)", "BEAM (%d/%d)") % [weapon_items, MEDIO_REQ], COL_SKY, 0.7, 11)
 			elif beam_tier == 2:
 				weapon_items += 1
 				if weapon_items >= SUPER_REQ:
 					beam_tier = 3
 					beam_timer = SUPER_DURATION
 					weapon_items = 0
-					_show_banner("¡RAYO SUPER! (10s)", COL_STRAWBERRY, 1.1, 14)
+					_show_banner(_t("¡RAYO SUPER! (10s)", "SUPER BEAM! (10s)"), COL_STRAWBERRY, 1.1, 14)
 				else:
 
 					_show_banner("CARGA SUPER (%d/%d)" % [weapon_items, SUPER_REQ], COL_SKY, 0.7, 11)
@@ -2940,11 +3070,11 @@ func _show_end_screen(won: bool) -> void:
 func on_game_end(won: bool) -> void:
 	if not won:
 		RetroAudio.play_gameover()
-		gameover_title.text = "¡PERDISTE!"
+		gameover_title.text = _t("¡PERDISTE!", "GAME OVER!")
 		gameover_title.add_theme_color_override("font_color", COL_STRAWBERRY)
 	else:
 		RetroAudio.play_insert_jingle()
-		gameover_title.text = "¡MISIÓN COMPLETA!"
+		gameover_title.text = _t("¡FINAL FELIZ · GALAXIA A SALVO!", "HAPPY ENDING · GALAXY SAVED!")
 		gameover_title.add_theme_color_override("font_color", COL_PISTACHIO)
 
 	boss_box.visible = false
@@ -2953,8 +3083,33 @@ func on_game_end(won: bool) -> void:
 	pause_dimmer.visible = false
 	continue_dimmer.visible = false
 	gameover_dimmer.visible = true
-	level_reached_label.text = "NIVEL ALCANZADO: %d / %d" % [current_level, MAX_LEVELS]
-	final_score_label.text = "SCORE FINAL: %06d" % current_score
+	var end_vbox: VBoxContainer = gameover_title.get_parent() as VBoxContainer
+	if end_vbox != null:
+		var end_img: TextureRect = end_vbox.get_node_or_null("EndingStoryImg") as TextureRect
+		if won and ResourceLoader.exists("res://assets/story/astro_burst/boss_7_defeat.jpg"):
+			if end_img == null:
+				end_img = TextureRect.new()
+				end_img.name = "EndingStoryImg"
+				end_img.custom_minimum_size = Vector2(220, 120)
+				end_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				end_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				end_vbox.add_child(end_img)
+				end_vbox.move_child(end_img, 1)
+			end_img.texture = load("res://assets/story/astro_burst/boss_7_defeat.jpg") as Texture2D
+			end_img.visible = true
+		elif end_img != null:
+			end_img.visible = false
+	var end_story: String = (STORY_DATA[6]["defeat"] if _is_es() else STORY_DATA_EN[6]["defeat"])
+	level_reached_label.text = end_story if won else (_t("NIVEL ALCANZADO: %d / %d", "LEVEL REACHED: %d / %d") % [current_level, MAX_LEVELS])
+	level_reached_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if end_vbox != null:
+		var retry_b := end_vbox.get_node_or_null("RetryBtn") as Button
+		var eject_b := end_vbox.get_node_or_null("EjectBtn") as Button
+		if retry_b != null:
+			retry_b.text = _t("VOLVER A JUGAR", "PLAY AGAIN") if won else _t("REINTENTAR", "RETRY")
+		if eject_b != null:
+			eject_b.text = _t("FINALIZAR", "FINISH") if won else _t("EXPULSAR CARTUCHO", "EJECT CARTRIDGE")
+	final_score_label.text = _t("SCORE FINAL: %06d", "FINAL SCORE: %06d") % current_score
 
 	var prev_best: int = SaveManager.get_high_score("astro_burst")
 	var is_new_record: bool = current_score > prev_best and current_score > 0
@@ -3617,7 +3772,7 @@ func _init_story_overlay() -> void:
 	vbox.add_child(_story_text_label)
 
 	_story_continue_btn = Button.new()
-	_story_continue_btn.text = "CONTINUAR"
+	_story_continue_btn.text = _t("CONTINUAR", "CONTINUE")
 	_story_continue_btn.custom_minimum_size = Vector2(160.0, 32.0)
 	_story_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_story_continue_btn.pressed.connect(_on_story_continue_pressed)
@@ -3629,8 +3784,10 @@ func _show_story_card(lvl: int, is_intro: bool) -> void:
 	is_story_card = true
 	_story_is_intro = is_intro
 	var idx: int = clampi(lvl - 1, 0, STORY_DATA.size() - 1)
-	var data: Dictionary = STORY_DATA[idx]
-	var prefix: String = "AMENAZA DETECTADA" if is_intro else "VILLANO DERROTADO"
+	var data: Dictionary = STORY_DATA[idx] if _is_es() else STORY_DATA_EN[idx]
+	var prefix: String = _t("AMENAZA DETECTADA", "THREAT DETECTED") if is_intro else _t("VILLANO DERROTADO", "VILLAIN DEFEATED")
+	if _story_continue_btn:
+		_story_continue_btn.text = _t("CONTINUAR", "CONTINUE")
 	_story_title_label.text = "%s\n%s" % [prefix, String(data.get("villain", ""))]
 	_story_title_label.add_theme_color_override("font_color", COL_STRAWBERRY if is_intro else COL_PISTACHIO)
 	_story_text_label.text = String(data.get("intro" if is_intro else "defeat", ""))

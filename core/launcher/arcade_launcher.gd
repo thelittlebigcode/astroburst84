@@ -48,11 +48,16 @@ const CARTRIDGES: Array[Dictionary] = [
 @onready var next_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/NextButton
 @onready var page_indicator_label: Label = $SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/PageIndicator
 @onready var play_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/PlayButton
+@onready var settings_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/SettingsButton
+@onready var exit_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/ExitButton
 @onready var starfield_canvas: Control = $StarfieldCanvas
 @onready var settings_dimmer: ColorRect = $SettingsDimmer
+@onready var settings_title_label: Label = $SettingsDimmer/Center/Panel/VBox/Title
 @onready var sound_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/SoundToggleBtn
 @onready var crt_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/CrtToggleBtn
+@onready var lang_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/LangToggleBtn
 @onready var reset_score_btn: Button = $SettingsDimmer/Center/Panel/VBox/ResetScoreBtn
+@onready var close_settings_btn: Button = $SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn
 @onready var crt_overlay: ColorRect = $CRTLayer/CRTOverlay
 
 var crt_enabled: bool = true
@@ -65,6 +70,7 @@ var high_scores: Dictionary = {}
 var _channel_switch_id: int = 0
 
 func _ready() -> void:
+	_init_locale()
 	_apply_safe_area()
 	_setup_retro_icons()
 	_init_menu_stars()
@@ -265,6 +271,32 @@ func _on_settings_crt_pressed() -> void:
 		crt_overlay.visible = crt_enabled
 	_update_settings_ui()
 
+func _init_locale() -> void:
+	var sys_lang: String = OS.get_locale_language().to_lower()
+	TranslationServer.set_locale("es" if sys_lang == "es" else "en")
+	_apply_launcher_locale()
+
+func _on_settings_lang_pressed() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	var is_es: bool = TranslationServer.get_locale().begins_with("es")
+	TranslationServer.set_locale("en" if is_es else "es")
+	_apply_launcher_locale()
+	_update_settings_ui()
+
+func _apply_launcher_locale() -> void:
+	var is_es: bool = TranslationServer.get_locale().begins_with("es")
+	if play_button:
+		play_button.text = "COMENZAR" if is_es else "START"
+	if settings_button:
+		settings_button.text = "CONFIGURACIÓN" if is_es else "SETTINGS"
+	if exit_button:
+		exit_button.text = "SALIR" if is_es else "EXIT"
+	if settings_title_label:
+		settings_title_label.text = "CONFIGURACIÓN" if is_es else "SETTINGS"
+	if close_settings_btn:
+		close_settings_btn.text = "CERRAR" if is_es else "CLOSE"
+
 func _on_settings_reset_score_pressed() -> void:
 	Haptics.pulse_medium()
 	RetroAudio.play_ui_click()
@@ -277,10 +309,18 @@ func _on_settings_reset_score_pressed() -> void:
 	reset_score_btn.text = "¡PUNTAJE REINICIADO!"
 
 func _update_settings_ui() -> void:
+	var is_es: bool = TranslationServer.get_locale().begins_with("es")
 	var active: bool = not RetroAudio.is_music_muted
-	sound_toggle_btn.text = "SONIDO: SI" if active else "SONIDO: NO"
-	crt_toggle_btn.text = "MODO CRT: SI" if crt_enabled else "MODO CRT: NO"
-	reset_score_btn.text = "RESETEAR PUNTAJE"
+	if is_es:
+		sound_toggle_btn.text = "SONIDO: SI" if active else "SONIDO: NO"
+		crt_toggle_btn.text = "MODO CRT: SI" if crt_enabled else "MODO CRT: NO"
+		lang_toggle_btn.text = "IDIOMA: ESPAÑOL"
+		reset_score_btn.text = "RESETEAR PUNTAJE"
+	else:
+		sound_toggle_btn.text = "SOUND: ON" if active else "SOUND: OFF"
+		crt_toggle_btn.text = "CRT MODE: ON" if crt_enabled else "CRT MODE: OFF"
+		lang_toggle_btn.text = "LANGUAGE: ENGLISH"
+		reset_score_btn.text = "RESET HIGH SCORE"
 
 func _on_play_pressed() -> void:
 	if is_transitioning or active_minigame != null:
