@@ -74,6 +74,8 @@ const LEVEL_BG_BOTTOM_COLORS: Array[Color] = [
 	Color(0.12, 0.025, 0.23)
 ]
 
+const BOSS_SPECIAL_HP_THRESHOLDS: Array[float] = [0.90, 0.70, 0.50, 0.30, 0.20, 0.10, 0.05]
+
 const BOSS_NAMES: Array[String] = [
 	"IRON VANGUARD",
 	"NEON HYDRA",
@@ -90,12 +92,18 @@ const BOSS_PALETTES: Array[Dictionary] = [
 	{"primary": Color("#00E5FF"), "secondary": Color("#0066FF"), "complement": Color("#E0FFFF")}, # 3 Crion
 	{"primary": Color("#FF8C00"), "secondary": Color("#FF2A00"), "complement": Color("#FFEE00")}, # 4 Vulkan
 	{"primary": Color("#0099FF"), "secondary": Color("#B0C4DE"), "complement": Color("#00FFFF")}, # 5 Unit-09
-	{"primary": Color("#FF00CC"), "secondary": Color("#00FF66"), "complement": Color("#7A00CC")}, # 6 Zoltar
+	{"primary": Color("#FF00CC"), "secondary": Color("#FF4500"), "complement": Color("#7A00CC")}, # 6 Zoltar
 	{"primary": Color("#FF1744"), "secondary": Color("#AA00FF"), "complement": Color("#FFC400")}  # 7 Omega-Core
 ]
 
 func _get_boss_palette(lvl: int) -> Dictionary:
 	return BOSS_PALETTES[clampi(lvl - 1, 0, BOSS_PALETTES.size() - 1)]
+
+func _get_boss3_beam_spread() -> float:
+	if boss == null or boss.hyper_warn_timer > 0.0:
+		return deg_to_rad(45.0)
+	var elapsed_beam: float = clampf(2.2 - boss.hyper_beam_timer, 0.0, 0.6)
+	return lerpf(deg_to_rad(45.0), deg_to_rad(30.0), elapsed_beam / 0.6)
 
 const STORY_DATA: Array[Dictionary] = [
 	{
@@ -184,10 +192,19 @@ class BulletData extends RefCounted:
 	var vel: Vector2
 	var grazed: bool = false
 	var radius: float = 4.2
-	func _init(p_pos: Vector2, p_vel: Vector2, p_radius: float = 4.2) -> void:
+	var bounces_left: int = 0
+	var split_timer: float = 0.0
+	var wave_amp: float = 0.0
+	var age: float = 0.0
+	var freeze_timer: float = 0.0
+	func _init(p_pos: Vector2, p_vel: Vector2, p_radius: float = 4.2, p_bounces: int = 0, p_split: float = 0.0, p_wave: float = 0.0, p_freeze: float = 0.0) -> void:
 		pos = p_pos
 		vel = p_vel
 		radius = p_radius
+		bounces_left = p_bounces
+		split_timer = p_split
+		wave_amp = p_wave
+		freeze_timer = p_freeze
 
 class PowerUpData extends RefCounted:
 	var type: PowerUpType
@@ -216,6 +233,8 @@ class BossData extends RefCounted:
 	var level: int = 1
 	var pos: Vector2
 	var target_pos: Vector2
+	var next_special_idx: int = 0
+	var special_lock_timer: float = 0.0
 	var hp: int
 	var max_hp: int
 	var move_speed: float = 85.0
@@ -670,46 +689,88 @@ class BossRig extends Node2D:
 		])
 
 	func _build_boss5_pixel_art() -> void:
-		_boss5_tex = _build_pixel_grid([
+		var rows: Array[String] = [
 			"....DDDDDDDDDDDDDDDDDDDD....",
-			"...DBBBBBBBBBBBBBBBBBBBBD...",
-			"..DBGGGGDDDDDDDDDDDDGGGGBD..",
-			".DBGGDDDDGGGGGGGGGGDDDDGGBD.",
-			"DBGGDDBBBBBBBBBBBBBBBBDDBGGD",
-			"DBGDDBBDDDDDDDDDDDDDDBBDDGBD",
-			"DBGDDBDRRRRRWWWWWRRRRDDBDGDB".substr(0, 28),
-			"DBGDDBDRRRRRWWWWWRRRRDDBDGBD",
-			"DBGDDBBDDDDDDDDDDDDDDBBDDGBD",
-			"DBGGDDBBBBBBBBBBBBBBBBDDBGGD",
-			".DBGGDDDDGGGGGGGGGGDDDDGGBD.",
-			"..DBGGGGDDDDDDDDDDDDGGGGBD..",
-			"...DBBBBBBBBBBBBBBBBBBBBD...",
+			"...DSSSSSSSSSSSSSSSSSSSSSD..".substr(0, 28),
+			"..DSSPPPPPPPPPPPPPPPPPPSSD..",
+			".DSSPPPDDDDDDDDDDDDDDPPPSSD.",
+			"DSSPPCCMMMMMMMMMMMMMMCCPPSSD",
+			"DSPPCCDDDDDDDDDDDDDDDDCCPPSD",
+			"DSPPCPCCCCCCCCCCCCCCCCPCPPSD",
+			"DSPPCPCCCCCCCCCCCCCCCCPCPPSD",
+			"DSPPCCDDDDDDDDDDDDDDDDCCPPSD",
+			"DSSPPCCMMMMMMMMMMMMMMCCPPSSD",
+			".DSSPPPDDDDDDDDDDDDDDPPPSSD.",
+			"..DSSPPPPPPPPPPPPPPPPPPSSD..",
+			"...DSSSSSSSSSSSSSSSSSSSSSD..".substr(0, 28),
 			"....DDDDD..DDDDDD..DDDDD....",
-			".....DGGD...DBBD...DGGD.....",
-			".....DRRD...DRRD...DRRD.....",
+			".....DSSM...DCCD...MSSM.....",
+			".....DCCD...DCCD...DCCD.....",
 			"......DD.....DD.....DD......",
 			"............................",
-		])
+		]
+		var h: int = rows.size()
+		var w: int = rows[0].length()
+		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var c_dark := Color("#0A2540")
+		var c_mid := Color("#1B4965")
+		var c_prim := Color("#0099FF")
+		var c_sec := Color("#B0C4DE")
+		var c_comp := Color("#00FFFF")
+		for y in range(h):
+			var line: String = rows[y]
+			for x in range(w):
+				var ch: String = line[x]
+				var px_col: Color = Color(0, 0, 0, 0)
+				match ch:
+					"D": px_col = c_dark
+					"M": px_col = c_mid
+					"P": px_col = c_prim
+					"S": px_col = c_sec
+					"C": px_col = c_comp
+				img.set_pixel(x, y, px_col)
+		_boss5_tex = ImageTexture.create_from_image(img)
 
 	func _build_boss6_pixel_art() -> void:
-		_boss6_tex = _build_pixel_grid([
-			".........DDDDDDDDDD.........",
-			".......DDBBBBBBBBBDDD.......",
-			".....DDBBDDDDDDDDDDBBDD.....",
-			"...DDBBDRRRRRRRRRRRDDBBDD...",
-			"..DBBDRRRRBBBBBBBBRRRRDDBBD.",
-			".DBBDRRRBBDDWWWWWRBBRRRDDBBD",
-			"DBBDRRRBBDWWWWWWWWWRBBRRRDBD",
-			"DBBDRRRBBDDWWWWWWWRBBRRRDDBD",
-			".DBBDRRRRBBBBBBBBBBBRRRDDBBD",
-			"..DBBDRRRRRRRRRRRRRRRRDDBBD.",
-			"...DDBBDDDDDDDDDDDDDDBBDD...",
-			"....DRRD..DDDDDDDD..DRRD....",
-			"....DBBD............DBBD....",
-			".....DD..............DD.....",
+		var rows: Array[String] = [
+			"...........CCCCCC...........",
+			".........CCOOOOOOCC.........",
+			"........COOWWWWWWOOC........",
+			".......COOOWWWWWWOOC........",
+			".....CCCOOOOOOOOOOCCC.......",
+			"...CCPPPPCCCCCCCCCCPPPPCC...",
+			"..CPPPPPBBBBBBBBBBBBPPPPPC..",
+			".CPPPBBBCCCCCCCCCCCCBBBPPPC.",
+			"CPPBBCCOOCCCCCCCCCCOOCCBBPPC",
+			"CPPBCCCCCCCCCCCCCCCCCCCCBPPC",
+			".CPPPBBBBBBBBBBBBBBBBBBPPPC.",
+			"..CCPPPPPPPPPPPPPPPPPPPPCC..",
+			"....CCCCOOCCCCCCCCOOCCCC....",
+			"........BBBBBBBBBBBB........",
 			"............................",
 			"............................",
-		])
+		]
+		var h: int = rows.size()
+		var w: int = rows[0].length()
+		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var c_prim := Color("#FF00CC")
+		var c_orange := Color("#FF4500")
+		var c_comp := Color("#7A00CC")
+		var c_dark := Color("#2B0044")
+		var c_white := Color("#FFF5D6")
+		for y in range(h):
+			var line: String = rows[y]
+			for x in range(w):
+				var ch: String = line[x]
+				var px_col: Color = Color(0, 0, 0, 0)
+				match ch:
+					"P": px_col = c_prim
+					"O": px_col = c_orange
+					"C": px_col = c_comp
+					"B": px_col = c_dark
+					"W": px_col = c_white
+				img.set_pixel(x, y, px_col)
+		_boss6_tex = ImageTexture.create_from_image(img)
 
 	func _build_boss7_pixel_art() -> void:
 		var rows: Array[String] = [
@@ -819,14 +880,29 @@ class BossRig extends Node2D:
 					var mod4: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss4_tex, Rect2(-28, -22, 56, 44), false, mod4)
 			5:
-				# Jefe 5 (Robots Láser): Estación cibernética pixel art
+				# Jefe 5 (Robots Láser): Estación cibernética + 2 esferas cañón laterales
+				var sp_y5: float = 4.0 + sin(time_acc * 3.5) * 2.5
+				for sx5 in [-36.0, 36.0]:
+					layer_chassis.draw_circle(Vector2(sx5, sp_y5), 9.0, Color("#0A2540"))
+					layer_chassis.draw_arc(Vector2(sx5, sp_y5), 9.0, 0.0, TAU, 16, Color("#0099FF"), 2.0)
+					layer_chassis.draw_circle(Vector2(sx5, sp_y5), 4.2, Color("#00FFFF"))
 				if _boss5_tex != null:
 					var mod5: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss5_tex, Rect2(-28, -22, 56, 44), false, mod5)
 			6:
-				# Jefe 6 (Aliens Psíquicos): Aura psíquica rotatoria + platillo bio-psíquico
+				# Jefe 6 (Zoltar): Platillo pulpo cibernético con 6 tentáculos ondulantes
+				for k in range(6):
+					var tx_base: float = (float(k) - 2.5) * 8.5
+					var wave1: float = sin(time_acc * 4.5 + float(k) * 0.9) * 4.5
+					var wave2: float = sin(time_acc * 4.5 + float(k) * 0.9 + 1.4) * 6.0
+					var p0 := Vector2(tx_base, 10.0)
+					var p1 := Vector2(tx_base + wave1, 20.0)
+					var p2 := Vector2(tx_base + wave2, 30.0)
+					layer_chassis.draw_line(p0, p1, Color("#7A00CC"), 3.2)
+					layer_chassis.draw_line(p1, p2, Color("#FF00CC"), 2.2)
+					layer_chassis.draw_circle(p2, 2.0, Color("#FF4500"))
 				var psy_rot: float = time_acc * 3.0
-				layer_chassis.draw_arc(Vector2.ZERO, 29.0, psy_rot, psy_rot + PI * 1.2, 18, Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.65), 1.8)
+				layer_chassis.draw_arc(Vector2.ZERO, 29.0, psy_rot, psy_rot + PI * 1.2, 18, Color(1.0, 0.0, 0.8, 0.45), 1.6)
 				if _boss6_tex != null:
 					var mod6: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
 					layer_chassis.draw_texture_rect(_boss6_tex, Rect2(-28, -20, 56, 40), false, mod6)
@@ -1072,6 +1148,7 @@ var enemies: Array[EnemyData] = []
 var powerups: Array[PowerUpData] = []
 var special_prizes: Array[SpecialPrizeData] = []
 var particles: Array[ParticleData] = []
+var magma_blasts: Array[Dictionary] = []
 var _player_ship_texs: Dictionary = {}
 
 func _ready() -> void:
@@ -1904,21 +1981,89 @@ func _update_boss(delta: float) -> void:
 			boss.entered = true
 			_pick_boss_waypoint()
 	else:
-		boss.move_timer -= delta
-		if boss.move_timer <= 0.0 or boss.pos.distance_to(boss.target_pos) < 10.0:
-			_pick_boss_waypoint()
-		var organic_sway: Vector2 = Vector2(sin(elapsed_time * 2.2) * 18.0, cos(elapsed_time * 3.1) * 9.0)
-		var smooth_rate: float = clampf((boss.move_speed / 48.0) * delta, 0.0, 0.25)
-		boss.pos = boss.pos.lerp(boss.target_pos + organic_sway, smooth_rate)
-		boss.pos.x = clampf(boss.pos.x, play_min.x + 54.0, play_max.x - 54.0)
-		boss.pos.y = clampf(boss.pos.y, play_min.y + 74.0, play_min.y + 150.0)
+		if boss.special_lock_timer > 0.0:
+			boss.special_lock_timer = maxf(0.0, boss.special_lock_timer - delta)
+		else:
+			boss.move_timer -= delta
+			if boss.move_timer <= 0.0 or boss.pos.distance_to(boss.target_pos) < 10.0:
+				_pick_boss_waypoint()
+			var organic_sway: Vector2 = Vector2(sin(elapsed_time * 2.2) * 18.0, cos(elapsed_time * 3.1) * 9.0)
+			var smooth_rate: float = clampf((boss.move_speed / 48.0) * delta, 0.0, 0.25)
+			boss.pos = boss.pos.lerp(boss.target_pos + organic_sway, smooth_rate)
+			boss.pos.x = clampf(boss.pos.x, play_min.x + 54.0, play_max.x - 54.0)
+			boss.pos.y = clampf(boss.pos.y, play_min.y + 74.0, play_min.y + 150.0)
 
 		boss.fire_timer -= delta
 		if boss.fire_timer <= 0.0:
 			_fire_boss_pattern()
 
-		# Jefes 6 y 7: 2 hyper-rayos especiales de 3s cada 30s mientras se mueven, con luz de preaviso
-		if boss.level == 6 or boss.level == 7:
+		# Jefe 3 (Crion): 3 láseres de cristal largos (cierran de 65° a 45° y se mantienen)
+		if boss.level == 3:
+			if boss.special_cooldown > 0.0:
+				boss.special_cooldown = maxf(0.0, boss.special_cooldown - delta)
+			if boss.hyper_beam_timer > 0.0:
+				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
+				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 12.0:
+					var origin3: Vector2 = boss.pos + Vector2(0, 18.0)
+					var spread3: float = _get_boss3_beam_spread()
+					for ang_off in [-spread3, 0.0, spread3]:
+						var dir3 := Vector2(cos(PI * 0.5 + ang_off), sin(PI * 0.5 + ang_off))
+						var to_p: Vector2 = player_pos - origin3
+						var proj: float = to_p.dot(dir3)
+						if proj > 0.0 and (to_p - dir3 * proj).length() <= 11.0:
+							_damage_player()
+							break
+			elif boss.hyper_warn_timer > 0.0:
+				boss.hyper_warn_timer -= delta
+				if boss.hyper_warn_timer <= 0.0:
+					boss.hyper_warn_timer = 0.0
+					boss.hyper_beam_timer = 2.2
+					RetroAudio.play_hyper_beam(2)
+					_add_shake(0.35)
+
+		# Jefe 5 (Unit-09): 2 Súper Láseres estacionarios desde sus esferas laterales
+		if boss.level == 5:
+			if boss.hyper_beam_timer > 0.0:
+				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
+				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 4.0:
+					for sx5 in [-36.0, 36.0]:
+						if absf(player_pos.x - (boss.pos.x + sx5)) <= 15.0:
+							_damage_player()
+							break
+			elif boss.hyper_warn_timer > 0.0:
+				boss.hyper_warn_timer -= delta
+				if boss.hyper_warn_timer <= 0.0:
+					boss.hyper_warn_timer = 0.0
+					boss.hyper_beam_timer = 1.8
+					RetroAudio.play_hyper_beam(2)
+					_add_shake(0.45)
+
+		# Jefe 6 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes laterales
+		if boss.level == 6:
+			var origin6: Vector2 = boss.pos + Vector2(0, 16.0)
+			var dir6: Vector2 = (boss.target_pos - origin6).normalized()
+			if dir6.length_squared() < 0.01:
+				dir6 = Vector2.DOWN
+			if boss.hyper_beam_timer > 0.0:
+				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
+				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0:
+					var to_p6: Vector2 = player_pos - origin6
+					var proj6: float = to_p6.dot(dir6)
+					if proj6 > 0.0 and (to_p6 - dir6 * proj6).length() <= 12.0:
+						_damage_player()
+			elif boss.hyper_warn_timer > 0.0:
+				boss.hyper_warn_timer -= delta
+				if boss.hyper_warn_timer <= 0.0:
+					boss.hyper_warn_timer = 0.0
+					boss.hyper_beam_timer = 0.75
+					RetroAudio.play_hyper_beam(2)
+					_add_shake(0.35)
+					for ang_off in [-0.85, -0.45, 0.45, 0.85]:
+						var b_ang: float = PI * 0.5 + ang_off
+						enemy_bullets.append(BulletData.new(origin6, Vector2(cos(b_ang), sin(b_ang)) * 185.0, 6.0, 3))
+
+		# Jefe 7: 2 hyper-rayos especiales de 3s cada 30s mientras se mueven, con luz de preaviso
+		if boss.level == 7:
 			var b_offs: Array[float] = [-36.0, 36.0]
 			if boss.level == 7:
 				b_offs = [-30.0, 30.0]
@@ -1973,7 +2118,49 @@ func _update_boss(delta: float) -> void:
 	if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and boss.pos.distance_to(player_pos) <= 43.0 + PLAYER_HIT_RADIUS:
 		_damage_player()
 
+func _trigger_boss_special() -> void:
+	if boss == null:
+		return
+	var origin: Vector2 = boss.pos + Vector2(0, 20.0)
+	if boss_rig != null:
+		boss_rig.trigger_recoil()
+	match boss.level:
+		1:
+			for ang_off in [-0.85, 0.0, 0.85]:
+				var b_ang: float = PI * 0.5 + ang_off
+				enemy_bullets.append(BulletData.new(origin, Vector2(cos(b_ang), sin(b_ang)) * 225.0, 6.5, 4))
+		2:
+			for ang_off in [-0.42, 0.0, 0.42]:
+				var p_ang: float = PI * 0.5 + ang_off
+				enemy_bullets.append(BulletData.new(origin, Vector2(cos(p_ang), sin(p_ang)) * 135.0, 10.5))
+		3:
+			boss.special_lock_timer = 3.05
+			boss.hyper_warn_timer = 0.75
+			boss.fire_timer = 3.2
+			RetroAudio.play_boss_warning()
+		4:
+			# Jefe 4 (Vulkan): Bomba magma gigante que se fragmenta en 12 bolas de fuego
+			enemy_bullets.append(BulletData.new(origin, Vector2(0, 145.0), 12.0, 0, 1.15))
+			_add_shake(0.35)
+		5:
+			# Jefe 5 (Unit-09): Súper Láser estacionario
+			boss.special_lock_timer = 2.65
+			boss.hyper_warn_timer = 0.85
+			boss.fire_timer = 2.8
+			RetroAudio.play_boss_warning()
+		6:
+			# Jefe 6 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes
+			boss.special_lock_timer = 1.65
+			boss.hyper_warn_timer = 0.75
+			boss.fire_timer = 1.85
+			boss.target_pos = player_pos
+			RetroAudio.play_boss_warning()
+
 func _fire_boss_pattern() -> void:
+	if boss.hyper_warn_timer <= 0.0 and boss.hyper_beam_timer <= 0.0 and boss.special_lock_timer <= 0.0 and randf() < 0.28:
+		_trigger_boss_special()
+		if boss.special_lock_timer > 0.0:
+			return
 	var low_hp: bool = boss.hp <= int(boss.max_hp * 0.45)
 	boss.pattern_step = (boss.pattern_step + 1) % 3
 	var origin: Vector2 = boss.pos + Vector2(0, 20.0)
@@ -1985,28 +2172,40 @@ func _fire_boss_pattern() -> void:
 
 	match boss.level:
 		1:
-			# Jefe 1: Abanico dirigido simple o lluvia vertical de 4 columnas
+			# Jefe 1 (Zyrax): Abanico, lluvia vertical o bolas de ácido rebotantes en paredes
 			if boss.pattern_step == 0:
 				_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.24, 165.0)
-			else:
-
+			elif boss.pattern_step == 1:
 				for x_off in [-28, -10, 10, 28]:
 					enemy_bullets.append(BulletData.new(boss.pos + Vector2(x_off, 18), Vector2(0, 180.0)))
+			else:
+				for ang_off in [-0.85, 0.0, 0.85]:
+					var b_ang: float = PI * 0.5 + ang_off
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(b_ang), sin(b_ang)) * 225.0, 6.5, 4))
 		2:
-			# Jefe 2: Fuego cruzado desde sus 3 módulos + ráfaga diagonal en X
+			# Jefe 2 (Kragor): Fuego cruzado, ráfaga en X o 2 orbes gigantes de plasma
 			if boss.pattern_step == 0:
 				for ang_deg in [45.0, 75.0, 105.0, 135.0]:
 					var rad: float = deg_to_rad(ang_deg)
 					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rad), sin(rad)) * 165.0))
-			else:
-
+			elif boss.pattern_step == 1:
 				for ox in [-24, 0, 24]:
 					var p: Vector2 = boss.pos + Vector2(ox, 16)
 					var ang: float = (player_pos - p).angle()
 					enemy_bullets.append(BulletData.new(p, Vector2(cos(ang), sin(ang)) * 190.0))
+			else:
+				for ang_off in [-0.42, 0.0, 0.42]:
+					var p_ang: float = PI * 0.5 + ang_off
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(p_ang), sin(p_ang)) * 135.0, 10.5))
 		3:
-			# Jefe 3: Espiral rotatoria + abanico veloz + misiles desde las alas de apoyo
-			if boss.pattern_step == 2:
+			# Jefe 3 (Crion): Espiral, abanico o 3 láseres de cristal largos (con cooldown de 12s)
+			if boss.pattern_step == 2 and boss.special_cooldown <= 0.0:
+				boss.special_cooldown = 6.5
+				boss.special_lock_timer = 3.05
+				boss.hyper_warn_timer = 0.75
+				boss.fire_timer = 3.2
+				RetroAudio.play_boss_warning()
+			elif boss.pattern_step == 1:
 				_spawn_ring(origin, 10, elapsed_time * 1.8, 160.0)
 			else:
 				_spawn_fan(origin, (player_pos - origin).angle(), 5, 0.16, 205.0)
@@ -2519,7 +2718,30 @@ func _update_enemy_bullets(delta: float) -> void:
 	var max_y: float = play_max.y + 18.0
 	for i in range(enemy_bullets.size() - 1, -1, -1):
 		var b: BulletData = enemy_bullets[i]
+		if b.freeze_timer > 0.0:
+			b.freeze_timer -= delta
+			continue
 		b.pos += b.vel * _get_diff_bullet_spd_mult() * delta
+		if b.wave_amp > 0.0:
+			b.age += delta
+			b.pos.x += cos(b.age * 7.5) * b.wave_amp * delta
+		if b.bounces_left > 0:
+			if (b.pos.x <= play_min.x + 6.0 and b.vel.x < 0.0) or (b.pos.x >= play_max.x - 6.0 and b.vel.x > 0.0):
+				b.vel.x = -b.vel.x
+				b.pos.x = clampf(b.pos.x, play_min.x + 6.0, play_max.x - 6.0)
+				b.bounces_left -= 1
+		if b.split_timer > 0.0:
+			b.split_timer -= delta
+			if b.split_timer <= 0.0:
+				var spos: Vector2 = b.pos
+				_swap_remove(enemy_bullets, i)
+				_spawn_explosion(spos, Color("#FF8C00"), 18, 175.0, 0.42, 4.5)
+				magma_blasts.append({"pos": spos, "timer": 0.35, "max_r": 36.0, "hit": false})
+				_add_shake(0.35)
+				for k in range(12):
+					var ang: float = (TAU / 12.0) * float(k)
+					enemy_bullets.append(BulletData.new(spos, Vector2(cos(ang), sin(ang)) * 165.0, 6.2))
+				continue
 
 		var dist_sq: float = b.pos.distance_squared_to(player_pos)
 		if shield_or_hyper and dist_sq <= 576.0:
@@ -2771,6 +2993,16 @@ func _update_particles(delta: float) -> void:
 		if p.life <= 0.0:
 			_swap_remove(particles, i)
 
+	for i in range(magma_blasts.size() - 1, -1, -1):
+		var mb: Dictionary = magma_blasts[i]
+		mb["timer"] = float(mb["timer"]) - delta
+		if not bool(mb["hit"]) and invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0:
+			if (mb["pos"] as Vector2).distance_to(player_pos) <= float(mb["max_r"]):
+				mb["hit"] = true
+				_damage_player()
+		if float(mb["timer"]) <= 0.0:
+			_swap_remove(magma_blasts, i)
+
 func _update_timer_label() -> void:
 	if not mission_timer_label:
 		return
@@ -2844,7 +3076,61 @@ func _on_playfield_draw() -> void:
 	if bomb_flash_timer > 0.0:
 		playfield.draw_rect(area_rect, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, bomb_flash_timer))
 
-	if boss != null and (boss.level == 6 or boss.level == 7):
+	if boss != null and boss.level == 3:
+		var origin3: Vector2 = boss.pos + Vector2(0, 18.0)
+		var c_pal: Dictionary = _get_boss_palette(3)
+		var c_prim: Color = c_pal["primary"]
+		var c_comp: Color = c_pal["complement"]
+		var spread3: float = _get_boss3_beam_spread()
+		if boss.hyper_warn_timer > 0.0:
+			var wa3: float = 0.35 + 0.45 * absf(sin(elapsed_time * 26.0))
+			for ang_off in [-spread3, 0.0, spread3]:
+				var dir3 := Vector2(cos(PI * 0.5 + ang_off), sin(PI * 0.5 + ang_off))
+				playfield.draw_line(origin3, origin3 + dir3 * 650.0, Color(c_prim.r, c_prim.g, c_prim.b, wa3), 2.0)
+		elif boss.hyper_beam_timer > 0.0:
+			var bp3: float = 0.8 + 0.2 * sin(elapsed_time * 42.0)
+			for ang_off in [-spread3, 0.0, spread3]:
+				var dir3 := Vector2(cos(PI * 0.5 + ang_off), sin(PI * 0.5 + ang_off))
+				playfield.draw_line(origin3, origin3 + dir3 * 650.0, Color(c_prim.r, c_prim.g, c_prim.b, 0.45 * bp3), 14.0)
+				playfield.draw_line(origin3, origin3 + dir3 * 650.0, Color(c_comp.r, c_comp.g, c_comp.b, 0.95 * bp3), 5.0)
+
+	if boss != null and boss.level == 5:
+		var by5: float = boss.pos.y + 8.0
+		var bh5: float = play_max.y - by5
+		var p5: Dictionary = _get_boss_palette(5)
+		var c5_prim: Color = p5["primary"]
+		var c5_sec: Color = p5["secondary"]
+		var c5_comp: Color = p5["complement"]
+		if boss.hyper_warn_timer > 0.0:
+			var wa5: float = 0.35 + 0.45 * absf(sin(elapsed_time * 26.0))
+			for sx5 in [-36.0, 36.0]:
+				var bx5: float = boss.pos.x + sx5
+				playfield.draw_line(Vector2(bx5, by5), Vector2(bx5, play_max.y), Color(c5_comp.r, c5_comp.g, c5_comp.b, wa5), 2.5)
+		elif boss.hyper_beam_timer > 0.0:
+			var bp5: float = 0.8 + 0.2 * sin(elapsed_time * 42.0)
+			for sx5 in [-36.0, 36.0]:
+				var bx5: float = boss.pos.x + sx5
+				playfield.draw_rect(Rect2(bx5 - 14.0, by5, 28.0, bh5), Color(c5_sec.r, c5_sec.g, c5_sec.b, 0.35 * bp5))
+				playfield.draw_rect(Rect2(bx5 - 8.0, by5, 16.0, bh5), Color(c5_prim.r, c5_prim.g, c5_prim.b, 0.72 * bp5))
+				playfield.draw_rect(Rect2(bx5 - 3.0, by5, 6.0, bh5), Color(c5_comp.r, c5_comp.g, c5_comp.b, 0.95 * bp5))
+
+	if boss != null and boss.level == 6:
+		var origin6: Vector2 = boss.pos + Vector2(0, 16.0)
+		var dir6: Vector2 = (boss.target_pos - origin6).normalized()
+		if dir6.length_squared() < 0.01:
+			dir6 = Vector2.DOWN
+		var p6: Dictionary = _get_boss_palette(6)
+		var c6_prim: Color = p6["primary"]
+		var c6_sec: Color = p6["secondary"]
+		if boss.hyper_warn_timer > 0.0:
+			var wa6: float = 0.35 + 0.45 * absf(sin(elapsed_time * 26.0))
+			playfield.draw_line(origin6, origin6 + dir6 * 650.0, Color(c6_prim.r, c6_prim.g, c6_prim.b, wa6), 2.5)
+		elif boss.hyper_beam_timer > 0.0:
+			var bp6: float = 0.8 + 0.2 * sin(elapsed_time * 42.0)
+			playfield.draw_line(origin6, origin6 + dir6 * 650.0, Color(c6_prim.r, c6_prim.g, c6_prim.b, 0.45 * bp6), 16.0)
+			playfield.draw_line(origin6, origin6 + dir6 * 650.0, Color(c6_sec.r, c6_sec.g, c6_sec.b, 0.95 * bp6), 6.0)
+
+	if boss != null and boss.level == 7:
 		var b_offs: Array[float] = [-36.0, 36.0]
 		var b_y_off: float = 12.0
 		if boss.level == 7:
@@ -2945,6 +3231,13 @@ func _on_playfield_draw() -> void:
 		var c: Color = p.color
 		c.a = a
 		playfield.draw_rect(Rect2(p.pos - Vector2(p.size * 0.5, p.size * 0.5), Vector2(p.size, p.size)), c)
+
+	for mb in magma_blasts:
+		var t: float = clampf(1.0 - float(mb["timer"]) / 0.35, 0.0, 1.0)
+		var r: float = float(mb["max_r"]) * (0.35 + 0.65 * t)
+		var a: float = 1.0 - t
+		playfield.draw_circle(mb["pos"], r, Color(1.0, 0.55, 0.0, 0.42 * a))
+		playfield.draw_arc(mb["pos"], r, 0.0, TAU, 24, Color(1.0, 0.93, 0.0, 0.9 * a), 3.0)
 
 	if player_hp > 0 and not is_dying and not is_continue_prompt:
 		var blink: bool = invuln_timer > 0.0 and int(invuln_timer * 18.0) % 2 == 0
