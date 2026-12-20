@@ -3217,7 +3217,8 @@ func _on_playfield_draw() -> void:
 	var area_rect: Rect2 = Rect2(play_min, play_max - play_min)
 	var level_index: int = clampi(current_level - 1, 0, LEVEL_BG_TOP_COLORS.size() - 1)
 	var bg_top: Color = LEVEL_BG_TOP_COLORS[level_index]
-	var bg_bottom: Color = LEVEL_BG_BOTTOM_COLORS[level_index]
+	var dom_col: Color = _get_boss_palette(current_level)["primary"]
+	var bg_bottom: Color = bg_top.lerp(dom_col, 0.28)
 	# Bandas discretas: degradado vertical suave, conservando el acabado pixel art.
 	const GRADIENT_BANDS: int = 32
 	var band_height: float = area_rect.size.y / float(GRADIENT_BANDS)
@@ -3405,9 +3406,12 @@ func _on_playfield_draw() -> void:
 		var bx_l: float = play_min.x + 7.0
 		var by_t: float = (play_min.y + play_max.y) * 0.5 - bh_tot * 0.5
 		var b_ratio: float = clampf(float(boss.hp) / float(maxi(1, boss.max_hp)), 0.0, 1.0)
+		var b_col: Color = _get_boss_palette(boss.level)["primary"]
+		if ThemeDB.fallback_font != null:
+			playfield.draw_string(ThemeDB.fallback_font, Vector2(bx_l - 1.0, by_t - 4.0), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, b_col)
 		playfield.draw_rect(Rect2(bx_l, by_t, 5.0, bh_tot), Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.55))
-		playfield.draw_rect(Rect2(bx_l + 1.0, by_t + bh_tot * (1.0 - b_ratio), 3.0, bh_tot * b_ratio), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.85))
-		playfield.draw_rect(Rect2(bx_l, by_t, 5.0, bh_tot), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.35), false, 1.0)
+		playfield.draw_rect(Rect2(bx_l + 1.0, by_t + bh_tot * (1.0 - b_ratio), 3.0, bh_tot * b_ratio), Color(b_col.r, b_col.g, b_col.b, 0.9))
+		playfield.draw_rect(Rect2(bx_l, by_t, 5.0, bh_tot), Color(b_col.r, b_col.g, b_col.b, 0.45), false, 1.0)
 
 	# Barras visuales graduales abajo: 1) HP (Verde), 2) HYPER BEAM (Cian), 3) WEAPON (Coral)
 	if is_active or is_dying:
