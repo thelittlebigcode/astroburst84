@@ -557,6 +557,13 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_nav_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_btn_hover")
 icon_alignment = 1
 
+[node name="HomeHighScoreLabel" type="Label" parent="SafeAreaRoot/LauncherUI/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0000, 0.7216, 0.2980, 1)
+theme_override_font_sizes/font_size = 11
+text = "RÉCORD: 000000"
+horizontal_alignment = 1
+
 [node name="GapActions" type="Control" parent="SafeAreaRoot/LauncherUI/MainVBox"]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2

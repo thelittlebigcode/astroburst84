@@ -1152,7 +1152,7 @@ var fire_timer: float = 0.0
 var spawn_timer: float = 0.8
 var elapsed_time: float = 0.0
 
-var beam_tier: int = 1
+var beam_tier: int = 0
 var beam_timer: float = 0.0
 var weapon_items: int = 0
 
@@ -1811,13 +1811,13 @@ func _process(delta: float) -> void:
 		playfield.queue_redraw()
 
 func _update_beam_duration(delta: float) -> void:
-	if beam_tier > 1:
+	if beam_tier > 0:
 		beam_timer -= delta
 		if beam_timer <= 0.0:
-			beam_tier = 1
+			beam_tier = 0
 			beam_timer = 0.0
 			weapon_items = 0
-			_show_banner(_t("RAYO NORMAL", "NORMAL BEAM"), COL_SKY, 0.8, 12)
+			_show_banner(_t("RAYO BÁSICO", "BASIC BEAM"), COL_SKY, 0.8, 12)
 		_update_weapon_label()
 
 func _handle_movement(delta: float) -> void:
@@ -1868,50 +1868,65 @@ func _handle_shooting(delta: float) -> void:
 
 	match selected_ship:
 		1:
-			# Nave 1: Bolitas (1 -> 2 -> 3)
+			# Nave 1: Bolitas (0: básico -> 1: doble -> 2: triple -> 3: súper)
 			match beam_tier:
-				1:
-					fire_timer = 0.14
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -12), Vector2(0, -490), COL_SKY, 3.2, 0))
-				2:
-					fire_timer = 0.12
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-7, -10), Vector2(-28, -510), COL_SKY, 3.4, 0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(7, -10), Vector2(28, -510), COL_SKY, 3.4, 0))
-				_:
-					fire_timer = 0.10
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-10, -8), Vector2(-55, -530), COL_SKY, 3.5, 0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -570), COL_VANILLA, 4.0, 0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(10, -8), Vector2(55, -530), COL_SKY, 3.5, 0))
-		2:
-			# Nave 2: Láseres en 3 intensidades
-			match beam_tier:
+				0:
+					fire_timer = 0.16
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -12), Vector2(0, -470), COL_SKY, 3.0, 0))
 				1:
 					fire_timer = 0.13
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -16), Vector2(0, -720), COL_PISTACHIO, 3.5, 1, 3.0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-7, -10), Vector2(-22, -500), COL_SKY, 3.3, 0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(7, -10), Vector2(22, -500), COL_SKY, 3.3, 0))
 				2:
 					fire_timer = 0.11
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-7, -14), Vector2(0, -760), COL_PISTACHIO, 4.2, 1, 4.0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(7, -14), Vector2(0, -760), COL_PISTACHIO, 4.2, 1, 4.0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-10, -8), Vector2(-45, -520), COL_SKY, 3.4, 0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -550), COL_VANILLA, 3.8, 0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(10, -8), Vector2(45, -520), COL_SKY, 3.4, 0))
 				_:
-					fire_timer = 0.09
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-11, -12), Vector2(0, -800), COL_PISTACHIO, 4.5, 1, 5.0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -18), Vector2(0, -840), COL_VANILLA, 5.5, 1, 6.0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(11, -12), Vector2(0, -800), COL_PISTACHIO, 4.5, 1, 5.0))
-		_:
-			# Nave 3: Ondas semicirculares compactas en 3 niveles
+					fire_timer = 0.095
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-12, -8), Vector2(-65, -540), COL_SKY, 3.6, 0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -580), COL_VANILLA, 4.2, 0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(12, -8), Vector2(65, -540), COL_SKY, 3.6, 0))
+		2:
+			# Nave 2: Láseres (0 -> 1 -> 2 -> 3)
 			match beam_tier:
+				0:
+					fire_timer = 0.15
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -16), Vector2(0, -700), COL_PISTACHIO, 3.2, 1, 2.8))
 				1:
-					fire_timer = 0.19
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -430), COL_APRICOT, 8.5, 2, 8.5))
+					fire_timer = 0.12
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-7, -14), Vector2(0, -740), COL_PISTACHIO, 4.0, 1, 3.8))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(7, -14), Vector2(0, -740), COL_PISTACHIO, 4.0, 1, 3.8))
 				2:
-					fire_timer = 0.16
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -450), COL_APRICOT, 10.5, 2, 10.5))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -8), Vector2(0, -415), COL_VANILLA, 6.5, 2, 6.5))
+					fire_timer = 0.10
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-11, -12), Vector2(0, -780), COL_PISTACHIO, 4.2, 1, 4.5))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -18), Vector2(0, -820), COL_VANILLA, 5.0, 1, 5.5))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(11, -12), Vector2(0, -780), COL_PISTACHIO, 4.2, 1, 4.5))
 				_:
-					fire_timer = 0.145
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -15), Vector2(0, -470), COL_VANILLA, 11.5, 2, 11.5))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-8, -10), Vector2(-55, -445), COL_APRICOT, 9.0, 2, 9.0))
-					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(8, -10), Vector2(55, -445), COL_APRICOT, 9.0, 2, 9.0))
+					fire_timer = 0.085
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-12, -12), Vector2(0, -820), COL_PISTACHIO, 4.8, 1, 5.2))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -18), Vector2(0, -860), COL_VANILLA, 5.8, 1, 6.2))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(12, -12), Vector2(0, -820), COL_PISTACHIO, 4.8, 1, 5.2))
+		_:
+			# Nave 3: Ondas semicirculares (0 -> 1 -> 2 -> 3)
+			match beam_tier:
+				0:
+					fire_timer = 0.21
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -420), COL_APRICOT, 8.0, 2, 8.0))
+				1:
+					fire_timer = 0.17
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -14), Vector2(0, -445), COL_APRICOT, 10.0, 2, 10.0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -8), Vector2(0, -410), COL_VANILLA, 6.0, 2, 6.0))
+				2:
+					fire_timer = 0.15
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -15), Vector2(0, -465), COL_VANILLA, 11.0, 2, 11.0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-8, -10), Vector2(-48, -440), COL_APRICOT, 8.5, 2, 8.5))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(8, -10), Vector2(48, -440), COL_APRICOT, 8.5, 2, 8.5))
+				_:
+					fire_timer = 0.135
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(0, -15), Vector2(0, -485), COL_VANILLA, 12.0, 2, 12.0))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-9, -10), Vector2(-60, -455), COL_APRICOT, 9.5, 2, 9.5))
+					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(9, -10), Vector2(60, -455), COL_APRICOT, 9.5, 2, 9.5))
 
 	RetroAudio.play_laser()
 
@@ -2081,7 +2096,7 @@ func _spawn_boss() -> void:
 	boss_name_label.text = "FINAL BOSS: %s" % b_name
 	boss_bar.max_value = boss.max_hp
 	boss_bar.value = boss.hp
-	boss_box.visible = true
+	boss_box.visible = false
 
 func _pick_boss_waypoint() -> void:
 	var x: float = randf_range(play_min.x + 44.0, play_max.x - 44.0)
@@ -2798,29 +2813,18 @@ func _collect_powerup(pu: PowerUpData) -> void:
 
 	match pu.type:
 		PowerUpType.WEAPON:
-			if beam_tier == 1:
+			if beam_tier < 3:
 				weapon_items += 1
-				if weapon_items >= MEDIO_REQ:
-					beam_tier = 2
-					beam_timer = MEDIO_DURATION
+				if weapon_items >= 3:
+					beam_tier += 1
 					weapon_items = 0
-					_show_banner(_t("¡RAYO MEDIO! (20s)", "MEDIUM BEAM! (20s)"), COL_SKY, 1.1, 14)
+					beam_timer = 20.0 if beam_tier == 1 else (16.0 if beam_tier == 2 else 12.0)
+					_show_banner(_t("¡NIVEL DE ARMA %d!", "WEAPON LEVEL %d!") % beam_tier, COL_SKY if beam_tier < 3 else COL_STRAWBERRY, 1.1, 14)
 				else:
-					_show_banner(_t("RAYO (%d/%d)", "BEAM (%d/%d)") % [weapon_items, MEDIO_REQ], COL_SKY, 0.7, 11)
-			elif beam_tier == 2:
-				weapon_items += 1
-				if weapon_items >= SUPER_REQ:
-					beam_tier = 3
-					beam_timer = SUPER_DURATION
-					weapon_items = 0
-					_show_banner(_t("¡RAYO SUPER! (10s)", "SUPER BEAM! (10s)"), COL_STRAWBERRY, 1.1, 14)
-				else:
-
-					_show_banner("CARGA SUPER (%d/%d)" % [weapon_items, SUPER_REQ], COL_SKY, 0.7, 11)
+					_show_banner(_t("ARMA %d (%d/3)", "WEAPON %d (%d/3)") % [beam_tier + 1, weapon_items], COL_SKY, 0.7, 11)
 			else:
-
-				beam_timer = minf(SUPER_DURATION, beam_timer + 3.0)
-				_show_banner("+3s RAYO SUPER!", COL_STRAWBERRY, 0.7, 12)
+				beam_timer = minf(15.0, beam_timer + 3.0)
+				_show_banner(_t("+3s NIVEL 3!", "+3s LEVEL 3!"), COL_STRAWBERRY, 0.7, 12)
 			_spawn_explosion(pu.pos, COL_STRAWBERRY, 10)
 		PowerUpType.HEAL:
 			if player_hp < MAX_HP:
@@ -3348,7 +3352,10 @@ func _on_playfield_draw() -> void:
 			p_key = "energy"
 		var c_pos: Vector2 = pu.pos + Vector2(0, sin(pu.age * 8.0) * 1.5)
 		var p_pulse: float = 0.85 + 0.15 * sin(pu.age * 10.0)
-		playfield.draw_circle(c_pos, 12.0 * p_pulse, Color(p_col.r, p_col.g, p_col.b, 0.25))
+		var p_rot: float = pu.age * 4.5
+		playfield.draw_circle(c_pos, 13.0 * p_pulse, Color(p_col.r, p_col.g, p_col.b, 0.22))
+		playfield.draw_arc(c_pos, 13.5, p_rot, p_rot + PI * 1.45, 18, p_col, 1.8)
+		playfield.draw_circle(c_pos + Vector2(cos(p_rot), sin(p_rot)) * 13.5, 2.2, COL_VANILLA)
 		var itex: ImageTexture = _item_texs.get(p_key) as ImageTexture
 		if itex != null:
 			playfield.draw_texture_rect(itex, Rect2(c_pos - Vector2(10, 10), Vector2(20, 20)), false)
@@ -3391,6 +3398,55 @@ func _on_playfield_draw() -> void:
 		var a: float = 1.0 - t
 		playfield.draw_circle(mb["pos"], r, Color(1.0, 0.55, 0.0, 0.42 * a))
 		playfield.draw_arc(mb["pos"], r, 0.0, TAU, 24, Color(1.0, 0.93, 0.0, 0.9 * a), 3.0)
+
+	# Barra de vida del jefe vertical y sutil al lado izquierdo
+	if boss != null and boss.hp > 0:
+		var bh_tot: float = 160.0
+		var bx_l: float = play_min.x + 7.0
+		var by_t: float = (play_min.y + play_max.y) * 0.5 - bh_tot * 0.5
+		var b_ratio: float = clampf(float(boss.hp) / float(maxi(1, boss.max_hp)), 0.0, 1.0)
+		playfield.draw_rect(Rect2(bx_l, by_t, 5.0, bh_tot), Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.55))
+		playfield.draw_rect(Rect2(bx_l + 1.0, by_t + bh_tot * (1.0 - b_ratio), 3.0, bh_tot * b_ratio), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.85))
+		playfield.draw_rect(Rect2(bx_l, by_t, 5.0, bh_tot), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.35), false, 1.0)
+
+	# Barras visuales graduales abajo: 1) HP (Verde), 2) HYPER BEAM (Cian), 3) WEAPON (Coral)
+	if is_active or is_dying:
+		var bar_font: Font = ThemeDB.fallback_font
+		var by_bot: float = play_max.y - 18.0
+
+		# 1) HP (Izquierda - Verde Menta)
+		var hp_x: float = play_min.x + 12.0
+		var hp_r: float = clampf(float(player_hp) / float(MAX_HP), 0.0, 1.0)
+		if bar_font != null:
+			playfield.draw_string(bar_font, Vector2(hp_x, by_bot - 4.0), "HP", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_PISTACHIO)
+		playfield.draw_rect(Rect2(hp_x, by_bot, 60.0, 7.0), Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.85))
+		if hp_r > 0.0:
+			playfield.draw_rect(Rect2(hp_x + 1.0, by_bot + 1.0, 58.0 * hp_r, 5.0), COL_PISTACHIO)
+		playfield.draw_rect(Rect2(hp_x, by_bot, 60.0, 7.0), COL_PISTACHIO, false, 1.0)
+
+		# 2) HYPER BEAM (Centro - Cian Neón)
+		var hx: float = (play_min.x + play_max.x) * 0.5 - 32.0
+		if bar_font != null:
+			playfield.draw_string(bar_font, Vector2(hx, by_bot - 4.0), "HYPER BEAM", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_SKY)
+		var h_ratio: float = clampf(graze_charge / 100.0, 0.0, 1.0)
+		var h_ready: bool = graze_charge >= 100.0
+		var h_col: Color = (COL_VANILLA if int(elapsed_time * 12.0) % 2 == 0 else COL_SKY) if h_ready else COL_SKY
+		playfield.draw_rect(Rect2(hx, by_bot, 64.0, 7.0), Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.85))
+		if h_ratio > 0.0:
+			playfield.draw_rect(Rect2(hx + 1.0, by_bot + 1.0, 62.0 * h_ratio, 5.0), h_col)
+		playfield.draw_rect(Rect2(hx, by_bot, 64.0, 7.0), COL_VANILLA if h_ready else COL_SKY, false, 1.0)
+
+		# 3) WEAPON (Derecha - Magenta Coral)
+		var bx: float = play_max.x - 74.0
+		if bar_font != null:
+			playfield.draw_string(bar_font, Vector2(bx, by_bot - 4.0), "WEAPON", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_STRAWBERRY)
+		for seg in range(3):
+			var sx: float = bx + float(seg) * 22.0
+			var fill_r: float = 1.0 if beam_tier > seg else (float(weapon_items) / 3.0 if beam_tier == seg else 0.0)
+			playfield.draw_rect(Rect2(sx, by_bot, 18.0, 7.0), Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.85))
+			if fill_r > 0.0:
+				playfield.draw_rect(Rect2(sx + 1.0, by_bot + 1.0, 16.0 * fill_r, 5.0), COL_STRAWBERRY)
+			playfield.draw_rect(Rect2(sx, by_bot, 18.0, 7.0), COL_VANILLA if beam_tier > seg else COL_STRAWBERRY, false, 1.0)
 
 	if player_hp > 0 and not is_dying and not is_continue_prompt:
 		var blink: bool = invuln_timer > 0.0 and int(invuln_timer * 18.0) % 2 == 0
@@ -3513,19 +3569,19 @@ func _init_pixel_sprites() -> void:
 	], ship_pal)
 	_item_texs["weapon"] = _build_pixel_tex([
 		"....DDDDDDDD....",
-		"...DRRRRRRRRD...",
-		"..DRRWWWRRRWRD..",
-		"..DRWWRRRRWWRD..",
-		"..DRRRRRRRRRRD..",
-		"..DRRDDDDDDRRD..",
-		"..DRRDWWWWDRRD..",
-		"..DRRDWAAWDRRD..",
-		"..DRRDWAAWDRRD..",
-		"..DRRDWWWWDRRD..",
-		"..DRRDDDDDDRRD..",
-		"..DRRRRRRRRRRD..",
-		"...DRRRRRRRRD...",
+		"..DDRRRRRRRRDD..",
+		".DRRWWWWWWWWRRD.",
+		".DRWWRRRRRRWWRD.",
+		".DRWRRDRRDRRWRD.",
+		".DRWRRDRRDRRWRD.",
+		".DRWRRDWWDRRWRD.",
+		".DRWRRDWWDRRWRD.",
+		".DRWRWWRRWWRWRD.",
+		".DRRRWWRRWWRRRD.",
+		".DRRRRRRRRRRRRD.",
+		"..DDRRRRRRRRDD..",
 		"....DDDDDDDD....",
+		"................",
 		"................",
 		"................"
 	], ship_pal)
@@ -3804,7 +3860,10 @@ func _draw_special_prize(sp: SpecialPrizeData) -> void:
 		col = COL_PISTACHIO         # SHIELD
 		s_key = "shield"
 
-	playfield.draw_circle(pos, 15.0 * pulse, Color(col.r, col.g, col.b, 0.28))
+	var sp_rot: float = sp.age * 4.5
+	playfield.draw_circle(pos, 15.0 * pulse, Color(col.r, col.g, col.b, 0.24))
+	playfield.draw_arc(pos, 15.5, sp_rot, sp_rot + PI * 1.45, 20, col, 2.0)
+	playfield.draw_circle(pos + Vector2(cos(sp_rot), sin(sp_rot)) * 15.5, 2.4, COL_VANILLA)
 	var stex: ImageTexture = _item_texs.get(s_key) as ImageTexture
 	if stex != null:
 		playfield.draw_texture_rect(stex, Rect2(pos - Vector2(11, 11), Vector2(22, 22)), false)
