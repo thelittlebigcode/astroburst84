@@ -1223,6 +1223,7 @@ var special_prizes: Array[SpecialPrizeData] = []
 var particles: Array[ParticleData] = []
 var magma_blasts: Array[Dictionary] = []
 var _player_ship_texs: Dictionary = {}
+var _item_texs: Dictionary = {}
 
 func _ready() -> void:
 	super._ready()
@@ -3338,22 +3339,19 @@ func _on_playfield_draw() -> void:
 
 	for pu in powerups:
 		var p_col: Color = COL_STRAWBERRY
+		var p_key: String = "weapon"
 		if pu.type == PowerUpType.HEAL:
 			p_col = COL_PISTACHIO
+			p_key = "heal"
 		elif pu.type == PowerUpType.ENERGY:
 			p_col = COL_SKY
+			p_key = "energy"
 		var c_pos: Vector2 = pu.pos + Vector2(0, sin(pu.age * 8.0) * 1.5)
-		playfield.draw_rect(Rect2(c_pos - Vector2(8, 8), Vector2(16, 16)), Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.95))
-		playfield.draw_rect(Rect2(c_pos - Vector2(8, 8), Vector2(16, 16)), p_col, false, 2.0)
-		if pu.type == PowerUpType.HEAL:
-			playfield.draw_rect(Rect2(c_pos - Vector2(1.5, 5), Vector2(3, 10)), COL_VANILLA)
-			playfield.draw_rect(Rect2(c_pos - Vector2(5, 1.5), Vector2(10, 3)), COL_VANILLA)
-		elif pu.type == PowerUpType.WEAPON:
-			playfield.draw_rect(Rect2(c_pos - Vector2(2, 5), Vector2(4, 10)), p_col)
-			playfield.draw_rect(Rect2(c_pos - Vector2(5, 1), Vector2(10, 3)), p_col)
-		else:
-
-			playfield.draw_circle(c_pos, 4.5, p_col)
+		var p_pulse: float = 0.85 + 0.15 * sin(pu.age * 10.0)
+		playfield.draw_circle(c_pos, 12.0 * p_pulse, Color(p_col.r, p_col.g, p_col.b, 0.25))
+		var itex: ImageTexture = _item_texs.get(p_key) as ImageTexture
+		if itex != null:
+			playfield.draw_texture_rect(itex, Rect2(c_pos - Vector2(10, 10), Vector2(20, 20)), false)
 
 	# Premios Especiales ondulantes que alternan cada 1.0s (Congelar, Bomba, Campo de Fuerza)
 	for sp in special_prizes:
@@ -3510,6 +3508,114 @@ func _init_pixel_sprites() -> void:
 		"..DDD......DDD..",
 		"..DRD......DRD..",
 		"...D........D...",
+		"................",
+		"................"
+	], ship_pal)
+	_item_texs["weapon"] = _build_pixel_tex([
+		"....DDDDDDDD....",
+		"...DRRRRRRRRD...",
+		"..DRRWWWRRRWRD..",
+		"..DRWWRRRRWWRD..",
+		"..DRRRRRRRRRRD..",
+		"..DRRDDDDDDRRD..",
+		"..DRRDWWWWDRRD..",
+		"..DRRDWAAWDRRD..",
+		"..DRRDWAAWDRRD..",
+		"..DRRDWWWWDRRD..",
+		"..DRRDDDDDDRRD..",
+		"..DRRRRRRRRRRD..",
+		"...DRRRRRRRRD...",
+		"....DDDDDDDD....",
+		"................",
+		"................"
+	], ship_pal)
+	_item_texs["heal"] = _build_pixel_tex([
+		"................",
+		"..DDDD....DDDD..",
+		".DGGGGD..DGGGGD.",
+		"DGGWWGGDDGGGGGGD",
+		"DGWGGGGGGGGGGGGD",
+		"DGGGGGGGGGGGGGGD",
+		"DGGGGGGGGGGGGGGD",
+		".DGGGGGGGGGGGGD.",
+		"..DGGGGGGGGGGD..",
+		"...DGGGGGGGGD...",
+		"....DGGGGGGD....",
+		".....DGGGGD.....",
+		"......DGGD......",
+		".......DD.......",
+		"................",
+		"................"
+	], ship_pal)
+	_item_texs["energy"] = _build_pixel_tex([
+		".......DDDD.....",
+		"......DBBBD.....",
+		".....DBBWBD.....",
+		"....DBBWWBD.....",
+		"...DBBWWBD......",
+		"..DBBWWBBDDDD...",
+		"..DBBWWWWWWBBD..",
+		"..DDDDDBBWWBD...",
+		"......DBBWBD....",
+		".....DBBWBD.....",
+		"....DBBWBD......",
+		"....DBBBD.......",
+		"....DDDD........",
+		"................",
+		"................",
+		"................"
+	], ship_pal)
+	_item_texs["freeze"] = _build_pixel_tex([
+		".......DD.......",
+		"......DWWD......",
+		"...DD.DBBD.DD...",
+		"..DBBDBWWBDBBD..",
+		"...DDBBWWBBDD...",
+		".DD..DBWWBD..DD.",
+		"DBBBDWWWWWWDBBBD",
+		"DBBBDWWWWWWDBBBD",
+		".DD..DBWWBD..DD.",
+		"...DDBBWWBBDD...",
+		"..DBBDBWWBDBBD..",
+		"...DD.DBBD.DD...",
+		"......DWWD......",
+		".......DD.......",
+		"................",
+		"................"
+	], ship_pal)
+	_item_texs["bomb"] = _build_pixel_tex([
+		".........DD.....",
+		"........DWW.....",
+		".......DAAD.....",
+		"......DDDD......",
+		"....DDRRRRDD....",
+		"...DRRRRRRRRD...",
+		"..DRRWWWRRRRRD..",
+		"..DRWWRRRRRRRD..",
+		"..DRRRRRRRRRRD..",
+		"..DRRRRRRRRRRD..",
+		"..DRRRRRRRRRRD..",
+		"...DRRRRRRRRD...",
+		"....DDRRRRDD....",
+		"......DDDD......",
+		"................",
+		"................"
+	], ship_pal)
+	_item_texs["shield"] = _build_pixel_tex([
+		"....DDDDDDDD....",
+		"..DDGGGGGGGGDD..",
+		".DGGWWWWWWWWGGD.",
+		".DGWGDDDDDDGWGD.",
+		".DGGGDGGGGDGGGD.",
+		".DGGGDGWWGDGGGD.",
+		".DGGGDGWWGDGGGD.",
+		"..DGGDGGGGDGGD..",
+		"..DGGDDDDDDGGD..",
+		"...DGGGGGGGGD...",
+		"....DGGGGGGD....",
+		".....DGGGGD.....",
+		"......DGGD......",
+		".......DD.......",
 		"................",
 		"................"
 	], ship_pal)
@@ -3690,28 +3796,18 @@ func _draw_special_prize(sp: SpecialPrizeData) -> void:
 	var pulse: float = 0.85 + 0.15 * sin(sp.age * 10.0)
 
 	var col: Color = COL_SKY     # FREEZE
+	var s_key: String = "freeze"
 	if stype == SpecialType.BOMB:
 		col = COL_STRAWBERRY           # BOMB
+		s_key = "bomb"
 	elif stype == SpecialType.SHIELD:
 		col = COL_PISTACHIO         # SHIELD
+		s_key = "shield"
 
-	playfield.draw_circle(pos, 15.0 * pulse, Color(col.r, col.g, col.b, 0.25))
-	playfield.draw_circle(pos, 11.0, Color(COL_OCEAN.r, COL_OCEAN.g, COL_OCEAN.b, 0.95))
-	playfield.draw_arc(pos, 11.0, 0.0, TAU, 20, col, 2.0)
-
-	match stype:
-		SpecialType.FREEZE:
-			playfield.draw_line(pos - Vector2(6, 0), pos + Vector2(6, 0), col, 2.0)
-			playfield.draw_line(pos - Vector2(0, 6), pos + Vector2(0, 6), col, 2.0)
-			playfield.draw_line(pos - Vector2(4, 4), pos + Vector2(4, 4), COL_VANILLA, 1.5)
-			playfield.draw_line(pos + Vector2(-4, 4), pos + Vector2(4, -4), COL_VANILLA, 1.5)
-		SpecialType.BOMB:
-			playfield.draw_circle(pos + Vector2(0, 1.5), 5.0, col)
-			playfield.draw_line(pos + Vector2(0, -3), pos + Vector2(3, -6), COL_VANILLA, 2.0)
-			playfield.draw_circle(pos + Vector2(3.5, -6.5), 2.0, COL_VANILLA)
-		SpecialType.SHIELD:
-			playfield.draw_arc(pos, 6.0, 0.0, TAU, 16, col, 2.0)
-			playfield.draw_circle(pos, 2.8, COL_VANILLA)
+	playfield.draw_circle(pos, 15.0 * pulse, Color(col.r, col.g, col.b, 0.28))
+	var stex: ImageTexture = _item_texs.get(s_key) as ImageTexture
+	if stex != null:
+		playfield.draw_texture_rect(stex, Rect2(pos - Vector2(11, 11), Vector2(22, 22)), false)
 
 func _init_story_overlay() -> void:
 	if not hud_root:
