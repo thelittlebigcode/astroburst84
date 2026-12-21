@@ -1323,11 +1323,11 @@ func _apply_locale_texts() -> void:
 		if diff_caballero_btn: diff_caballero_btn.text = "CABALLERO\n(MEDIO)" if es else "KNIGHT\n(MEDIUM)"
 		if diff_guerrero_btn: diff_guerrero_btn.text = "GUERRERO\n(ALTO)" if es else "WARRIOR\n(HARD)"
 		var s1 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship1Row/Ship1Btn") as Button
-		if s1: s1.text = "NAVE 1 · NOVA SPREAD\nBolitas · Hyper: Circular" if es else "SHIP 1 · NOVA SPREAD\nOrbs · Hyper: Radial"
+		if s1: s1.text = "NAVE 1 · NOVA\nOrbes · Hyper Radial" if es else "SHIP 1 · NOVA\nOrbs · Radial Hyper"
 		var s2 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship2Row/Ship2Btn") as Button
-		if s2: s2.text = "NAVE 2 · RAYO LÁSER\nLáseres · Hyper: Súper Láser" if es else "SHIP 2 · LASER BEAM\nLasers · Hyper: Super Laser"
+		if s2: s2.text = "NAVE 2 · LÁSER\nLáser · Súper Láser" if es else "SHIP 2 · LASER\nLaser · Super Laser"
 		var s3 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship3Row/Ship3Btn") as Button
-		if s3: s3.text = "NAVE 3 · ONDA SÓNICA\nOndas · Hyper: Maremoto" if es else "SHIP 3 · SONIC WAVE\nWaves · Hyper: Tidal Surge"
+		if s3: s3.text = "NAVE 3 · SÓNICA\nOndas · Maremoto" if es else "SHIP 3 · SONIC\nWaves · Tidal Hyper"
 		if play_button: play_button.text = "JUGAR" if es else "PLAY"
 		var cb := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/CancelBtn") as Button
 		if cb: cb.text = "CANCELAR" if es else "CANCEL"
@@ -1401,8 +1401,8 @@ func _update_difficulty_buttons() -> void:
 
 func _get_selection_style(selected: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.8667, 0.1843, 0.3961, 1.0) if selected else Color(0.2392, 0.4353, 0.5569, 1.0)
-	style.border_color = Color(0.9922, 0.9490, 0.8902, 1.0) if selected else Color(0.4980, 0.6863, 0.7686, 1.0)
+	style.bg_color = Color("#FFB84C") if selected else Color("#2B193D")
+	style.border_color = Color("#5CE1E6")
 	style.set_border_width_all(1)
 	style.border_width_bottom = 3
 	style.set_corner_radius_all(6)

@@ -7,7 +7,7 @@
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_bar"]
 bg_color = Color(0.1686, 0.0980, 0.2392, 0.88)
 border_width_bottom = 2
-border_color = Color(0.4941, 0.8510, 0.3412, 1)
+border_color = Color(0.3608, 0.8824, 0.9020, 1)
 content_margin_left = 8.0
 content_margin_top = 4.0
 content_margin_right = 8.0
@@ -50,7 +50,7 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.4941, 0.8510, 0.3412, 1)
+border_color = Color(0.3608, 0.8824, 0.9020, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -78,7 +78,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 3
-border_color = Color(0.4941, 0.8510, 0.3412, 1)
+border_color = Color(0.3608, 0.8824, 0.9020, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6

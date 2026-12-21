@@ -49,6 +49,7 @@ const CARTRIDGES: Array[Dictionary] = [
 @onready var page_indicator_label: Label = $SafeAreaRoot/LauncherUI/MainVBox/SelectorRow/PageIndicator
 @onready var play_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/PlayButton
 @onready var home_high_score_label: Label = $SafeAreaRoot/LauncherUI/MainVBox/HomeHighScoreLabel
+@onready var hero_flight_view: Control = $SafeAreaRoot/LauncherUI/MainVBox/HeroFlightView
 @onready var settings_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/SettingsButton
 @onready var exit_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/ExitButton
 @onready var starfield_canvas: Control = $StarfieldCanvas
@@ -63,6 +64,10 @@ const CARTRIDGES: Array[Dictionary] = [
 
 var crt_enabled: bool = true
 var _menu_stars: Array[Dictionary] = []
+var _hero_ship_texs: Array[ImageTexture] = []
+var _home_time: float = 0.0
+var _p1_pos: Vector2 = Vector2(240.0, 6.0)
+var _p2_pos: Vector2 = Vector2(90.0, 150.0)
 
 var current_index: int = 0
 var active_minigame: MinigameBase = null
@@ -97,33 +102,167 @@ func _init_menu_stars() -> void:
 		var sz: float = sizes[i % 3]
 		var spd: float = 16.0 + sz * 11.0
 		_menu_stars.append({
-			"pos": Vector2(rng.randf_range(0.0, 360.0), rng.randf_range(0.0, 640.0)),
+			"pos": Vector2(rng.randf_range(0.0, 360.0), rng.randf_range(0.0, 1.0)),
 			"size": sz,
 			"speed": spd,
 			"alpha": rng.randf_range(0.35, 0.90)
 		})
 	if starfield_canvas:
 		starfield_canvas.draw.connect(_on_starfield_draw)
+	if hero_flight_view:
+		hero_flight_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_build_hero_ship_pixel_art()
+		hero_flight_view.draw.connect(_on_hero_flight_draw)
+
+func _build_hero_ship_pixel_art() -> void:
+	_hero_ship_texs.clear()
+	var grids: Array = [
+		[ # Nave 1: Interceptor Cian/Coral (20x20)
+			"....................",
+			"..DDDD..............",
+			"..DRRRD.............",
+			"...DCCDD............",
+			"...DCCCCDD..........",
+			".DDDCCCCCCDD........",
+			"DRRCCCCCCCCCDDD.....",
+			"DRRRCCCCWWCCCCCDD...",
+			"DAAWCCCWWWWWWWWCCDD.",
+			"DWWWCCWWWWWWWWWWCCWD",
+			"DWWWCCWWWWWWWWWWCCWD",
+			"DAAWCCCWWWWWWWWCCDD.",
+			"DRRRCCCCWWCCCCCDD...",
+			"DRRCCCCCCCCCDDD.....",
+			".DDDCCCCCCDD........",
+			"...DCCCCDD..........",
+			"...DCCDD............",
+			"..DRRRD.............",
+			"..DDDD..............",
+			"...................."
+		],
+		[ # Nave 2: Caza Lanza Verde/Cian (20x20)
+			"....................",
+			"....................",
+			"...DDDDDDD..........",
+			"..DGGGGGGGDD........",
+			"...DDDGGGGGGDD......",
+			"....DDGGGGGGGGDD....",
+			".DDDGGGGCCCCCCCCDD..",
+			"DAAWGGGGWWWWWGGGGWD.",
+			"DWWWGGGWWWWWWWGGGGWD",
+			"DWWWGGGWWWWWWWGGGGWD",
+			"DWWWGGGWWWWWWWGGGGWD",
+			"DAAWGGGGWWWWWGGGGWD.",
+			".DDDGGGGCCCCCCCCDD..",
+			"....DDGGGGGGGGDD....",
+			"...DDDGGGGGGDD......",
+			"..DGGGGGGGDD........",
+			"...DDDDDDD..........",
+			"....................",
+			"....................",
+			"...................."
+		],
+		[ # Nave 3: Crucero Ámbar/Coral (20x20)
+			"....................",
+			".DDDDD..............",
+			".DAAADD.............",
+			"..DAAAADD...........",
+			"..DDAAAAADD.........",
+			"...DDAAAAAADDD......",
+			"DRRAAAAAAAAAAAADDD..",
+			"DRRRAAWWWWAAAAAWWWDD",
+			"DAAWAAWWWWWWWWWWWWWD",
+			"DWWWAAWWWWWWWWWWWWWD",
+			"DWWWAAWWWWWWWWWWWWWD",
+			"DAAWAAWWWWWWWWWWWWWD",
+			"DRRRAAWWWWAAAAAWWWDD",
+			"DRRAAAAAAAAAAAADDD..",
+			"...DDAAAAAADDD......",
+			"..DDAAAAADD.........",
+			"..DAAAADD...........",
+			".DAAADD.............",
+			".DDDDD..............",
+			"...................."
+		]
+	]
+	for g in grids:
+		var img: Image = Image.create(20, 20, false, Image.FORMAT_RGBA8)
+		for y in range(20):
+			var line: String = g[y]
+			for x in range(20):
+				var col := Color(0, 0, 0, 0)
+				match line[x]:
+					"D": col = Color(0.1686, 0.0980, 0.2392, 1.0)
+					"C": col = Color(0.3608, 0.8824, 0.9020, 1.0)
+					"G": col = Color(0.4941, 0.8510, 0.3412, 1.0)
+					"A": col = Color(1.0000, 0.7216, 0.2980, 1.0)
+					"R": col = Color(1.0000, 0.3020, 0.4275, 1.0)
+					"W": col = Color(1.0000, 0.9608, 0.8392, 1.0)
+				img.set_pixel(x, y, col)
+		_hero_ship_texs.append(ImageTexture.create_from_image(img))
 
 func _process(delta: float) -> void:
 	if _menu_stars.is_empty() or active_minigame != null:
 		return
+	_home_time += delta
 	var w: float = maxf(360.0, size.x)
+	var h_view: float = hero_flight_view.size.y if hero_flight_view and hero_flight_view.size.y > 0.0 else 180.0
+	_p1_pos.x -= 6.0 * delta
+	if _p1_pos.x < -30.0:
+		_p1_pos.x = w + 24.0
+		_p1_pos.y = randf_range(0.0, h_view * 0.24)
+	_p2_pos.x -= 9.5 * delta
+	if _p2_pos.x < -20.0:
+		_p2_pos.x = w + 18.0
+		_p2_pos.y = randf_range(h_view * 0.72, h_view * 0.92)
 	for s in _menu_stars:
-		s["pos"].x += float(s["speed"]) * delta
-		if s["pos"].x > w + 6.0:
-			s["pos"].x = -6.0
+		s["pos"].x -= float(s["speed"]) * 2.2 * delta
+		if s["pos"].x < -6.0:
+			s["pos"].x = w + 6.0
 	if starfield_canvas:
 		starfield_canvas.queue_redraw()
+	if hero_flight_view:
+		hero_flight_view.queue_redraw()
+
+func _on_hero_flight_draw() -> void:
+	if not hero_flight_view or _hero_ship_texs.size() < 3:
+		return
+	var sz: Vector2 = hero_flight_view.size
+	# Planeta 1: sólido opaco arriba, reaparece rápido en otra altura
+	var gr: float = 44.0
+	var gp: Vector2 = _p1_pos
+	hero_flight_view.draw_circle(gp, gr, Color(0.1686, 0.0980, 0.2392, 1.0))
+	hero_flight_view.draw_circle(gp + Vector2(-8.0, -9.0), gr * 0.70, Color(0.3608, 0.8824, 0.9020, 0.16))
+	hero_flight_view.draw_circle(gp + Vector2(-13.0, -14.0), gr * 0.42, Color(1.0, 0.9608, 0.8392, 0.12))
+
+	# Planeta 2: más pequeño, sólido opaco, reaparece rápido en otra altura
+	var gr2: float = 26.0
+	var gp2: Vector2 = _p2_pos
+	hero_flight_view.draw_circle(gp2, gr2, Color(0.28, 0.08, 0.22, 1.0))
+	hero_flight_view.draw_circle(gp2 + Vector2(-5.0, -5.0), gr2 * 0.68, Color(1.0, 0.7216, 0.2980, 0.20))
+	hero_flight_view.draw_circle(gp2 + Vector2(-8.0, -8.0), gr2 * 0.38, Color(1.0, 0.9608, 0.8392, 0.14))
+	# Primer plano: 3 naves distintas en formación en V
+	var center: Vector2 = sz * 0.5
+	var offsets: Array[Vector2] = [Vector2(38.0, 0.0), Vector2(-34.0, -44.0), Vector2(-34.0, 44.0)]
+	var scales: Array[float] = [66.0, 52.0, 52.0]
+	for idx in range(3):
+		var bob_y: float = sin(_home_time * 3.2 + float(idx) * 1.2) * 5.5
+		var sp: Vector2 = center + offsets[idx] + Vector2(0.0, bob_y)
+		var sc: float = scales[idx]
+		var fl: float = (12.0 if idx == 0 else 8.0) + float(int(_home_time * 32.0 + float(idx) * 3.0) % 7)
+		hero_flight_view.draw_rect(Rect2(sp + Vector2(-sc * 0.45 - fl, -4.0), Vector2(fl, 8.0)), Color(1.0, 0.3020, 0.4275, 0.90))
+		hero_flight_view.draw_rect(Rect2(sp + Vector2(-sc * 0.45 - fl * 0.6, -2.0), Vector2(fl * 0.6, 4.0)), Color(1.0, 0.9608, 0.8392, 0.95))
+		hero_flight_view.draw_texture_rect(_hero_ship_texs[idx], Rect2(sp - Vector2(sc * 0.5, sc * 0.5), Vector2(sc, sc)), false)
 
 func _on_starfield_draw() -> void:
 	if not starfield_canvas:
 		return
+	var h: float = maxf(640.0, starfield_canvas.size.y)
 	for s in _menu_stars:
 		var sz: float = float(s["size"])
 		var a: float = float(s["alpha"])
 		var col: Color = Color(1.0, 0.9608, 0.8392, a) if sz < 3.0 else Color(0.3608, 0.8824, 0.9020, a)
-		starfield_canvas.draw_rect(Rect2(s["pos"], Vector2(sz, sz)), col)
+		var p := Vector2(float(s["pos"].x), float(s["pos"].y) * h)
+		starfield_canvas.draw_rect(Rect2(p, Vector2(sz, sz)), col)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if active_minigame != null or is_transitioning:
