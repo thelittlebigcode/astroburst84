@@ -241,7 +241,8 @@ class BulletData extends RefCounted:
 	var wave_amp: float = 0.0
 	var age: float = 0.0
 	var freeze_timer: float = 0.0
-	func _init(p_pos: Vector2, p_vel: Vector2, p_radius: float = 4.2, p_bounces: int = 0, p_split: float = 0.0, p_wave: float = 0.0, p_freeze: float = 0.0) -> void:
+	var homing_timer: float = 0.0
+	func _init(p_pos: Vector2, p_vel: Vector2, p_radius: float = 4.2, p_bounces: int = 0, p_split: float = 0.0, p_wave: float = 0.0, p_freeze: float = 0.0, p_homing: float = 0.0) -> void:
 		pos = p_pos
 		vel = p_vel
 		radius = p_radius
@@ -249,6 +250,7 @@ class BulletData extends RefCounted:
 		split_timer = p_split
 		wave_amp = p_wave
 		freeze_timer = p_freeze
+		homing_timer = p_homing
 
 class PowerUpData extends RefCounted:
 	var type: PowerUpType
@@ -580,26 +582,26 @@ class BossRig extends Node2D:
 	func _build_boss1_pixel_art() -> void:
 		var rows: Array[String] = [
 			"......DD............DD......",
-			".....DGGD..........DGGD.....",
+			".....DPPD..........DPPD.....",
 			".....DGWD....DD....DGWD.....",
-			".....DBBD...DGGD...DBBD.....",
-			".....DBBD...DGGD...DBBD.....",
+			".....DPPD...DGGD...DPPD.....",
+			".....DBBD...DPPD...DBBD.....",
 			".....DDDDDDDGWWGDDDDDDD.....",
-			".......DDDGDDDDDDGDDD.......",
-			"......DGGGDGGGGGGDGGGD......",
-			".....DGGGDDDDDDDDDDGGGD.....",
+			".......DDDGPPPPPPGDDC.......".substr(0, 28),
+			"......DGGGDPPPPPPDGGGD......",
+			".....DGGGDDPPPPPPDDGGGD.....",
 			".....DGGDDGDDDDDDGDDGGD.....",
 			"......DDDGDGGGGGGDGDDD......",
-			".......DDGGGGGGGGGGDD.......",
+			".......DDGPPPPPPPGGDD.......",
 			".......DDDDDDDDDDDDDD.......",
-			"......DDGGGGGGGGGGGGDD......",
+			"......DDGPPPPPPPPPPGGDD.....",
 			"......DDDDDDDDDDDDDDDD......",
-			".......DDGGGGGGGGGGDD.......",
+			".......DDGPPPPPPPGGDD.......",
 			"........DDDDDDDDDDDD........",
-			".........DDGGGGGGDD.........",
+			".........DDGPPPPGGDD........",
 			"..........DDDDDDDD..........",
-			"...........DGGGGD...........",
-			"...........DGGGGD...........",
+			"...........DGPPGD...........",
+			"...........DPPPPD...........",
 			"............DDDD............",
 			"............................",
 			"............................",
@@ -619,6 +621,7 @@ class BossRig extends Node2D:
 					"A": px_col = COL_APRICOT
 					"W": px_col = COL_VANILLA
 					"R": px_col = COL_STRAWBERRY
+					"P": px_col = Color("#9D00FF")
 				img.set_pixel(x, y, px_col)
 		_boss1_tex = ImageTexture.create_from_image(img)
 
@@ -664,6 +667,7 @@ class BossRig extends Node2D:
 					"A": px_col = COL_APRICOT
 					"W": px_col = COL_VANILLA
 					"R": px_col = COL_STRAWBERRY
+					"P": px_col = Color("#9D00FF")
 				img.set_pixel(x, y, px_col)
 		_boss2_tex = ImageTexture.create_from_image(img)
 
@@ -683,6 +687,7 @@ class BossRig extends Node2D:
 					"A": px_col = COL_APRICOT
 					"W": px_col = COL_VANILLA
 					"R": px_col = COL_STRAWBERRY
+					"P": px_col = Color("#9D00FF")
 				img.set_pixel(x, y, px_col)
 		return ImageTexture.create_from_image(img)
 
@@ -1222,6 +1227,7 @@ var powerups: Array[PowerUpData] = []
 var special_prizes: Array[SpecialPrizeData] = []
 var particles: Array[ParticleData] = []
 var magma_blasts: Array[Dictionary] = []
+var nova_waves: Array[Dictionary] = []
 var _player_ship_texs: Dictionary = {}
 var _item_texs: Dictionary = {}
 
@@ -2271,6 +2277,10 @@ func _trigger_boss_special() -> void:
 			for ang_off in [-0.42, 0.0, 0.42]:
 				var p_ang: float = PI * 0.5 + ang_off
 				enemy_bullets.append(BulletData.new(origin, Vector2(cos(p_ang), sin(p_ang)) * 135.0, 10.5))
+			for hx in [-28.0, 0.0, 28.0]:
+				var h_pos: Vector2 = boss.pos + Vector2(hx, 18.0)
+				var h_dir: Vector2 = (player_pos - h_pos).normalized()
+				enemy_bullets.append(BulletData.new(h_pos, h_dir * 145.0, 5.5, 0, 0.0, 0.0, 0.0, 3.0))
 		3:
 			boss.special_lock_timer = 3.05
 			boss.hyper_warn_timer = 0.75
@@ -2659,6 +2669,7 @@ func _update_enemies(delta: float) -> void:
 				if e.hyper_warn_timer <= 0.0:
 					e.hyper_warn_timer = 0.0
 					e.hyper_beam_timer = 1.1
+					RetroAudio.play_laser()
 			elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
 				e.hyper_cd -= delta
 				if e.hyper_cd <= 0.0:
@@ -2792,13 +2803,7 @@ func _collect_special_prize(sp: SpecialPrizeData) -> void:
 			_add_shake(0.75)
 			RetroAudio.play_explosion()
 			_show_banner(_t("¡BOMBA NOVA!", "NOVA BOMB!"), COL_STRAWBERRY, 1.2, 16)
-			enemy_bullets.clear()
-			for idx in range(enemies.size() - 1, -1, -1):
-				_destroy_enemy(idx)
-			if boss != null:
-				boss.hp = maxi(1, boss.hp - 25)
-				boss.flash = 1.0
-				boss_bar.value = boss.hp
+			nova_waves.append({"pos": sp.pos, "radius": 12.0, "max_r": 480.0, "boss_hit": false})
 		SpecialType.SHIELD:
 			shield_timer = 5.0
 			_show_banner(_t("¡CAMPO DE FUERZA!\n(5 SEGUNDOS)", "FORCE FIELD!\n(5 SECONDS)"), COL_PISTACHIO, 1.3, 14)
@@ -2856,6 +2861,14 @@ func _update_enemy_bullets(delta: float) -> void:
 		if b.freeze_timer > 0.0:
 			b.freeze_timer -= delta
 			continue
+		if b.homing_timer > 0.0:
+			b.homing_timer -= delta
+			var h_dir: Vector2 = (player_pos - b.pos).normalized()
+			b.vel = b.vel.lerp(h_dir * 145.0, clampf(delta * 3.8, 0.0, 1.0))
+			if b.homing_timer <= 0.0:
+				_spawn_explosion(b.pos, Color("#FF4500"), 8, 120.0, 0.28, 3.0)
+				_swap_remove(enemy_bullets, i)
+				continue
 		b.pos += b.vel * _get_diff_bullet_spd_mult() * delta
 		if b.wave_amp > 0.0:
 			b.age += delta
@@ -3075,7 +3088,7 @@ func _show_end_screen(won: bool) -> void:
 func on_game_end(won: bool) -> void:
 	if not won:
 		RetroAudio.play_gameover()
-		gameover_title.text = _t("¡PERDISTE!", "GAME OVER!")
+		gameover_title.text = _t("¡HAS PERDIDO!", "YOU LOST!")
 		gameover_title.add_theme_color_override("font_color", COL_STRAWBERRY)
 	else:
 		RetroAudio.play_insert_jingle()
@@ -3105,7 +3118,8 @@ func on_game_end(won: bool) -> void:
 		elif end_img != null:
 			end_img.visible = false
 	var end_story: String = (STORY_DATA[6]["defeat"] if _is_es() else STORY_DATA_EN[6]["defeat"])
-	level_reached_label.text = end_story if won else (_t("NIVEL ALCANZADO: %d / %d", "LEVEL REACHED: %d / %d") % [current_level, MAX_LEVELS])
+	var lose_msg: String = _t("Has perdido... la galaxia está perdida.", "You lost... the galaxy is lost.")
+	level_reached_label.text = end_story if won else lose_msg
 	level_reached_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if end_vbox != null:
 		var retry_b := end_vbox.get_node_or_null("RetryBtn") as Button
@@ -3121,6 +3135,12 @@ func on_game_end(won: bool) -> void:
 	if is_new_record:
 		SaveManager.update_high_score("astro_burst", current_score)
 	new_record_label.visible = is_new_record
+
+	if not won:
+		get_tree().create_timer(3.2).timeout.connect(func() -> void:
+			if is_inside_tree() and gameover_dimmer.visible:
+				request_exit()
+		)
 
 func _add_shake(amount: float) -> void:
 	var jm: Node = get_node_or_null("/root/JuiceManager")
@@ -3162,6 +3182,26 @@ func _update_particles(delta: float) -> void:
 				_damage_player()
 		if float(mb["timer"]) <= 0.0:
 			_swap_remove(magma_blasts, i)
+
+	for i in range(nova_waves.size() - 1, -1, -1):
+		var nw: Dictionary = nova_waves[i]
+		var nr: float = float(nw["radius"]) + 850.0 * delta
+		nw["radius"] = nr
+		var npos: Vector2 = nw["pos"]
+		var nr_sq: float = nr * nr
+		for b_i in range(enemy_bullets.size() - 1, -1, -1):
+			if enemy_bullets[b_i].pos.distance_squared_to(npos) <= nr_sq:
+				_swap_remove(enemy_bullets, b_i)
+		for e_i in range(enemies.size() - 1, -1, -1):
+			if enemies[e_i].pos.distance_squared_to(npos) <= nr_sq:
+				_destroy_enemy(e_i)
+		if boss != null and not bool(nw["boss_hit"]) and boss.pos.distance_squared_to(npos) <= nr_sq:
+			nw["boss_hit"] = true
+			boss.hp = maxi(1, boss.hp - 25)
+			boss.flash = 1.0
+			boss_bar.value = boss.hp
+		if nr >= float(nw["max_r"]):
+			_swap_remove(nova_waves, i)
 
 func _update_timer_label() -> void:
 	if not mission_timer_label:
@@ -3323,23 +3363,22 @@ func _on_playfield_draw() -> void:
 		playfield.draw_rect(Rect2(player_pos.x - 20.0, play_min.y, 40.0, beam_h), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.55 * pulse))
 		playfield.draw_rect(Rect2(player_pos.x - 8.0, play_min.y, 16.0, beam_h), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.95 * pulse))
 
-	# Disparos del jugador según la modalidad de nave (0=bolitas, 1=láser, 2=ondas semicirculares)
+	# Disparos del jugador en blanco (COL_VANILLA)
 	for b in player_bullets:
 		if b.kind == 1:
 			var half_w: float = b.width
-			playfield.draw_rect(Rect2(b.pos.x - half_w * 1.4, b.pos.y - 16.0, half_w * 2.8, 32.0), Color(b.color.r, b.color.g, b.color.b, 0.35))
+			playfield.draw_rect(Rect2(b.pos.x - half_w * 1.4, b.pos.y - 16.0, half_w * 2.8, 32.0), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.35))
 			playfield.draw_rect(Rect2(b.pos.x - half_w * 0.65, b.pos.y - 15.0, half_w * 1.3, 30.0), COL_VANILLA)
 		elif b.kind == 2:
 			var wave_r: float = b.width + b.age * 5.0
-			playfield.draw_arc(b.pos + Vector2(0, wave_r * 0.45), wave_r, -PI * 0.85, -PI * 0.15, 16, Color(b.color.r, b.color.g, b.color.b, 0.42), 4.0)
+			playfield.draw_arc(b.pos + Vector2(0, wave_r * 0.45), wave_r, -PI * 0.85, -PI * 0.15, 16, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.45), 4.0)
 			playfield.draw_arc(b.pos + Vector2(0, wave_r * 0.45), wave_r, -PI * 0.85, -PI * 0.15, 16, COL_VANILLA, 1.8)
 		else:
-
 			var dir_back: Vector2 = -b.vel.normalized()
 			var r: float = b.width
-			playfield.draw_circle(b.pos, r * 2.4, Color(b.color.r, b.color.g, b.color.b, 0.22))
-			playfield.draw_circle(b.pos + dir_back * 5.5, r * 0.9, Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.45))
-			playfield.draw_circle(b.pos, r * 1.3, Color(b.color.r, b.color.g, b.color.b, 0.9))
+			playfield.draw_circle(b.pos, r * 2.4, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.22))
+			playfield.draw_circle(b.pos + dir_back * 5.5, r * 0.9, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.45))
+			playfield.draw_circle(b.pos, r * 1.3, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.9))
 			playfield.draw_circle(b.pos, r * 0.65, COL_VANILLA)
 
 	for pu in powerups:
@@ -3370,14 +3409,10 @@ func _on_playfield_draw() -> void:
 		_draw_enemy(e, lvl_col)
 
 	var orb_pulse: float = 0.85 + 0.2 * sin(elapsed_time * 18.0)
-	var eb_prim: Color = COL_STRAWBERRY
-	var eb_sec: Color = COL_STRAWBERRY
-	var eb_comp: Color = COL_VANILLA
-	if boss != null:
-		var b_pal: Dictionary = _get_boss_palette(boss.level)
-		eb_prim = b_pal["primary"]
-		eb_sec = b_pal["secondary"]
-		eb_comp = b_pal["complement"]
+	var b_pal: Dictionary = _get_boss_palette(boss.level if boss != null else current_level)
+	var eb_prim: Color = b_pal["primary"]
+	var eb_sec: Color = b_pal["secondary"]
+	var eb_comp: Color = b_pal["complement"]
 	var col_tail := Color(eb_sec.r, eb_sec.g, eb_sec.b, 0.45)
 	var col_glow := Color(eb_sec.r, eb_sec.g, eb_sec.b, 0.28)
 	for b in enemy_bullets:
@@ -3399,6 +3434,12 @@ func _on_playfield_draw() -> void:
 		var a: float = 1.0 - t
 		playfield.draw_circle(mb["pos"], r, Color(1.0, 0.55, 0.0, 0.42 * a))
 		playfield.draw_arc(mb["pos"], r, 0.0, TAU, 24, Color(1.0, 0.93, 0.0, 0.9 * a), 3.0)
+
+	for nw in nova_waves:
+		var nr: float = float(nw["radius"])
+		var na: float = clampf(1.0 - nr / float(nw["max_r"]), 0.0, 1.0)
+		playfield.draw_arc(nw["pos"], nr, 0.0, TAU, 36, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.75 * na), 6.0)
+		playfield.draw_arc(nw["pos"], maxf(2.0, nr - 6.0), 0.0, TAU, 36, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.9 * na), 2.5)
 
 	# Barra de vida del jefe vertical y sutil al lado izquierdo
 	if boss != null and boss.hp > 0:
@@ -3687,44 +3728,12 @@ func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
 	var firing_soon: bool = e.fire_timer < 0.20 and e.type != EnemyType.KAMIKAZE
 	var flame_h: float = 4.0 + float(int(elapsed_time * 24.0) % 4)
 	var lvl: int = clampi(current_level, 1, MAX_LEVELS)
-
-	# Opción B mejorada: Paletas de alto contraste y armonía por cada nivel
-	var prim: Color = COL_SKY
-	var sec: Color = COL_VANILLA
-	var core_base: Color = COL_STRAWBERRY
+	var b_pal: Dictionary = _get_boss_palette(lvl)
+	var prim: Color = b_pal["primary"]
+	var sec: Color = b_pal["secondary"]
+	var core_base: Color = b_pal["complement"]
 	var flash_col: Color = COL_VANILLA
-	var fill_solid: bool = true
-	match lvl:
-		1: # Sector Orión: Cielo + Vainilla + Coral
-			prim = COL_SKY
-			sec = COL_VANILLA
-			core_base = COL_STRAWBERRY
-		2: # Sector Tóxico: Pistacho + Cielo + Ámbar
-			prim = COL_PISTACHIO
-			sec = COL_SKY
-			core_base = COL_APRICOT
-		3: # Sector Solar: Ámbar + Vainilla + Coral
-			prim = COL_APRICOT
-			sec = COL_VANILLA
-			core_base = COL_STRAWBERRY
-		4: # Sector Escarcha: Vainilla + Cielo + Pistacho (flash coral)
-			prim = COL_VANILLA
-			sec = COL_SKY
-			core_base = COL_PISTACHIO
-			flash_col = COL_STRAWBERRY
-		5: # Sector Fantasma: Vector hueco Pistacho + Vainilla + Coral
-			prim = COL_PISTACHIO
-			sec = COL_VANILLA
-			core_base = COL_STRAWBERRY
-			fill_solid = false
-		6: # Sector Carmesí: Coral + Ámbar + Vainilla
-			prim = COL_STRAWBERRY
-			sec = COL_APRICOT
-			core_base = COL_VANILLA
-		7: # Abismo Final: Ámbar Imperial + Coral + Vainilla + anillo Cielo
-			prim = COL_APRICOT
-			sec = COL_STRAWBERRY
-			core_base = COL_VANILLA
+	var fill_solid: bool = (lvl != 5)
 
 	var c_prim: Color = flash_col if flash else prim
 	var c_sec: Color = flash_col if flash else sec
