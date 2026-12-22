@@ -1321,13 +1321,21 @@ func _apply_locale_texts() -> void:
 	if ship_select_dimmer != null:
 		var t := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/ShipSelectTitle") as Label
 		if t: t.text = "ELIGE TU NAVE" if es else "CHOOSE YOUR SHIP"
+		var ssl := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/ShipSectionLabel") as Label
+		if ssl: ssl.text = "ELIGE TU NAVE" if es else "CHOOSE YOUR SHIP"
 		var sub := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/ShipSelectSubtitle") as Label
 		if sub: sub.text = "CADA NAVE TIENE SU PROPIO DISPARO E HYPER RAYO" if es else "EACH SHIP HAS ITS OWN WEAPON & HYPER BEAM"
 		var dl := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/DifficultyLabel") as Label
 		if dl: dl.text = "NIVEL DE DIFICULTAD" if es else "DIFFICULTY LEVEL"
-		if diff_escudero_btn: diff_escudero_btn.text = "ESCUDERO\n(BAJO)" if es else "SQUIRE\n(EASY)"
-		if diff_caballero_btn: diff_caballero_btn.text = "CABALLERO\n(MEDIO)" if es else "KNIGHT\n(MEDIUM)"
-		if diff_guerrero_btn: diff_guerrero_btn.text = "GUERRERO\n(ALTO)" if es else "WARRIOR\n(HARD)"
+		if diff_escudero_btn:
+			diff_escudero_btn.text = "<"
+			diff_escudero_btn.custom_minimum_size = Vector2(38, 30)
+			diff_escudero_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if diff_guerrero_btn:
+			diff_guerrero_btn.text = ">"
+			diff_guerrero_btn.custom_minimum_size = Vector2(38, 30)
+			diff_guerrero_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_update_difficulty_buttons()
 		var s1 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship1Row/Ship1Btn") as Button
 		if s1: s1.text = "NAVE 1 · NOVA\nOrbes · Hyper Radial" if es else "SHIP 1 · NOVA\nOrbs · Radial Hyper"
 		var s2 := ship_select_dimmer.get_node_or_null("Center/ShipSelectPanel/VBox/Ship2Row/Ship2Btn") as Button
@@ -1377,7 +1385,10 @@ func _open_ship_select(for_continue: bool) -> void:
 		playfield.queue_redraw()
 
 func _on_difficulty_selected(diff_id: int) -> void:
-	difficulty_level = clampi(diff_id, 0, 2)
+	if diff_id == 0:
+		difficulty_level = posmod(difficulty_level - 1, 3)
+	else:
+		difficulty_level = posmod(difficulty_level + 1, 3)
 	Haptics.pulse_light()
 	RetroAudio.play_ui_click()
 	_update_difficulty_buttons()
@@ -1396,14 +1407,21 @@ func _on_ship_select_cancel_pressed() -> void:
 		request_exit()
 
 func _update_difficulty_buttons() -> void:
-	var btns: Array[Button] = [diff_escudero_btn, diff_caballero_btn, diff_guerrero_btn]
-	for i in range(btns.size()):
-		var b: Button = btns[i]
-		if b == null:
-			continue
-		b.modulate = Color.WHITE
-		b.add_theme_stylebox_override("normal", _get_selection_style(i == difficulty_level))
-		b.scale = Vector2.ONE
+	var diff_names_es: Array[String] = ["FÁCIL", "NORMAL", "DIFÍCIL"]
+	var diff_names_en: Array[String] = ["EASY", "NORMAL", "HARD"]
+	if diff_escudero_btn:
+		diff_escudero_btn.modulate = Color.WHITE
+		diff_escudero_btn.add_theme_stylebox_override("normal", _get_selection_style(false))
+		diff_escudero_btn.scale = Vector2.ONE
+	if diff_caballero_btn:
+		diff_caballero_btn.text = diff_names_es[difficulty_level] if _is_es() else diff_names_en[difficulty_level]
+		diff_caballero_btn.modulate = Color.WHITE
+		diff_caballero_btn.add_theme_stylebox_override("normal", _get_selection_style(false))
+		diff_caballero_btn.scale = Vector2.ONE
+	if diff_guerrero_btn:
+		diff_guerrero_btn.modulate = Color.WHITE
+		diff_guerrero_btn.add_theme_stylebox_override("normal", _get_selection_style(false))
+		diff_guerrero_btn.scale = Vector2.ONE
 
 func _get_selection_style(selected: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -3083,12 +3101,13 @@ func _save_current_score() -> void:
 
 func _show_end_screen(won: bool) -> void:
 	on_game_end(won)
-	minigame_completed.emit(won, current_score)
+	if won:
+		minigame_completed.emit(won, current_score)
 
 func on_game_end(won: bool) -> void:
 	if not won:
 		RetroAudio.play_gameover()
-		gameover_title.text = _t("¡HAS PERDIDO!", "YOU LOST!")
+		gameover_title.text = _t("JUEGO TERMINADO", "GAME OVER")
 		gameover_title.add_theme_color_override("font_color", COL_STRAWBERRY)
 	else:
 		RetroAudio.play_insert_jingle()
@@ -3125,9 +3144,10 @@ func on_game_end(won: bool) -> void:
 		var retry_b := end_vbox.get_node_or_null("RetryBtn") as Button
 		var eject_b := end_vbox.get_node_or_null("EjectBtn") as Button
 		if retry_b != null:
-			retry_b.text = _t("VOLVER A JUGAR", "PLAY AGAIN") if won else _t("REINTENTAR", "RETRY")
+			retry_b.visible = won
+			retry_b.text = _t("VOLVER A JUGAR", "PLAY AGAIN")
 		if eject_b != null:
-			eject_b.text = _t("FINALIZAR", "FINISH") if won else _t("EXPULSAR CARTUCHO", "EJECT CARTRIDGE")
+			eject_b.text = _t("FINALIZAR", "FINISH") if won else _t("COMENZAR DE NUEVO", "START OVER")
 	final_score_label.text = _t("SCORE FINAL: %06d", "FINAL SCORE: %06d") % current_score
 
 	var prev_best: int = SaveManager.get_high_score("astro_burst")
@@ -3137,7 +3157,7 @@ func on_game_end(won: bool) -> void:
 	new_record_label.visible = is_new_record
 
 	if not won:
-		get_tree().create_timer(3.2).timeout.connect(func() -> void:
+		get_tree().create_timer(7.0).timeout.connect(func() -> void:
 			if is_inside_tree() and gameover_dimmer.visible:
 				request_exit()
 		)
