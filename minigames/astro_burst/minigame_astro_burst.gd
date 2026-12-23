@@ -326,8 +326,7 @@ class BossRig extends Node2D:
 	var layer_chassis: Node2D
 	var layer_core: Node2D
 	var layer_turrets: Node2D
-	var boss1_sprite: AnimatedSprite2D = null
-	var _boss1_tex: ImageTexture = null
+	var boss1_parts: Boss1Rig = null
 	var _boss2_tex: ImageTexture = null
 	var _boss3_tex: ImageTexture = null
 	var _boss4_tex: ImageTexture = null
@@ -336,7 +335,6 @@ class BossRig extends Node2D:
 	var _boss7_tex: ImageTexture = null
 
 	func _init() -> void:
-		_build_boss1_pixel_art()
 		_build_boss2_pixel_art()
 		_build_boss3_pixel_art()
 		_build_boss4_pixel_art()
@@ -369,22 +367,9 @@ class BossRig extends Node2D:
 		add_child(layer_turrets)
 		layer_turrets.draw.connect(_draw_turrets_layer)
 
-		boss1_sprite = AnimatedSprite2D.new()
-		boss1_sprite.name = "IronVanguardSprite"
-		boss1_sprite.visible = false
-		boss1_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		boss1_sprite.scale = Vector2(1.74, 1.74)
-		var flight_frames := SpriteFrames.new()
-		flight_frames.add_animation("flight")
-		flight_frames.set_animation_loop("flight", true)
-		flight_frames.set_animation_speed("flight", 32.0)
-		for frame_number in range(1, 17):
-			var frame_path: String = "res://assets/sprites/bosses/iron_vanguard/flight_%02d.png" % frame_number
-			var frame_texture := load(frame_path) as Texture2D
-			if frame_texture != null:
-				flight_frames.add_frame("flight", frame_texture)
-		boss1_sprite.sprite_frames = flight_frames
-		add_child(boss1_sprite)
+		boss1_parts = Boss1Rig.new()
+		boss1_parts.visible = false
+		add_child(boss1_parts)
 
 	func setup(p_level: int, p_accent: Color) -> void:
 		level = clampi(p_level, 1, 7)
@@ -395,7 +380,7 @@ class BossRig extends Node2D:
 		flash_amt = 0.0
 		recoil_amt = 0.0
 		modulate = Color.WHITE
-		boss1_sprite.visible = false
+		boss1_parts.visible = level == 1
 		_queue_all()
 
 	func update_rig(delta: float, p_target_pos: Vector2, p_hp_ratio: float, p_charge: float, p_flash: float) -> void:
@@ -421,9 +406,8 @@ class BossRig extends Node2D:
 			modulate = Color.WHITE.lerp(COL_STRAWBERRY, blink_mix)
 		else:
 			modulate = Color.WHITE
-		if boss1_sprite.visible:
-			boss1_sprite.position = Vector2(0.0, -recoil_amt * 4.0)
-			boss1_sprite.modulate = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
+		if boss1_parts.visible:
+			boss1_parts.animate(delta * rage_mult, charge_ratio, recoil_amt)
 		_queue_all()
 
 	func trigger_recoil() -> void:
@@ -444,16 +428,12 @@ class BossRig extends Node2D:
 		return delta_v.normalized() if delta_v.length_squared() > 1.0 else Vector2.DOWN
 
 	func _draw_back_layer() -> void:
-		if boss1_sprite.visible:
+		if level == 1:
 			return
 		var wing_col := Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.52)
 		var flap: float = sin(time_acc * 24.0) * 0.28
 
 		match level:
-			1:
-				var spread: float = 2.0 + charge_ratio * 7.0
-				layer_back.draw_arc(Vector2(-spread, -2), 26.0, PI * 0.65, PI * 1.45, 14, COL_OCEAN, 9.0)
-				layer_back.draw_arc(Vector2(spread, -2), 26.0, -PI * 0.45, PI * 0.35, 14, COL_OCEAN, 9.0)
 			2:
 				# Jefe 2: 4 grandes alas mecánicas vibrantes
 				for side in [-1.0, 1.0]:
@@ -498,20 +478,9 @@ class BossRig extends Node2D:
 					layer_back.draw_arc(Vector2(side * 16.0, 8.0), 26.0, -PI * 0.7 - flap * side * 0.5, 0.0, 12, wing_col, 6.0)
 
 	func _draw_limbs_layer() -> void:
-		if boss1_sprite.visible:
+		if level == 1:
 			return
 		match level:
-			1:
-				# Jefe 1: 4 patas + 2 brazos largos con pinzas hidráulicas
-				_draw_insect_legs(2, 20.0, -6.0, 14.0, 6.0)
-				var reach: float = sin(time_acc * 3.2) * 5.0 + charge_ratio * 8.0
-				for side in [-1.0, 1.0]:
-					var sh := Vector2(side * 22.0, 4.0)
-					var el := sh + Vector2(side * 14.0, 10.0)
-					var hand := el + Vector2(-side * 4.0, 14.0 + reach)
-					layer_limbs.draw_line(sh, el, COL_PISTACHIO, 4.5)
-					layer_limbs.draw_line(el, hand, COL_APRICOT, 3.8)
-					layer_limbs.draw_rect(Rect2(hand - Vector2(4, 3), Vector2(8, 7)), COL_VANILLA)
 			2:
 				_draw_insect_legs(2, 14.0, 4.0, 10.0, 8.0)
 				var prev := Vector2(0.0, -14.0)
@@ -578,52 +547,6 @@ class BossRig extends Node2D:
 				var foot := knee + Vector2(side * 9.0, 11.0 + swing)
 				layer_limbs.draw_line(base, knee, COL_PISTACHIO, 3.2)
 				layer_limbs.draw_line(knee, foot, COL_SKY, 2.4)
-
-	func _build_boss1_pixel_art() -> void:
-		var rows: Array[String] = [
-			"......DD............DD......",
-			".....DPPD..........DPPD.....",
-			".....DGWD....DD....DGWD.....",
-			".....DPPD...DGGD...DPPD.....",
-			".....DBBD...DPPD...DBBD.....",
-			".....DDDDDDDGWWGDDDDDDD.....",
-			".......DDDGPPPPPPGDDC.......".substr(0, 28),
-			"......DGGGDPPPPPPDGGGD......",
-			".....DGGGDDPPPPPPDDGGGD.....",
-			".....DGGDDGDDDDDDGDDGGD.....",
-			"......DDDGDGGGGGGDGDDD......",
-			".......DDGPPPPPPPGGDD.......",
-			".......DDDDDDDDDDDDDD.......",
-			"......DDGPPPPPPPPPPGGDD.....",
-			"......DDDDDDDDDDDDDDDD......",
-			".......DDGPPPPPPPGGDD.......",
-			"........DDDDDDDDDDDD........",
-			".........DDGPPPPGGDD........",
-			"..........DDDDDDDD..........",
-			"...........DGPPGD...........",
-			"...........DPPPPD...........",
-			"............DDDD............",
-			"............................",
-			"............................",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = COL_OCEAN
-					"G": px_col = COL_PISTACHIO
-					"B": px_col = COL_SKY
-					"A": px_col = COL_APRICOT
-					"W": px_col = COL_VANILLA
-					"R": px_col = COL_STRAWBERRY
-					"P": px_col = Color("#9D00FF")
-				img.set_pixel(x, y, px_col)
-		_boss1_tex = ImageTexture.create_from_image(img)
 
 	func _build_boss2_pixel_art() -> void:
 		var rows: Array[String] = [
@@ -880,39 +803,10 @@ class BossRig extends Node2D:
 		_boss7_tex = ImageTexture.create_from_image(img)
 
 	func _draw_chassis_layer() -> void:
-		if boss1_sprite.visible:
+		if level == 1:
 			return
 		var c_col: Color = _hull_color(accent_col)
 		match level:
-			1:
-				# Jefe 1 (Avispa Cibernética): 2 pares de alas vibrantes + patas articuladas
-				var flap: float = sin(time_acc * 18.0) * 4.5
-				var wing_col := Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.82)
-				var wing_vein := COL_OCEAN
-				for side in [-1.0, 1.0]:
-					# Ala superior grande
-					var u_pts := PackedVector2Array([
-						Vector2(side * 8.0, -6.0),
-						Vector2(side * 46.0, -18.0 + flap),
-						Vector2(side * 42.0, -2.0 + flap),
-						Vector2(side * 10.0, 2.0)
-					])
-					layer_chassis.draw_colored_polygon(u_pts, wing_col)
-					layer_chassis.draw_polyline(u_pts, wing_vein, 1.6)
-					# Ala inferior más pequeña
-					var l_pts := PackedVector2Array([
-						Vector2(side * 8.0, 2.0),
-						Vector2(side * 34.0, 8.0 - flap * 0.7),
-						Vector2(side * 28.0, 16.0 - flap * 0.7),
-						Vector2(side * 8.0, 8.0)
-					])
-					layer_chassis.draw_colored_polygon(l_pts, wing_col)
-					layer_chassis.draw_polyline(l_pts, wing_vein, 1.4)
-				if _boss1_tex != null:
-					var mod_col: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss1_tex, Rect2(-28, -24, 56, 48), false, mod_col)
-				else:
-					layer_chassis.draw_rect(Rect2(-22, -20, 44, 38), c_col)
 			2:
 				# Jefe 2: Nave interceptor escamada con llamas de propulsores animadas
 				var fl2: float = 6.0 + float(int(time_acc * 26.0) % 5)
@@ -1000,7 +894,7 @@ class BossRig extends Node2D:
 				layer_chassis.draw_circle(pupil_pos + Vector2(-0.6, -1.5), 1.4, Color("#FFC400"))
 
 	func _draw_core_layer() -> void:
-		if boss1_sprite.visible:
+		if level == 1:
 			return
 		var rage: bool = hp_ratio < 0.5 or charge_ratio > 0.65
 		var core_col: Color = COL_STRAWBERRY if rage else COL_SKY
@@ -1034,7 +928,7 @@ class BossRig extends Node2D:
 				layer_core.draw_rect(Rect2(side * (6.0 + open_w) - 2.0, 12.0, 4.0, 7.0), COL_PISTACHIO)
 
 	func _draw_turrets_layer() -> void:
-		if boss1_sprite.visible:
+		if level == 1:
 			return
 		var glow_col: Color = COL_STRAWBERRY if charge_ratio > 0.6 else COL_VANILLA
 		var aim: Vector2 = _aim_dir()
@@ -1163,6 +1057,7 @@ var weapon_items: int = 0
 
 var graze_charge: float = 0.0
 const FxLayer := preload("res://minigames/astro_burst/fx_layer.gd")
+const Boss1Rig := preload("res://minigames/astro_burst/boss1_rig.gd")
 var fx: Node2D
 var hyper_active_timer: float = 0.0
 var _hyper_burst_cd: float = 0.0
@@ -1517,6 +1412,7 @@ func _on_test_boss_pressed(boss_lvl: int) -> void:
 	ship_select_dimmer.visible = false
 	var target_lvl: int = clampi(boss_lvl, 1, MAX_LEVELS)
 	_start_level(target_lvl)
+	is_active = true
 	level_intro_timer = 0.0
 	level_time_left = 0.0
 	boss_warning_timer = 0.0
