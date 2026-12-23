@@ -1275,7 +1275,7 @@ func _handle_level_and_spawning(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
 		var lvl_factor: float = float(current_level - 1) / float(MAX_LEVELS - 1)
-		spawn_timer = lerpf(1.15, 0.55, lvl_factor) * _get_diff_spawn_mult()
+		spawn_timer = lerpf(1.45, 0.85, lvl_factor) * _get_diff_spawn_mult()
 		_spawn_wave_by_role()
 
 func _spawn_wave_by_role() -> void:
@@ -1304,16 +1304,23 @@ func _spawn_wave_by_role() -> void:
 		return
 
 	if roll < 0.28:
-		_spawn_enemy(EnemyType.PAWN, Vector2(randf_range(x_min, x_max), y_top))
+		var px: float = clampf(randf_range(x_min + 28.0, x_max - 28.0), x_min + 28.0, x_max - 28.0)
+		for k in range(3):
+			_spawn_enemy(EnemyType.PAWN, Vector2(px + (float(k) - 1.0) * 26.0, y_top - absf(float(k) - 1.0) * 8.0))
+			enemies[enemies.size() - 1].fire_timer = 0.85
 	elif roll < 0.45:
-		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(x_min, x_max), y_top))
+		var kx: float = randf_range(x_min + 16.0, x_max - 16.0)
+		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(kx - 16.0, y_top))
+		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(kx + 16.0, y_top - 10.0))
 	elif roll < 0.60:
 		var base_x: float = randf_range(x_min + 48.0, x_max - 48.0)
 		for k in range(4):
 			var offset: Vector2 = Vector2((float(k) - 1.5) * 36.0, absf(float(k) - 1.5) * -24.0)
 			_spawn_enemy(EnemyType.SQUAD, Vector2(base_x, y_top) + offset)
 	elif roll < 0.74:
-		_spawn_enemy(EnemyType.DASHER, Vector2(randf_range(x_min + 10.0, x_max - 10.0), y_top))
+		var dx: float = randf_range(x_min + 24.0, x_max - 24.0)
+		_spawn_enemy(EnemyType.DASHER, Vector2(dx - 18.0, y_top))
+		_spawn_enemy(EnemyType.DASHER, Vector2(dx + 18.0, y_top - 14.0))
 	elif roll < 0.88:
 		_spawn_enemy(EnemyType.SNIPER, Vector2(randf_range(x_min + 10.0, x_max - 10.0), y_top))
 	else:
@@ -1888,12 +1895,14 @@ func _update_enemies(delta: float) -> void:
 						if (e.from_side == -1 and e.pos.x >= enter_x) or (e.from_side == 1 and e.pos.x <= enter_x):
 							e.state = 1
 							e.vel = (player_pos - e.pos).normalized() * (225.0 + float(current_level - 1) * 12.0)
+							_fire_enemy_pattern(e)
 					else:
 
 						e.pos.y += e.speed * delta
 						if e.pos.y >= play_min.y + 85.0:
 							e.state = 1
 							e.vel = (player_pos - e.pos).normalized() * (220.0 + float(current_level - 1) * 12.0)
+							_fire_enemy_pattern(e)
 				else:
 
 					e.pos += e.vel * delta
@@ -2010,15 +2019,27 @@ func _fire_enemy_pattern(e: EnemyData) -> void:
 	var origin: Vector2 = e.pos + Vector2(0, 8.0)
 	var spd_mult: float = 1.0 + float(current_level - 1) * 0.08
 	match e.type:
-		EnemyType.PAWN, EnemyType.SQUAD:
-			enemy_bullets.append(BulletData.new(origin, Vector2(0, 165.0 * spd_mult)))
+		EnemyType.PAWN:
+			# Doble disparo vertical paralelo
+			enemy_bullets.append(BulletData.new(origin + Vector2(-6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
+			enemy_bullets.append(BulletData.new(origin + Vector2(6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
+		EnemyType.SQUAD:
+			# Formación de escuadrón que apunta al jugador para derribarlo
+			_spawn_fan(origin, (player_pos - origin).angle(), 2, 0.24, 175.0 * spd_mult)
+		EnemyType.KAMIKAZE:
+			# Descarga en abanico de 3 balas al lanzarse en picada
+			_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.32, 160.0 * spd_mult)
 		EnemyType.FORTRESS:
+			# Abanico pesado de 5 proyectiles
 			_spawn_fan(origin, (player_pos - origin).angle(), 5, 0.2, 145.0 * spd_mult)
 		EnemyType.DASHER:
+			# Ráfaga rápida de 3 proyectiles en abanico
 			_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.22, 175.0 * spd_mult)
 		EnemyType.SNIPER:
+			# Doble disparo francotirador de alta velocidad
 			var dir: Vector2 = (player_pos - origin).normalized()
-			enemy_bullets.append(BulletData.new(origin, dir * 230.0 * spd_mult, 4.8))
+			enemy_bullets.append(BulletData.new(origin, dir * 250.0 * spd_mult, 4.8))
+			enemy_bullets.append(BulletData.new(origin, dir * 210.0 * spd_mult, 4.2))
 
 func _destroy_enemy(idx: int) -> void:
 	var e: EnemyData = enemies[idx]
