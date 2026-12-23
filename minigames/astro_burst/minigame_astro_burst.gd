@@ -350,8 +350,8 @@ class BossRig extends Node2D:
 		flash_amt = p_flash
 		recoil_amt = maxf(0.0, recoil_amt - delta * 4.5)
 
-		if flash_amt > 0.2:
-			modulate = COL_VANILLA
+		if flash_amt > 0.05:
+			modulate = Color.WHITE.lerp(Color(4.5, 4.5, 4.5, 0.55), clampf(flash_amt * 1.4, 0.0, 1.0))
 		elif hp_ratio < 0.70:
 			var dmg_ratio: float = clampf((0.70 - hp_ratio) / 0.70, 0.0, 1.0)
 			var blink_spd: float = 7.0 + dmg_ratio * 22.0
