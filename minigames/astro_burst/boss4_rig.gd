@@ -87,7 +87,6 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 
 	var dip: float = sin(w * 2.0 - 1.1)
 	_head.position.y = HEAD_POS.y + dip * 2.6 - charge * 2.0 - recoil * 2.0
-	_head.scale = Vector2.ONE * (1.0 + dip * 0.03)
 	_head.self_modulate = hot
 	_crest.position.y = CREST_POS.y + sin(w * 2.0 - 2.0) * 2.0 - charge * 3.0
 	_tail.position.y = TAIL_POS.y + sin(w * 2.0 - 0.9) * 2.0 + charge * 2.0

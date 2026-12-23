@@ -111,12 +111,12 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 	_lower.position.y = LOWER_POS.y + body_y
 	_nozzle.position.y = NOZZLE_POS.y + body_y
 	_flame.position.y = FLAME_POS.y + body_y
-	_flame.scale.y = 1.0 + sin(w * 16.0) * 0.13 + sin(w * 28.0) * 0.06 + charge * 0.3
+	var flicker: float = 1.0 + maxf(0.0, sin(w * 16.0)) * 0.3 + charge * 0.3
+	_flame.self_modulate = Color(flicker, flicker, flicker)
 
-	# La cúpula sube y baja y "respira" para dar profundidad
+	# La cúpula sube y baja para dar profundidad
 	var dip: float = sin(w * 2.0 - 1.1)
 	_dome.position.y = DOME_POS.y + dip * 2.4 - charge * 1.5 - recoil * 2.0
-	_dome.scale = Vector2.ONE * (1.0 + dip * 0.025)
 	var glow: float = 1.0 + (0.5 + 0.5 * sin(w * 3.0)) * 0.18 + charge * 0.25 + alert * 0.25
 	_dome.self_modulate = Color(glow, glow, glow)
 

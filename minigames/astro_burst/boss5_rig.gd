@@ -97,13 +97,13 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 	_torso.position.y = TORSO_POS.y + body_y
 	var dip: float = sin(w * 2.0 - 1.1)
 	_head.position.y = HEAD_POS.y + dip * 2.0 - charge * 1.5 - recoil * 2.0
-	_head.scale = Vector2.ONE * (1.0 + dip * 0.025)
 	_head.self_modulate = Color(glow, glow, glow)
 
-	# Las llamas nacen en la tobera y solo cambian de largo
+	# Las llamas solo parpadean en brillo
 	_engine.position.y = ENGINE_POS.y + body_y
 	_flames.position.y = FLAMES_POS.y + body_y
-	_flames.scale.y = 1.0 + sin(w * 16.0) * 0.14 + sin(w * 28.0) * 0.07 + charge * 0.35
+	var flicker: float = 1.0 + maxf(0.0, sin(w * 16.0)) * 0.3 + charge * 0.3
+	_flames.self_modulate = Color(flicker, flicker, flicker)
 
 	var float_y: float = sin(w * 2.0 - 0.7) * 1.8
 	for i in 2:

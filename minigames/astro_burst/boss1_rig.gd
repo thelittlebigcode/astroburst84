@@ -81,7 +81,6 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 	var w: float = _time * TAU / LOOP_TIME # una vuelta de fase por ciclo
 	var breath: float = sin(w * 2.0)
 	_body.position = Vector2(0.0, breath * 1.5 - recoil * 3.0)
-	_body.scale = Vector2(1.0 + breath * 0.012, 1.0 - breath * 0.012)
 
 	var flap: float = sin(w * 2.0) + sin(w * 4.0) * 0.18
 	var swing: float = sin(w)
@@ -89,7 +88,6 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 		var side: float = -1.0 if i == 0 else 1.0
 		# Rotación positiva * side = abrir hacia arriba y afuera
 		_wings[i].rotation = -side * (flap * 0.13 + charge * 0.18)
-		_wings[i].scale.x = 1.0 + cos(w * 2.0) * 0.05
 		_wings[i].position.y = WING_POS.y + _body.position.y * 0.7
 
 		_arms[i].rotation = -side * (swing * 0.12 + charge * 0.25 - recoil * 0.2)

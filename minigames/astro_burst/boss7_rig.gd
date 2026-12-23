@@ -125,10 +125,9 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 	var w: float = _time * TAU / LOOP_TIME
 	var alert: float = 1.0 if warn > 0.0 or beam > 0.0 else 0.0
 
-	# Vuelo espacial: trayectoria en ocho, leve alabeo y acercamiento
+	# Vuelo espacial: trayectoria en ocho y leve alabeo
 	_ship.position = Vector2(sin(w) * 3.5, sin(w * 2.0) * 3.0 - recoil * 3.0)
 	_ship.rotation = sin(w - 0.6) * 0.035
-	_ship.scale = Vector2.ONE * (1.0 + sin(w * 2.0 - 1.2) * 0.025 + charge * 0.03)
 
 	# Alas en oleada: la superior guía y las otras la siguen; ambos lados a la vez
 	var amps: Array[float] = [0.17, 0.15, 0.13]
@@ -141,7 +140,6 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 			var wing: Sprite2D = _wings[k][i]
 			# Rotación * -side positiva = subir la punta
 			wing.rotation = -side * (flap * amps[k] + charge * (0.24 - float(k) * 0.1))
-			wing.scale.x = 1.0 + cos(phase) * 0.06
 			wing.self_modulate = Color(glint, glint, glint)
 
 	var float_y: float = sin(w * 2.0 - 0.8) * 1.6
@@ -165,7 +163,8 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 		_joints[i].position.y = JOINT_POS.y + float_y
 		_engines[i].position.y = ENGINE_POS.y + sin(w * 2.0 - 0.4) * 1.2
 		_flames[i].position.y = FLAME_POS.y + sin(w * 2.0 - 0.4) * 1.2
-		_flames[i].scale = Vector2(1.0 + sin(w * 24.0) * 0.07, 1.0 + sin(w * 16.0) * 0.16 + sin(w * 28.0) * 0.08 + charge * 0.3)
+		var flicker: float = 1.0 + maxf(0.0, sin(w * 16.0)) * 0.3 + charge * 0.3
+		_flames[i].self_modulate = Color(flicker, flicker, flicker)
 		_fins[i].rotation = -side * (sin(w * 2.0 - 2.0) * 0.12 + charge * 0.22)
 	_space.queue_redraw()
 	_lights.queue_redraw()

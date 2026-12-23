@@ -81,10 +81,9 @@ func animate(delta: float, charge: float, recoil: float) -> void:
 	var body_y: float = sin(w * 2.0) * 1.2 - recoil * 2.0
 	_body.position.y = BODY_POS.y + body_y
 
-	# Cabeza: sube y baja; al bajar "se acerca" (crece un poco) para dar profundidad
+	# Cabeza: sube y baja para dar profundidad
 	var dip: float = sin(w * 2.0 - 1.3)
 	_head.position.y = HEAD_POS.y + dip * 3.5 - charge * 3.0 - recoil * 2.0
-	_head.scale = Vector2.ONE * (1.0 + dip * 0.035)
 
 	# Cristales: onda del centro hacia fuera. Solo suben desde su encaje
 	for i in _crystals.size():
