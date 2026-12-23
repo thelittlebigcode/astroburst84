@@ -18,6 +18,9 @@ const WING_POS := Vector2(-37.0, 5.3)
 const WING_OFF := Vector2(-14.5, 4.4)
 
 var _time: float = 0.0
+# Carga y retroceso suavizados: el juego los cambia de golpe al disparar
+var _charge_soft := Vector2.ZERO
+var _recoil_soft := Vector2.ZERO
 var _body: Sprite2D
 var _stones: Array[Sprite2D] = []
 var _wings: Array[Sprite2D] = []
@@ -61,7 +64,19 @@ func _add_arm(side: float) -> void:
 	_claws.append(claw)
 
 
+## Filtro doble: la pose arranca y frena sin saltos (x = paso intermedio, y = salida)
+func _ease(state: Vector2, target: float, delta: float) -> Vector2:
+	var k: float = 1.0 - exp(-10.0 * delta)
+	state.x = lerpf(state.x, target, k)
+	state.y = lerpf(state.y, state.x, k)
+	return state
+
+
 func animate(delta: float, charge: float, recoil: float) -> void:
+	_charge_soft = _ease(_charge_soft, charge, delta)
+	_recoil_soft = _ease(_recoil_soft, recoil, delta)
+	charge = _charge_soft.y
+	recoil = _recoil_soft.y
 	_time = fposmod(_time + delta, LOOP_TIME)
 	var w: float = _time * TAU / LOOP_TIME # una vuelta de fase por ciclo
 	var breath: float = sin(w * 2.0)
