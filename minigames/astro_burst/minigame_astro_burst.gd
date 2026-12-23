@@ -496,6 +496,9 @@ var stars: Array[StarData] = []
 var player_bullets: Array[PlayerBulletData] = []
 var enemy_bullets: Array[BulletData] = []
 var enemies: Array[EnemyData] = []
+var meteors: Array[Dictionary] = []
+var meteor_spawn_timer: float = 3.5
+var _meteor_texs: Array[ImageTexture] = []
 var powerups: Array[PowerUpData] = []
 var special_prizes: Array[SpecialPrizeData] = []
 var particles: Array[ParticleData] = []
@@ -851,6 +854,8 @@ func _reset_state() -> void:
 	player_bullets.clear()
 	enemy_bullets.clear()
 	enemies.clear()
+	meteors.clear()
+	meteor_spawn_timer = 3.5
 	powerups.clear()
 	special_prizes.clear()
 	particles.clear()
@@ -1100,6 +1105,7 @@ func _process(delta: float) -> void:
 	_handle_level_and_spawning(delta)
 	_update_player_bullets(delta)
 	_update_enemies(enemy_delta)
+	_update_meteors(enemy_delta)
 	_update_boss(enemy_delta)
 	_update_enemy_bullets(enemy_delta)
 	_update_powerups(delta)
@@ -1278,6 +1284,11 @@ func _handle_level_and_spawning(delta: float) -> void:
 		spawn_timer = lerpf(1.45, 0.85, lvl_factor) * _get_diff_spawn_mult()
 		_spawn_wave_by_role()
 
+	meteor_spawn_timer -= delta
+	if meteor_spawn_timer <= 0.0:
+		meteor_spawn_timer = randf_range(3.2, 5.2)
+		_spawn_meteor()
+
 func _spawn_wave_by_role() -> void:
 	var roll: float = randf()
 	var x_min: float = play_min.x + 26.0
@@ -1303,15 +1314,18 @@ func _spawn_wave_by_role() -> void:
 			_spawn_enemy(EnemyType.KAMIKAZE, Vector2(spawn_x, spawn_y), side)
 		return
 
-	if roll < 0.28:
+	if roll < 0.16:
+		# Ataque solitario de PAWN
+		_spawn_enemy(EnemyType.PAWN, Vector2(randf_range(x_min, x_max), y_top))
+	elif roll < 0.30:
+		# Grupo sincronizado de 3 PAWNs
 		var px: float = clampf(randf_range(x_min + 28.0, x_max - 28.0), x_min + 28.0, x_max - 28.0)
 		for k in range(3):
 			_spawn_enemy(EnemyType.PAWN, Vector2(px + (float(k) - 1.0) * 26.0, y_top - absf(float(k) - 1.0) * 8.0))
 			enemies[enemies.size() - 1].fire_timer = 0.85
 	elif roll < 0.45:
-		var kx: float = randf_range(x_min + 16.0, x_max - 16.0)
-		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(kx - 16.0, y_top))
-		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(kx + 16.0, y_top - 10.0))
+		# Ataque solitario de KAMIKAZE
+		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(x_min, x_max), y_top))
 	elif roll < 0.60:
 		var base_x: float = randf_range(x_min + 48.0, x_max - 48.0)
 		for k in range(4):
@@ -1726,6 +1740,8 @@ func _defeat_boss() -> void:
 	var b_pos: Vector2 = boss.pos
 	enemy_bullets.clear()
 	enemies.clear()
+	meteors.clear()
+	meteor_spawn_timer = 3.5
 	player_bullets.clear()
 	hyper_active_timer = 0.0
 
@@ -2737,6 +2753,7 @@ func _on_playfield_draw() -> void:
 	var lvl_col: Color = LEVEL_COLORS[current_level - 1]
 	for e in enemies:
 		_draw_enemy(e, lvl_col)
+	_draw_meteors()
 
 	var orb_pulse: float = 0.85 + 0.2 * sin(elapsed_time * 18.0)
 	var b_pal: Dictionary = _get_boss_palette(boss.level if boss != null else current_level)
@@ -3053,6 +3070,10 @@ func _init_pixel_sprites() -> void:
 
 func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
 	var pos: Vector2 = e.pos.round()
+	var rotated_180: bool = e.type == EnemyType.DASHER and e.from_side == 0 and e.state == 2
+	if rotated_180:
+		playfield.draw_set_transform(pos, PI, Vector2.ONE)
+		pos = Vector2.ZERO
 	var lvl: int = clampi(current_level, 1, MAX_LEVELS)
 	var charging: bool = e.type == EnemyType.KAMIKAZE and e.state == 1
 	var white: bool = e.flash > 0.2 or (charging and int(elapsed_time * 24.0) % 2 == 0)
@@ -3111,6 +3132,154 @@ func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
 		playfield.draw_rect(Rect2(pos.x - 8.0, ey, 16.0, eh), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.35 * ep))
 		playfield.draw_rect(Rect2(pos.x - 4.0, ey, 8.0, eh), Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.7 * ep))
 		playfield.draw_rect(Rect2(pos.x - 2.0, ey, 4.0, eh), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.95 * ep))
+
+	if rotated_180:
+		playfield.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _spawn_meteor() -> void:
+	var x_min: float = play_min.x + 32.0
+	var x_max: float = play_max.x - 32.0
+	var r: float = randf_range(22.0, 28.0)
+	var kind: int = randi() % 2
+	meteors.append({
+		"pos": Vector2(randf_range(x_min, x_max), play_min.y - 32.0),
+		"speed": randf_range(190.0, 245.0),
+		"hp": 7,
+		"max_hp": 7,
+		"radius": r,
+		"kind": kind,
+		"rot": randf() * TAU,
+		"rot_speed": randf_range(-1.4, 1.4),
+		"flash": 0.0,
+	})
+
+func _update_meteors(delta: float) -> void:
+	for i in range(meteors.size() - 1, -1, -1):
+		var m: Dictionary = meteors[i]
+		m["pos"] = (m["pos"] as Vector2) + Vector2(0.0, float(m["speed"]) * delta)
+		m["rot"] = float(m["rot"]) + float(m["rot_speed"]) * delta
+		m["flash"] = maxf(0.0, float(m["flash"]) - delta * 8.0)
+
+		var mpos: Vector2 = m["pos"] as Vector2
+		var mrad: float = float(m["radius"])
+		var destroyed: bool = false
+
+		# Colisión con balas del jugador: reduce velocidad hasta explotar
+		for b_i in range(player_bullets.size() - 1, -1, -1):
+			var b: PlayerBulletData = player_bullets[b_i]
+			if b.pos.distance_squared_to(mpos) <= (mrad + 4.0) * (mrad + 4.0):
+				_swap_remove(player_bullets, b_i)
+				m["hp"] = int(m["hp"]) - 1
+				m["speed"] = maxf(22.0, float(m["speed"]) * 0.76)
+				m["flash"] = 1.0
+				_spawn_explosion(b.pos, Color("#C98A5B"), 3)
+				if int(m["hp"]) <= 0:
+					add_score(150)
+					_spawn_explosion(mpos, Color("#D98245"), 12)
+					RetroAudio.play_explosion()
+					Haptics.pulse_light()
+					_add_shake(0.18)
+					meteors.remove_at(i)
+					destroyed = true
+					break
+		if destroyed:
+			continue
+
+		# Colisión con el jugador
+		if not is_dying and invuln_timer <= 0.0 and shield_timer <= 0.0:
+			if mpos.distance_squared_to(player_pos) <= (mrad + 8.0) * (mrad + 8.0):
+				_damage_player()
+				_spawn_explosion(mpos, Color("#D98245"), 10)
+				meteors.remove_at(i)
+				continue
+
+		if mpos.y > play_max.y + 34.0:
+			meteors.remove_at(i)
+
+func _build_meteor_grid(grid: Array[String], pal: Dictionary) -> ImageTexture:
+	var h: int = grid.size()
+	var w: int = grid[0].length()
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var row: String = grid[y]
+		for x in range(w):
+			var ch: String = row[x]
+			if ch != "." and pal.has(ch):
+				img.set_pixel(x, y, pal[ch] as Color)
+	return ImageTexture.create_from_image(img)
+
+func _get_meteor_tex(kind: int) -> ImageTexture:
+	if _meteor_texs.is_empty():
+		var pal: Dictionary = {
+			"k": Color("#140C1C"),
+			"d": Color("#24192E"),
+			"s": Color("#3A2B45"),
+			"m": Color("#5C4A6B"),
+			"l": Color("#826D91"),
+			"h": Color("#E6D9EC"),
+			"o": Color("#FF4500"),
+			"y": Color("#FFD700"),
+			"b": Color("#0088BB"),
+			"c": Color("#00E5FF"),
+			"w": Color("#C4FFFF"),
+		}
+		var grid_lava: Array[String] = [
+			"..........kkkkkk..........",
+			".........klhllllk.........",
+			"........kllmmddmmk........",
+			"......kkkmmmddddmmkkk.....",
+			".....klhllmmddddmmlllk....",
+			"....kllmmddmmlllyokmmmk...",
+			"...kllmddddmmlyyomskmmk...",
+			"..kllmmddddmlyomsllmmk....",
+			"..ksmmmddddmyomsllmmmk....",
+			".kskmmmmmmsyomdddmmsk.....",
+			".ksmmsssssyommmddddmsk....",
+			"..kklllyommmmdddmmsok.....",
+			"...kllmyommmmmmmmssoyk....",
+			"..kllmdyommmmmmmsssyok....",
+			"..ksmddommmmmsssssskk.....",
+			"...kssyommmssssssssk......",
+			"....kkksosssssssskk.......",
+			"......kssssssskkk.........",
+			".......kkkkkkk............",
+		]
+		var grid_crystal: Array[String] = [
+			"........kkkkkkkkkk........",
+			"......kkllhllllllckk......",
+			".....kllhhllllmmddcbk.....",
+			"....kllhllllmmmddddcbk....",
+			"...kllmmllmmllmmddddcbk...",
+			"..kcbmmmmmmmmmmmmddmmmk...",
+			"..kcwcmddmmmmmllmmmmmmk...",
+			".kmmcwcmdddmmlcbmmmmmmmk..",
+			".kmmdddmddmlcwcbmmmmddmk..",
+			".ksmddddmmlcwcbmmllmmddk..",
+			".ksmmdddmcbcbmllhhllmmmk..",
+			"..kssssmcbcwclllllmmddk...",
+			"..kssssbcbcwcllmmddddmk...",
+			"...kssccbcwcbmmddddddk....",
+			"....kkssbcbcmmmmddmmk.....",
+			".....kssssssmmmmmmmk......",
+			"......kkssssssssskk.......",
+			"........kkkkkkkkk.........",
+		]
+		_meteor_texs.append(_build_meteor_grid(grid_lava, pal))
+		_meteor_texs.append(_build_meteor_grid(grid_crystal, pal))
+	return _meteor_texs[clampi(kind, 0, _meteor_texs.size() - 1)]
+
+func _draw_meteors() -> void:
+	for m in meteors:
+		var tex: ImageTexture = _get_meteor_tex(int(m.get("kind", 0)))
+		var tex_size: Vector2 = tex.get_size()
+		var mpos: Vector2 = (m["pos"] as Vector2).round()
+		var rot: float = float(m["rot"])
+		var flash: float = float(m["flash"])
+		var sc: float = float(m["radius"]) / 11.5
+		playfield.draw_set_transform(mpos, rot, Vector2(sc, sc))
+		var col: Color = Color.WHITE.lerp(Color(4.0, 4.0, 4.0, 0.72), clampf(flash, 0.0, 1.0))
+		playfield.draw_texture(tex, -tex_size * 0.5, col)
+		playfield.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_special_prize(sp: SpecialPrizeData) -> void:
 	var stype: SpecialType = sp.get_current_type()
