@@ -1162,6 +1162,8 @@ var beam_timer: float = 0.0
 var weapon_items: int = 0
 
 var graze_charge: float = 0.0
+const FxLayer := preload("res://minigames/astro_burst/fx_layer.gd")
+var fx: Node2D
 var hyper_active_timer: float = 0.0
 var _hyper_burst_cd: float = 0.0
 
@@ -1232,6 +1234,8 @@ var _player_ship_texs: Dictionary = {}
 var _item_texs: Dictionary = {}
 
 func _ready() -> void:
+	fx = FxLayer.new(self)
+	$Playfield.add_child(fx)
 	super._ready()
 	_apply_locale_texts()
 	_init_pixel_sprites()
@@ -1579,6 +1583,7 @@ func _reset_state() -> void:
 	powerups.clear()
 	special_prizes.clear()
 	particles.clear()
+	fx.reset()
 	freeze_timer = 0.0
 	shield_timer = 0.0
 	bomb_flash_timer = 0.0
@@ -2744,7 +2749,7 @@ func _destroy_enemy(idx: int) -> void:
 		pts = 250
 		drop_chance = 0.34
 
-	add_score(pts)
+	add_score(fx.kill(e.pos, pts, LEVEL_COLORS[current_level - 1]))
 	_spawn_explosion(e.pos, LEVEL_COLORS[current_level - 1], 10)
 	RetroAudio.play_explosion()
 	Haptics.pulse_light()
@@ -2924,7 +2929,8 @@ func _update_enemy_bullets(delta: float) -> void:
 
 		if not b.grazed and dist_sq <= graze_sq:
 			b.grazed = true
-			add_score(25)
+			add_score(25 * fx.multiplier())
+			fx.combo_left = fx.COMBO_WINDOW if fx.combo > 0 else 0.0
 			graze_charge = minf(100.0, graze_charge + 14.0)
 			_spawn_explosion(b.pos, COL_SKY, 4)
 			RetroAudio.play_graze()
@@ -3019,6 +3025,7 @@ func _damage_player() -> void:
 	if shield_timer > 0.0 or hyper_active_timer > 0.0:
 		return
 	invuln_timer = 1.5
+	fx.combo = 0
 	life_bar_timer = 3.0
 	player_hp = maxi(0, player_hp - _get_diff_damage())
 	RetroAudio.play_hit()
