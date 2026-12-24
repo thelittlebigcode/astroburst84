@@ -1237,7 +1237,7 @@ func _handle_shooting(delta: float) -> void:
 					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(-9, -10), Vector2(-60, -455), COL_APRICOT, 9.5, 2, 9.5))
 					player_bullets.append(PlayerBulletData.new(player_pos + Vector2(9, -10), Vector2(60, -455), COL_APRICOT, 9.5, 2, 9.5))
 
-	RetroAudio.play_laser()
+	RetroAudio.play_shot(selected_ship)
 
 func _handle_level_and_spawning(delta: float) -> void:
 	if level_intro_timer > 0.0:
@@ -1992,7 +1992,7 @@ func _update_enemies(delta: float) -> void:
 				if e.hyper_warn_timer <= 0.0:
 					e.hyper_warn_timer = 0.0
 					e.hyper_beam_timer = 1.1
-					RetroAudio.play_laser()
+					RetroAudio.play_shot(selected_ship)
 			elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
 				e.hyper_cd -= delta
 				if e.hyper_cd <= 0.0:
