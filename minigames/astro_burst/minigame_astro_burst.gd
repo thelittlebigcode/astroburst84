@@ -498,7 +498,8 @@ var enemy_bullets: Array[BulletData] = []
 var enemies: Array[EnemyData] = []
 var meteors: Array[Dictionary] = []
 var meteor_spawn_timer: float = 3.5
-var _meteor_texs: Array[ImageTexture] = []
+const MeteorFx := preload("res://minigames/astro_burst/meteor_fx.gd")
+var meteor_fx := MeteorFx.new()
 var powerups: Array[PowerUpData] = []
 var special_prizes: Array[SpecialPrizeData] = []
 var particles: Array[ParticleData] = []
@@ -508,6 +509,7 @@ var _player_ship_texs: Dictionary = {}
 var _item_texs: Dictionary = {}
 
 func _ready() -> void:
+	add_child(preload("res://core/framework/ui_kit.gd").new())
 	fx = FxLayer.new(self)
 	$Playfield.add_child(fx)
 	super._ready()
@@ -855,6 +857,7 @@ func _reset_state() -> void:
 	enemy_bullets.clear()
 	enemies.clear()
 	meteors.clear()
+	meteor_fx.clear()
 	meteor_spawn_timer = 3.5
 	powerups.clear()
 	special_prizes.clear()
@@ -1741,6 +1744,7 @@ func _defeat_boss() -> void:
 	enemy_bullets.clear()
 	enemies.clear()
 	meteors.clear()
+	meteor_fx.clear()
 	meteor_spawn_timer = 3.5
 	player_bullets.clear()
 	hyper_active_timer = 0.0
@@ -2385,7 +2389,7 @@ func _show_continue_prompt() -> void:
 	continue_countdown = 10.0
 	_last_countdown_sec = 10
 	countdown_label.text = "10"
-	continues_left_label.text = "CONTINUACIONES: %d / %d" % [continues_left, MAX_CONTINUES]
+	continues_left_label.text = _t("CONTINUACIONES: %d / %d", "CONTINUES: %d / %d") % [continues_left, MAX_CONTINUES]
 	continue_score_label.text = "SCORE: %06d" % current_score
 	continue_dimmer.visible = true
 
@@ -3154,6 +3158,7 @@ func _spawn_meteor() -> void:
 	})
 
 func _update_meteors(delta: float) -> void:
+	meteor_fx.update(delta, meteors)
 	for i in range(meteors.size() - 1, -1, -1):
 		var m: Dictionary = meteors[i]
 		m["pos"] = (m["pos"] as Vector2) + Vector2(0.0, float(m["speed"]) * delta)
@@ -3196,90 +3201,9 @@ func _update_meteors(delta: float) -> void:
 		if mpos.y > play_max.y + 34.0:
 			meteors.remove_at(i)
 
-func _build_meteor_grid(grid: Array[String], pal: Dictionary) -> ImageTexture:
-	var h: int = grid.size()
-	var w: int = grid[0].length()
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	for y in range(h):
-		var row: String = grid[y]
-		for x in range(w):
-			var ch: String = row[x]
-			if ch != "." and pal.has(ch):
-				img.set_pixel(x, y, pal[ch] as Color)
-	return ImageTexture.create_from_image(img)
-
-func _get_meteor_tex(kind: int) -> ImageTexture:
-	if _meteor_texs.is_empty():
-		var pal: Dictionary = {
-			"k": Color("#140C1C"),
-			"d": Color("#24192E"),
-			"s": Color("#3A2B45"),
-			"m": Color("#5C4A6B"),
-			"l": Color("#826D91"),
-			"h": Color("#E6D9EC"),
-			"o": Color("#FF4500"),
-			"y": Color("#FFD700"),
-			"b": Color("#0088BB"),
-			"c": Color("#00E5FF"),
-			"w": Color("#C4FFFF"),
-		}
-		var grid_lava: Array[String] = [
-			"..........kkkkkk..........",
-			".........klhllllk.........",
-			"........kllmmddmmk........",
-			"......kkkmmmddddmmkkk.....",
-			".....klhllmmddddmmlllk....",
-			"....kllmmddmmlllyokmmmk...",
-			"...kllmddddmmlyyomskmmk...",
-			"..kllmmddddmlyomsllmmk....",
-			"..ksmmmddddmyomsllmmmk....",
-			".kskmmmmmmsyomdddmmsk.....",
-			".ksmmsssssyommmddddmsk....",
-			"..kklllyommmmdddmmsok.....",
-			"...kllmyommmmmmmmssoyk....",
-			"..kllmdyommmmmmmsssyok....",
-			"..ksmddommmmmsssssskk.....",
-			"...kssyommmssssssssk......",
-			"....kkksosssssssskk.......",
-			"......kssssssskkk.........",
-			".......kkkkkkk............",
-		]
-		var grid_crystal: Array[String] = [
-			"........kkkkkkkkkk........",
-			"......kkllhllllllckk......",
-			".....kllhhllllmmddcbk.....",
-			"....kllhllllmmmddddcbk....",
-			"...kllmmllmmllmmddddcbk...",
-			"..kcbmmmmmmmmmmmmddmmmk...",
-			"..kcwcmddmmmmmllmmmmmmk...",
-			".kmmcwcmdddmmlcbmmmmmmmk..",
-			".kmmdddmddmlcwcbmmmmddmk..",
-			".ksmddddmmlcwcbmmllmmddk..",
-			".ksmmdddmcbcbmllhhllmmmk..",
-			"..kssssmcbcwclllllmmddk...",
-			"..kssssbcbcwcllmmddddmk...",
-			"...kssccbcwcbmmddddddk....",
-			"....kkssbcbcmmmmddmmk.....",
-			".....kssssssmmmmmmmk......",
-			"......kkssssssssskk.......",
-			"........kkkkkkkkk.........",
-		]
-		_meteor_texs.append(_build_meteor_grid(grid_lava, pal))
-		_meteor_texs.append(_build_meteor_grid(grid_crystal, pal))
-	return _meteor_texs[clampi(kind, 0, _meteor_texs.size() - 1)]
-
 func _draw_meteors() -> void:
-	for m in meteors:
-		var tex: ImageTexture = _get_meteor_tex(int(m.get("kind", 0)))
-		var tex_size: Vector2 = tex.get_size()
-		var mpos: Vector2 = (m["pos"] as Vector2).round()
-		var rot: float = float(m["rot"])
-		var flash: float = float(m["flash"])
-		var sc: float = float(m["radius"]) / 11.5
-		playfield.draw_set_transform(mpos, rot, Vector2(sc, sc))
-		var col: Color = Color.WHITE.lerp(Color(4.0, 4.0, 4.0, 0.72), clampf(flash, 0.0, 1.0))
-		playfield.draw_texture(tex, -tex_size * 0.5, col)
-		playfield.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	playfield.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	meteor_fx.draw(playfield, meteors, elapsed_time)
 
 func _draw_special_prize(sp: SpecialPrizeData) -> void:
 	var stype: SpecialType = sp.get_current_type()
