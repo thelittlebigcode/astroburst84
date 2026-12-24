@@ -181,7 +181,7 @@ func play_explosion(kind: String = "small") -> void:
 func play_hit() -> void:
 	play("hit", -2.0)
 
-func play_hyper_beam(ship_id: int = 1) -> void:
+func play_hyper_beam(_ship_id: int = 1) -> void:
 	return
 
 ## Suena una sola vez al llenarse la energía.
