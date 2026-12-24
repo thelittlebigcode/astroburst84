@@ -321,70 +321,7 @@ class BossRig extends Node2D:
 	var boss6_beam: float = 0.0
 	var target_world_pos: Vector2 = Vector2.ZERO
 
-	var layer_back: Node2D
-	var layer_limbs: Node2D
-	var layer_chassis: Node2D
-	var layer_core: Node2D
-	var layer_turrets: Node2D
-	var boss1_sprite: AnimatedSprite2D = null
-	var _boss1_tex: ImageTexture = null
-	var _boss2_tex: ImageTexture = null
-	var _boss3_tex: ImageTexture = null
-	var _boss4_tex: ImageTexture = null
-	var _boss5_tex: ImageTexture = null
-	var _boss6_tex: ImageTexture = null
-	var _boss7_tex: ImageTexture = null
-
-	func _init() -> void:
-		_build_boss1_pixel_art()
-		_build_boss2_pixel_art()
-		_build_boss3_pixel_art()
-		_build_boss4_pixel_art()
-		_build_boss5_pixel_art()
-		_build_boss6_pixel_art()
-		_build_boss7_pixel_art()
-		layer_back = Node2D.new()
-		layer_back.z_index = -2
-		add_child(layer_back)
-		layer_back.draw.connect(_draw_back_layer)
-
-		layer_limbs = Node2D.new()
-		layer_limbs.z_index = -1
-		add_child(layer_limbs)
-		layer_limbs.draw.connect(_draw_limbs_layer)
-
-		layer_chassis = Node2D.new()
-		layer_chassis.z_index = 0
-		layer_chassis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		add_child(layer_chassis)
-		layer_chassis.draw.connect(_draw_chassis_layer)
-
-		layer_core = Node2D.new()
-		layer_core.z_index = 1
-		add_child(layer_core)
-		layer_core.draw.connect(_draw_core_layer)
-
-		layer_turrets = Node2D.new()
-		layer_turrets.z_index = 2
-		add_child(layer_turrets)
-		layer_turrets.draw.connect(_draw_turrets_layer)
-
-		boss1_sprite = AnimatedSprite2D.new()
-		boss1_sprite.name = "IronVanguardSprite"
-		boss1_sprite.visible = false
-		boss1_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		boss1_sprite.scale = Vector2(1.74, 1.74)
-		var flight_frames := SpriteFrames.new()
-		flight_frames.add_animation("flight")
-		flight_frames.set_animation_loop("flight", true)
-		flight_frames.set_animation_speed("flight", 32.0)
-		for frame_number in range(1, 17):
-			var frame_path: String = "res://assets/sprites/bosses/iron_vanguard/flight_%02d.png" % frame_number
-			var frame_texture := load(frame_path) as Texture2D
-			if frame_texture != null:
-				flight_frames.add_frame("flight", frame_texture)
-		boss1_sprite.sprite_frames = flight_frames
-		add_child(boss1_sprite)
+	var parts: Node2D = null # jefes hechos con piezas de pixel art
 
 	func setup(p_level: int, p_accent: Color) -> void:
 		level = clampi(p_level, 1, 7)
@@ -395,8 +332,14 @@ class BossRig extends Node2D:
 		flash_amt = 0.0
 		recoil_amt = 0.0
 		modulate = Color.WHITE
-		boss1_sprite.visible = false
-		_queue_all()
+		parts = [Boss1Rig, Boss2Rig, Boss3Rig, Boss4Rig, Boss5Rig, Boss6Rig, Boss7Rig][level - 1].new()
+		if level >= 2 and level <= 6: # vuelo y efectos especiales
+			var fx_rig: Node2D = BossFx.new()
+			add_child(fx_rig)
+			fx_rig.setup(parts, level)
+			parts = fx_rig
+		else:
+			add_child(parts)
 
 	func update_rig(delta: float, p_target_pos: Vector2, p_hp_ratio: float, p_charge: float, p_flash: float) -> void:
 		var rage_mult: float = 1.7 if p_hp_ratio < 0.5 else 1.0
@@ -407,13 +350,8 @@ class BossRig extends Node2D:
 		flash_amt = p_flash
 		recoil_amt = maxf(0.0, recoil_amt - delta * 4.5)
 
-		layer_back.position = Vector2(0.0, sin(time_acc * 2.4) * 2.0)
-		layer_limbs.position = Vector2(0.0, sin(time_acc * 3.2) * 1.4)
-		layer_chassis.position = Vector2(0.0, sin(time_acc * 2.6) * 1.1)
-		layer_core.position = Vector2(0.0, cos(time_acc * 3.5) * 1.5 - recoil_amt * 1.5)
-		layer_turrets.position = Vector2(0.0, -recoil_amt * 4.0)
-		if flash_amt > 0.2:
-			modulate = COL_VANILLA
+		if flash_amt > 0.05:
+			modulate = Color.WHITE.lerp(Color(4.5, 4.5, 4.5, 0.55), clampf(flash_amt * 1.4, 0.0, 1.0))
 		elif hp_ratio < 0.70:
 			var dmg_ratio: float = clampf((0.70 - hp_ratio) / 0.70, 0.0, 1.0)
 			var blink_spd: float = 7.0 + dmg_ratio * 22.0
@@ -421,690 +359,14 @@ class BossRig extends Node2D:
 			modulate = Color.WHITE.lerp(COL_STRAWBERRY, blink_mix)
 		else:
 			modulate = Color.WHITE
-		if boss1_sprite.visible:
-			boss1_sprite.position = Vector2(0.0, -recoil_amt * 4.0)
-			boss1_sprite.modulate = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-		_queue_all()
+		if parts != null:
+			if level >= 6:
+				parts.warn = boss6_warn
+				parts.beam = boss6_beam
+			parts.animate(delta * rage_mult, charge_ratio, recoil_amt)
 
 	func trigger_recoil() -> void:
 		recoil_amt = 1.0
-
-	func _queue_all() -> void:
-		layer_back.queue_redraw()
-		layer_limbs.queue_redraw()
-		layer_chassis.queue_redraw()
-		layer_core.queue_redraw()
-		layer_turrets.queue_redraw()
-
-	func _hull_color(base: Color) -> Color:
-		return COL_VANILLA if flash_amt > 0.2 else base
-
-	func _aim_dir(from_local: Vector2 = Vector2.ZERO) -> Vector2:
-		var delta_v: Vector2 = target_world_pos - (global_position + from_local)
-		return delta_v.normalized() if delta_v.length_squared() > 1.0 else Vector2.DOWN
-
-	func _draw_back_layer() -> void:
-		if boss1_sprite.visible:
-			return
-		var wing_col := Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.52)
-		var flap: float = sin(time_acc * 24.0) * 0.28
-
-		match level:
-			1:
-				var spread: float = 2.0 + charge_ratio * 7.0
-				layer_back.draw_arc(Vector2(-spread, -2), 26.0, PI * 0.65, PI * 1.45, 14, COL_OCEAN, 9.0)
-				layer_back.draw_arc(Vector2(spread, -2), 26.0, -PI * 0.45, PI * 0.35, 14, COL_OCEAN, 9.0)
-			2:
-				# Jefe 2: 4 grandes alas mecánicas vibrantes
-				for side in [-1.0, 1.0]:
-					layer_back.draw_arc(Vector2(side * 12.0, -10.0), 34.0, -PI * 0.85 + flap * side, -PI * 0.12 + flap * side, 14, wing_col, 9.0)
-					layer_back.draw_arc(Vector2(side * 10.0, 4.0), 26.0, -PI * 0.72 - flap * side, -PI * 0.05 - flap * side, 14, wing_col, 7.0)
-			3:
-				# Jefe 3: Enormes alas de apoyo blindadas con puntas energéticas
-				for side in [-1.0, 1.0]:
-					var wx: float = side * 44.0
-					layer_back.draw_rect(Rect2(minf(0.0, wx), -12.0, absf(wx), 16.0), COL_OCEAN)
-					layer_back.draw_rect(Rect2(minf(side * 12.0, side * 40.0), -9.0, 28.0, 10.0), COL_PISTACHIO)
-					layer_back.draw_line(Vector2(side * 10.0, -14.0), Vector2(wx, -20.0 + flap * 8.0), COL_SKY, 4.5)
-					layer_back.draw_rect(Rect2(wx - 3.0, -14.0, 6.0, 6.0), COL_STRAWBERRY)
-				layer_back.draw_rect(Rect2(-5, 22, 10, 14.0 + sin(time_acc * 22.0) * 5.0), COL_STRAWBERRY)
-			4:
-				# Jefe 4: Llamaradas de los 2 grandes propulsores laterales
-				var flame_l: float = 16.0 + sin(time_acc * 26.0) * 6.0 + charge_ratio * 10.0
-				for side in [-1.0, 1.0]:
-					var tx: float = side * 32.0
-					layer_back.draw_rect(Rect2(tx - 6.0, -24.0 - flame_l, 12.0, flame_l), COL_STRAWBERRY)
-					layer_back.draw_rect(Rect2(tx - 3.0, -22.0 - flame_l * 0.7, 6.0, flame_l * 0.7), COL_APRICOT)
-			5:
-				# Jefe 5: Anillo orbital fino alrededor de la gran esfera
-				var rot5: float = time_acc * 1.4
-				layer_back.draw_arc(Vector2.ZERO, 34.0, rot5, rot5 + PI * 1.2, 18, COL_APRICOT, 3.0)
-				layer_back.draw_arc(Vector2.ZERO, 34.0, rot5 + PI * 1.3, rot5 + TAU, 14, COL_SKY, 2.0)
-			6:
-				# Jefe 6: Escudo dorsal en arco + aletas estabilizadoras traseras
-				layer_back.draw_arc(Vector2(0, -10), 30.0, -PI * 0.9, -PI * 0.1, 16, COL_OCEAN, 8.0)
-				for side in [-1.0, 1.0]:
-					layer_back.draw_rect(Rect2(side * 22.0 - 4.0, -24.0, 8.0, 16.0), COL_SKY)
-					layer_back.draw_rect(Rect2(side * 22.0 - 2.5, -30.0, 5.0, 7.0), COL_STRAWBERRY)
-			_:
-				# Jefe 7 (Final): Doble anillo orbital contrarrotatorio gigante + 4 alas imperiales
-				var rot: float = time_acc * 1.8
-				layer_back.draw_circle(Vector2.ZERO, 44.0, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.14 + charge_ratio * 0.18))
-				layer_back.draw_arc(Vector2.ZERO, 48.0, rot, rot + PI * 0.85, 20, COL_PISTACHIO, 5.0)
-				layer_back.draw_arc(Vector2.ZERO, 48.0, rot + PI, rot + PI * 1.85, 20, COL_STRAWBERRY, 5.0)
-				layer_back.draw_arc(Vector2.ZERO, 38.0, -rot * 1.4, -rot * 1.4 + PI * 1.2, 18, COL_APRICOT, 3.0)
-				for side in [-1.0, 1.0]:
-					layer_back.draw_arc(Vector2(side * 18.0, -10.0), 34.0, -PI * 0.82 + flap * side * 0.5, -PI * 0.12 + flap * side * 0.5, 14, wing_col, 8.0)
-					layer_back.draw_arc(Vector2(side * 16.0, 8.0), 26.0, -PI * 0.7 - flap * side * 0.5, 0.0, 12, wing_col, 6.0)
-
-	func _draw_limbs_layer() -> void:
-		if boss1_sprite.visible:
-			return
-		match level:
-			1:
-				# Jefe 1: 4 patas + 2 brazos largos con pinzas hidráulicas
-				_draw_insect_legs(2, 20.0, -6.0, 14.0, 6.0)
-				var reach: float = sin(time_acc * 3.2) * 5.0 + charge_ratio * 8.0
-				for side in [-1.0, 1.0]:
-					var sh := Vector2(side * 22.0, 4.0)
-					var el := sh + Vector2(side * 14.0, 10.0)
-					var hand := el + Vector2(-side * 4.0, 14.0 + reach)
-					layer_limbs.draw_line(sh, el, COL_PISTACHIO, 4.5)
-					layer_limbs.draw_line(el, hand, COL_APRICOT, 3.8)
-					layer_limbs.draw_rect(Rect2(hand - Vector2(4, 3), Vector2(8, 7)), COL_VANILLA)
-			2:
-				_draw_insect_legs(2, 14.0, 4.0, 10.0, 8.0)
-				var prev := Vector2(0.0, -14.0)
-				for seg in range(1, 5):
-					var nxt := prev + Vector2(sin(time_acc * 5.0 + float(seg)) * 4.5, -7.0)
-					layer_limbs.draw_line(prev, nxt, COL_PISTACHIO if seg % 2 == 0 else COL_SKY, 5.0 - float(seg) * 0.6)
-					prev = nxt
-			3:
-				# Jefe 3: Segador imponente de 4 grandes brazos-guadaña acorazados
-				var open_ang: float = sin(time_acc * 3.8) * 6.0 + charge_ratio * 12.0
-				for side in [-1.0, 1.0]:
-					for arm in [0, 1]:
-						var sh := Vector2(side * 16.0, -16.0 + float(arm) * 18.0)
-						var el := sh + Vector2(side * 20.0, -6.0 + float(arm) * 8.0)
-						var tip := el + Vector2(side * (6.0 + open_ang * 0.5), 22.0 + float(arm) * 8.0)
-						layer_limbs.draw_rect(Rect2(sh - Vector2(4, 4), Vector2(8, 8)), COL_OCEAN)
-						layer_limbs.draw_line(sh, el, COL_PISTACHIO, 5.5)
-						layer_limbs.draw_line(el, tip, COL_VANILLA, 4.0)
-						layer_limbs.draw_circle(tip, 3.0, COL_STRAWBERRY)
-			4:
-				# Jefe 4: 2 grandes propulsores blindados a los costados
-				for side in [-1.0, 1.0]:
-					var px: float = side * 32.0
-					layer_limbs.draw_rect(Rect2(px - 9.0, -20.0, 18.0, 38.0), COL_OCEAN)
-					layer_limbs.draw_rect(Rect2(px - 7.0, -18.0, 14.0, 34.0), COL_PISTACHIO)
-					layer_limbs.draw_rect(Rect2(px - 5.0, -10.0, 10.0, 16.0), COL_SKY)
-			5:
-				# Jefe 5: Estabilizadores curvos cortos de la gran esfera
-				for side in [-1.0, 1.0]:
-					layer_limbs.draw_arc(Vector2(side * 24.0, 0.0), 10.0, -PI * 0.4, PI * 0.4, 8, COL_PISTACHIO, 4.0)
-			6:
-				# Jefe 6: Patas + brazos mecánicos laterales que sostienen las 2 esferas
-				_draw_insect_legs(3, 18.0, -10.0, 10.0, 6.5)
-				for side in [-1.0, 1.0]:
-					var elbow := Vector2(side * 26.0, 2.0)
-					var sphere_pos := Vector2(side * 36.0, 12.0)
-					layer_limbs.draw_line(Vector2(side * 18.0, -4.0), elbow, COL_PISTACHIO, 6.0)
-					layer_limbs.draw_line(elbow, sphere_pos, COL_SKY, 5.5)
-			_:
-				# Jefe 7 (Final): 4 brazos pesados con garras + 4 tentáculos mecánicos inferiores
-				for side in [-1.0, 1.0]:
-					for arm in [0, 1]:
-						var swing: float = sin(time_acc * 3.8 + float(arm) * 1.5) * 6.0 + charge_ratio * 8.0
-						var sh := Vector2(side * 28.0, -14.0 + float(arm) * 20.0)
-						var el := sh + Vector2(side * 16.0, 4.0 + swing * 0.4)
-						var claw := el + Vector2(-side * 4.0, 14.0 + swing * 0.5)
-						layer_limbs.draw_line(sh, el, COL_PISTACHIO, 5.5)
-						layer_limbs.draw_line(el, claw, COL_APRICOT, 4.5)
-						layer_limbs.draw_rect(Rect2(claw - Vector2(4, 4), Vector2(8, 8)), COL_VANILLA)
-				for t in [-1.5, -0.5, 0.5, 1.5]:
-					var prev := Vector2(t * 11.0, 22.0)
-					for seg in range(1, 5):
-						var nxt := prev + Vector2(sin(time_acc * 5.0 + float(seg) + t) * 5.0, 7.0)
-						layer_limbs.draw_line(prev, nxt, COL_SKY if seg % 2 == 0 else COL_PISTACHIO, 4.5 - float(seg) * 0.6)
-						prev = nxt
-
-	func _draw_insect_legs(pairs: int, x_off: float, y_start: float, y_step: float, speed: float) -> void:
-		for side in [-1.0, 1.0]:
-			for i in range(pairs):
-				var phase: float = time_acc * speed + float(i) * 1.3 + (0.0 if side < 0.0 else PI)
-				var swing: float = sin(phase) * 5.0
-				var base := Vector2(side * x_off, y_start + float(i) * y_step)
-				var knee := base + Vector2(side * 15.0, -5.0 + swing * 0.4)
-				var foot := knee + Vector2(side * 9.0, 11.0 + swing)
-				layer_limbs.draw_line(base, knee, COL_PISTACHIO, 3.2)
-				layer_limbs.draw_line(knee, foot, COL_SKY, 2.4)
-
-	func _build_boss1_pixel_art() -> void:
-		var rows: Array[String] = [
-			"......DD............DD......",
-			".....DPPD..........DPPD.....",
-			".....DGWD....DD....DGWD.....",
-			".....DPPD...DGGD...DPPD.....",
-			".....DBBD...DPPD...DBBD.....",
-			".....DDDDDDDGWWGDDDDDDD.....",
-			".......DDDGPPPPPPGDDC.......".substr(0, 28),
-			"......DGGGDPPPPPPDGGGD......",
-			".....DGGGDDPPPPPPDDGGGD.....",
-			".....DGGDDGDDDDDDGDDGGD.....",
-			"......DDDGDGGGGGGDGDDD......",
-			".......DDGPPPPPPPGGDD.......",
-			".......DDDDDDDDDDDDDD.......",
-			"......DDGPPPPPPPPPPGGDD.....",
-			"......DDDDDDDDDDDDDDDD......",
-			".......DDGPPPPPPPGGDD.......",
-			"........DDDDDDDDDDDD........",
-			".........DDGPPPPGGDD........",
-			"..........DDDDDDDD..........",
-			"...........DGPPGD...........",
-			"...........DPPPPD...........",
-			"............DDDD............",
-			"............................",
-			"............................",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = COL_OCEAN
-					"G": px_col = COL_PISTACHIO
-					"B": px_col = COL_SKY
-					"A": px_col = COL_APRICOT
-					"W": px_col = COL_VANILLA
-					"R": px_col = COL_STRAWBERRY
-					"P": px_col = Color("#9D00FF")
-				img.set_pixel(x, y, px_col)
-		_boss1_tex = ImageTexture.create_from_image(img)
-
-	func _build_boss2_pixel_art() -> void:
-		var rows: Array[String] = [
-			"......DDD..........DDD......",
-			".....DAAAD........DAAAD.....",
-			".....DDDDDD..AA..DDDDDD.....",
-			"....DAAGGAADAGGAADAAGGAAD...",
-			"...DAAGGGAAADGGADAAAGGGAAAD.",
-			"..DAAGGGGAAAAAAAAGGGGGGAAAD.",
-			".DAAGGGDDDDAAWWAAADDDDGGGAA.",
-			"DAAGGDDDD..DARRAD..DDDDGGAAD",
-			"DAAGDDD....DARRAD....DDDGGAAD".substr(0, 28),
-			"DDD........DARRAD........DDD",
-			".....DDD...DARRAD...DDD.....",
-			"....DRRRD..DARRAD..DRRRD....",
-			"....DAAAD..DAWWAD..DAAAD....",
-			"....DDDDD..DRRRRD..DDDDD....",
-			"...........DRRRRD...........",
-			"...........DARRAD...........",
-			"............DGGD............",
-			"............DGGD............",
-			"............DAAD............",
-			"............DAAD............",
-			".............AA.............",
-			".............AA.............",
-			"............................",
-			"............................",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = COL_OCEAN
-					"G": px_col = COL_PISTACHIO
-					"B": px_col = COL_SKY
-					"A": px_col = COL_APRICOT
-					"W": px_col = COL_VANILLA
-					"R": px_col = COL_STRAWBERRY
-					"P": px_col = Color("#9D00FF")
-				img.set_pixel(x, y, px_col)
-		_boss2_tex = ImageTexture.create_from_image(img)
-
-	func _build_pixel_grid(rows: Array[String]) -> ImageTexture:
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = COL_OCEAN
-					"G": px_col = COL_PISTACHIO
-					"B": px_col = COL_SKY
-					"A": px_col = COL_APRICOT
-					"W": px_col = COL_VANILLA
-					"R": px_col = COL_STRAWBERRY
-					"P": px_col = Color("#9D00FF")
-				img.set_pixel(x, y, px_col)
-		return ImageTexture.create_from_image(img)
-
-	func _build_boss3_pixel_art() -> void:
-		_boss3_tex = _build_pixel_grid([
-			"............DDDD............",
-			"...........DWWWWB...........",
-			"..........DBBBBBBD..........",
-			"....DDD..DBWWWWWWBD..DDD....",
-			"...DBWBDDBBBWWWWBBBDDBWBD...",
-			"..DBWWWBBBBDDDDDDBBBBWWWBD..",
-			".DBBWWWBDDDDWWWWDDDDBWWWBBD.",
-			"DBBBWWBDDBBBBBBBBBBBDDBWWBBD",
-			"DBBWWBBDDBWWBBBBWWBBDDBBWWBD",
-			".DBBWBBDDBBWWWWWWBBBDDBBWBD.",
-			"..DBBBBDDBBBBBBBBBBBDDBBBD..",
-			"...DDDD.DBBDDDDDDBBD.DDDD...",
-			"........DBBWWWWWWBBD........",
-			".........DBBBBBBBBD.........",
-			"..........DBWWWWBD..........",
-			"...........DBBBBD...........",
-			"............DBBD............",
-			".............WW.............",
-			"............................",
-			"............................",
-		])
-
-	func _build_boss4_pixel_art() -> void:
-		var rows: Array[String] = [
-			"......YY..........YY........",
-			".....YOOY..DDDD..YOOY.......",
-			"....DDDDDDBYYYYBDDDDDD......",
-			"...DDDDRRDBYDDYBDRRDDDD.....",
-			"..DDRRRRDDBYYYYBDRRRRRDD....",
-			".DDRROORRRDDDDDDRRROORRDD...",
-			"DDRROYYOORROYYOORROYYOORRD..",
-			"DDRROYYOORROYYOORROYYOORRD..",
-			".DDRROORRRROYYOORRROORRDD...",
-			"..DDRRRRRRROYYOORRRRRRDD....",
-			"...DDDDDDRROYYOORDDDDDD.....",
-			"....DDDDRRROYYOORRRDDD......",
-			".....DDRRROYYYYOORRDD.......",
-			"......DDRROORROORRDD........",
-			".......DDYYDDDDYYDD.........",
-			"........YY......YY..........",
-			"............................",
-			"............................",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		var c_dark := Color("#2D161E")
-		var c_red := Color("#FF2A00")
-		var c_orange := Color("#FF8C00")
-		var c_yellow := Color("#FFEE00")
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = c_dark
-					"R": px_col = c_red
-					"O": px_col = c_orange
-					"Y": px_col = c_yellow
-				img.set_pixel(x, y, px_col)
-		_boss4_tex = ImageTexture.create_from_image(img)
-
-	func _build_boss5_pixel_art() -> void:
-		var rows: Array[String] = [
-			"....DDDDDDDDDDDDDDDDDDDD....",
-			"...DSSSSSSSSSSSSSSSSSSSSSD..".substr(0, 28),
-			"..DSSPPPPPPPPPPPPPPPPPPSSD..",
-			".DSSPPPDDDDDDDDDDDDDDPPPSSD.",
-			"DSSPPCCMMMMMMMMMMMMMMCCPPSSD",
-			"DSPPCCDDDDDDDDDDDDDDDDCCPPSD",
-			"DSPPCPCCCCCCCCCCCCCCCCPCPPSD",
-			"DSPPCPCCCCCCCCCCCCCCCCPCPPSD",
-			"DSPPCCDDDDDDDDDDDDDDDDCCPPSD",
-			"DSSPPCCMMMMMMMMMMMMMMCCPPSSD",
-			".DSSPPPDDDDDDDDDDDDDDPPPSSD.",
-			"..DSSPPPPPPPPPPPPPPPPPPSSD..",
-			"...DSSSSSSSSSSSSSSSSSSSSSD..".substr(0, 28),
-			"....DDDDD..DDDDDD..DDDDD....",
-			".....DSSM...DCCD...MSSM.....",
-			".....DCCD...DCCD...DCCD.....",
-			"......DD.....DD.....DD......",
-			"............................",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		var c_dark := Color("#0A2540")
-		var c_mid := Color("#1B4965")
-		var c_prim := Color("#0099FF")
-		var c_sec := Color("#B0C4DE")
-		var c_comp := Color("#00FFFF")
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = c_dark
-					"M": px_col = c_mid
-					"P": px_col = c_prim
-					"S": px_col = c_sec
-					"C": px_col = c_comp
-				img.set_pixel(x, y, px_col)
-		_boss5_tex = ImageTexture.create_from_image(img)
-
-	func _build_boss6_pixel_art() -> void:
-		var rows: Array[String] = [
-			"...........CCCCCC...........",
-			".........CCOOOOOOCC.........",
-			"........COOWWWWWWOOC........",
-			".......COOOWWWWWWOOC........",
-			".....CCCOOOOOOOOOOCCC.......",
-			"...CCPPPPCCCCCCCCCCPPPPCC...",
-			"..CPPPPPBBBBBBBBBBBBPPPPPC..",
-			".CPPPBBBCCCCCCCCCCCCBBBPPPC.",
-			"CPPBBCCOOCCCCCCCCCCOOCCBBPPC",
-			"CPPBCCCCCCCCCCCCCCCCCCCCBPPC",
-			".CPPPBBBBBBBBBBBBBBBBBBPPPC.",
-			"..CCPPPPPPPPPPPPPPPPPPPPCC..",
-			"....CCCCOOCCCCCCCCOOCCCC....",
-			"........BBBBBBBBBBBB........",
-			"............................",
-			"............................",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		var c_prim := Color("#FF00CC")
-		var c_orange := Color("#FF4500")
-		var c_comp := Color("#7A00CC")
-		var c_dark := Color("#2B0044")
-		var c_white := Color("#FFF5D6")
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"P": px_col = c_prim
-					"O": px_col = c_orange
-					"C": px_col = c_comp
-					"B": px_col = c_dark
-					"W": px_col = c_white
-				img.set_pixel(x, y, px_col)
-		_boss6_tex = ImageTexture.create_from_image(img)
-
-	func _build_boss7_pixel_art() -> void:
-		var rows: Array[String] = [
-			"............GGGG............",
-			"...........GGRRGG...........",
-			"....GG....GGRRRRGG....GG....",
-			"...GRRG..DGGRRRRGGD..GRRG...",
-			"..DDRRRDDGGRRRRRRGGDDRRRDD..",
-			".DDDRRRRRGGDDDDDDGGRRRRRDDD.",
-			"DDDRRGGDDRRDDDDDDRRDDGGRRDDD",
-			"DDRRGGDDRRDDDDDDDDDDRRDGGRDD",
-			".DDRRGDDRDDDDDDDDDDDRDDGRDD.",
-			"..DDRRDDRDDDDDDDDDDDRDDRDD..",
-			".DDRRGGDDRDDDDDDDDDDRDDGGRD.",
-			"DDDRRGGDDRRDDDDDDRRDDGGRRDDD",
-			".DDDRRRRRGGDDDDDDGGRRRRRDDD.",
-			"..DDRRRDDGGRRRRRRGGDDRRRDD..",
-			"...GRRG..DGGRRRRGGD..GRRG...",
-			"....GG....GGRRRRGG....GG....",
-			"...........GGRRGG...........",
-			"............GGGG............",
-		]
-		var h: int = rows.size()
-		var w: int = rows[0].length()
-		var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		var c_dark := Color("#1C0A24")
-		var c_gold := Color("#FFC400")
-		var c_red := Color("#FF1744")
-		for y in range(h):
-			var line: String = rows[y]
-			for x in range(w):
-				var ch: String = line[x]
-				var px_col: Color = Color(0, 0, 0, 0)
-				match ch:
-					"D": px_col = c_dark
-					"G": px_col = c_gold
-					"R": px_col = c_red
-				img.set_pixel(x, y, px_col)
-		_boss7_tex = ImageTexture.create_from_image(img)
-
-	func _draw_chassis_layer() -> void:
-		if boss1_sprite.visible:
-			return
-		var c_col: Color = _hull_color(accent_col)
-		match level:
-			1:
-				# Jefe 1 (Avispa Cibernética): 2 pares de alas vibrantes + patas articuladas
-				var flap: float = sin(time_acc * 18.0) * 4.5
-				var wing_col := Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.82)
-				var wing_vein := COL_OCEAN
-				for side in [-1.0, 1.0]:
-					# Ala superior grande
-					var u_pts := PackedVector2Array([
-						Vector2(side * 8.0, -6.0),
-						Vector2(side * 46.0, -18.0 + flap),
-						Vector2(side * 42.0, -2.0 + flap),
-						Vector2(side * 10.0, 2.0)
-					])
-					layer_chassis.draw_colored_polygon(u_pts, wing_col)
-					layer_chassis.draw_polyline(u_pts, wing_vein, 1.6)
-					# Ala inferior más pequeña
-					var l_pts := PackedVector2Array([
-						Vector2(side * 8.0, 2.0),
-						Vector2(side * 34.0, 8.0 - flap * 0.7),
-						Vector2(side * 28.0, 16.0 - flap * 0.7),
-						Vector2(side * 8.0, 8.0)
-					])
-					layer_chassis.draw_colored_polygon(l_pts, wing_col)
-					layer_chassis.draw_polyline(l_pts, wing_vein, 1.4)
-				if _boss1_tex != null:
-					var mod_col: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss1_tex, Rect2(-28, -24, 56, 48), false, mod_col)
-				else:
-					layer_chassis.draw_rect(Rect2(-22, -20, 44, 38), c_col)
-			2:
-				# Jefe 2: Nave interceptor escamada con llamas de propulsores animadas
-				var fl2: float = 6.0 + float(int(time_acc * 26.0) % 5)
-				for tx in [-12.0, 12.0]:
-					layer_chassis.draw_rect(Rect2(tx - 3.5, -24.0 - fl2, 7.0, fl2), COL_STRAWBERRY)
-					layer_chassis.draw_rect(Rect2(tx - 2.0, -24.0 - fl2 * 0.65, 4.0, fl2 * 0.65), COL_VANILLA)
-				if _boss2_tex != null:
-					var mod2: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss2_tex, Rect2(-28, -24, 56, 48), false, mod2)
-				else:
-					layer_chassis.draw_rect(Rect2(-14, -14, 28, 28), c_col)
-			3:
-				# Jefe 3 (Hielo / Cristal): Alas cristalinas oscilantes + sprite cristalino
-				var cry_osc: float = sin(time_acc * 3.6) * 3.0 + charge_ratio * 4.0
-				layer_chassis.draw_rect(Rect2(-34.0 - cry_osc, -10.0, 8.0, 20.0), COL_SKY)
-				layer_chassis.draw_rect(Rect2(26.0 + cry_osc, -10.0, 8.0, 20.0), COL_SKY)
-				if _boss3_tex != null:
-					var mod3: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss3_tex, Rect2(-28, -22, 56, 44), false, mod3)
-			4:
-				# Jefe 4 (Vulkan): Robonave volcánica con 2 puños gigantes de magma animados
-				var mag_p: float = 0.7 + 0.3 * sin(time_acc * 8.0)
-				for side4 in [-1.0, 1.0]:
-					var fy4: float = 6.0 + sin(time_acc * 4.2 + side4) * 3.5
-					var fx4: float = side4 * 34.0
-					layer_chassis.draw_rect(Rect2(fx4 - 8.0, fy4 - 8.0, 16.0, 16.0), Color("#2D161E"))
-					layer_chassis.draw_rect(Rect2(fx4 - 6.0, fy4 - 6.0, 12.0, 12.0), Color("#FF2A00"), false, 2.0)
-					layer_chassis.draw_rect(Rect2(fx4 - 4.0, fy4 + 2.0, 8.0, 5.0), Color(1.0, 0.93, 0.0, mag_p))
-				if _boss4_tex != null:
-					var mod4: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss4_tex, Rect2(-28, -22, 56, 44), false, mod4)
-			5:
-				# Jefe 5 (Robots Láser): Estación cibernética + 2 esferas cañón laterales
-				var sp_y5: float = 4.0 + sin(time_acc * 3.5) * 2.5
-				for sx5 in [-36.0, 36.0]:
-					layer_chassis.draw_circle(Vector2(sx5, sp_y5), 9.0, Color("#0A2540"))
-					layer_chassis.draw_arc(Vector2(sx5, sp_y5), 9.0, 0.0, TAU, 16, Color("#0099FF"), 2.0)
-					layer_chassis.draw_circle(Vector2(sx5, sp_y5), 4.2, Color("#00FFFF"))
-				if _boss5_tex != null:
-					var mod5: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss5_tex, Rect2(-28, -22, 56, 44), false, mod5)
-			6:
-				# Jefe 6 (Zoltar): Platillo pulpo cibernético con 6 tentáculos ondulantes
-				for k in range(6):
-					var tx_base: float = (float(k) - 2.5) * 8.5
-					var wave1: float = sin(time_acc * 4.5 + float(k) * 0.9) * 4.5
-					var wave2: float = sin(time_acc * 4.5 + float(k) * 0.9 + 1.4) * 6.0
-					var p0 := Vector2(tx_base, 10.0)
-					var p1 := Vector2(tx_base + wave1, 20.0)
-					var p2 := Vector2(tx_base + wave2, 30.0)
-					layer_chassis.draw_line(p0, p1, Color("#7A00CC"), 3.2)
-					layer_chassis.draw_line(p1, p2, Color("#FF00CC"), 2.2)
-					layer_chassis.draw_circle(p2, 2.0, Color("#FF4500"))
-				var psy_rot: float = time_acc * 3.0
-				layer_chassis.draw_arc(Vector2.ZERO, 29.0, psy_rot, psy_rot + PI * 1.2, 18, Color(1.0, 0.0, 0.8, 0.45), 1.6)
-				if _boss6_tex != null:
-					var mod6: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss6_tex, Rect2(-28, -20, 56, 40), false, mod6)
-			_:
-				# Jefe 7 (Omega-Core): Fortaleza guerrera con 6 cañones alares, vórtice central y rayos violetas
-				var fl7: float = 5.0 + float(int(time_acc * 26.0) % 5)
-				for tx7 in [-14.0, 0.0, 14.0]:
-					layer_chassis.draw_rect(Rect2(tx7 - 3.0, -28.0 - fl7, 6.0, fl7), Color("#FF1744"))
-					layer_chassis.draw_rect(Rect2(tx7 - 1.5, -28.0 - fl7 * 0.6, 3.0, fl7 * 0.6), Color("#FFC400"))
-				for row7 in range(3):
-					var ry7: float = -12.0 + float(row7) * 12.0
-					var osc7: float = sin(time_acc * 3.8 + float(row7) * 1.1) * 3.5 + charge_ratio * 3.0
-					for side7 in [-1.0, 1.0]:
-						var wx7: float = side7 * (32.0 + osc7)
-						layer_chassis.draw_rect(Rect2(wx7 - 11.0, ry7 - 3.5, 22.0, 7.0), Color("#1C0A24"))
-						layer_chassis.draw_rect(Rect2(wx7 - 9.0, ry7 - 2.0, 18.0, 4.0), Color("#FFC400"), false, 1.4)
-						layer_chassis.draw_circle(Vector2(wx7 + side7 * 9.0, ry7), 2.8, Color("#FF1744"))
-				var v_rot: float = time_acc * 5.0
-				layer_chassis.draw_arc(Vector2.ZERO, 32.0, v_rot, v_rot + PI * 1.3, 18, Color("#AA00FF"), 1.8)
-				if _boss7_tex != null:
-					var mod7: Color = COL_VANILLA if flash_amt > 0.2 else Color.WHITE
-					layer_chassis.draw_texture_rect(_boss7_tex, Rect2(-32, -24, 64, 48), false, mod7)
-				layer_chassis.draw_circle(Vector2.ZERO, 9.5, Color("#1C0A24"))
-				layer_chassis.draw_arc(Vector2.ZERO, 9.5, -v_rot * 1.4, -v_rot * 1.4 + PI * 1.5, 16, Color("#FF1744"), 2.6)
-				# Ojo malévolo central que sigue al jugador
-				var eye_dir: Vector2 = (target_world_pos - position).normalized() if (target_world_pos - position).length_squared() > 1.0 else Vector2.DOWN
-				var pupil_pos: Vector2 = eye_dir * 2.8
-				layer_chassis.draw_circle(Vector2.ZERO, 6.2, Color("#FF1744"))
-				layer_chassis.draw_rect(Rect2(pupil_pos - Vector2(1.4, 4.5), Vector2(2.8, 9.0)), Color("#1C0A24"))
-				layer_chassis.draw_circle(pupil_pos + Vector2(-0.6, -1.5), 1.4, Color("#FFC400"))
-
-	func _draw_core_layer() -> void:
-		if boss1_sprite.visible:
-			return
-		var rage: bool = hp_ratio < 0.5 or charge_ratio > 0.65
-		var core_col: Color = COL_STRAWBERRY if rage else COL_SKY
-		var pulse: float = 1.0 + sin(time_acc * 12.0) * 0.16 + charge_ratio * 0.25
-
-		if level == 5:
-			# Jefe 5: Gran Ojo/Lente mecánico único en el centro de la esfera
-			var look: Vector2 = _aim_dir() * 3.5
-			layer_core.draw_circle(Vector2.ZERO, 13.0, COL_OCEAN)
-			layer_core.draw_circle(Vector2.ZERO, 10.0, COL_VANILLA)
-			layer_core.draw_circle(look, 5.5, core_col)
-			layer_core.draw_circle(look + Vector2(-1.5, -1.5), 2.0, COL_VANILLA)
-		elif level == 7:
-			# Jefe 7: Triple núcleo imperial sincronizado
-			for nx in [-16.0, 0.0, 16.0]:
-				var rad: float = (7.5 if nx == 0.0 else 4.5) * pulse
-				layer_core.draw_circle(Vector2(nx, 0.0), rad + 2.0, COL_OCEAN)
-				layer_core.draw_circle(Vector2(nx, 0.0), rad, core_col)
-				layer_core.draw_circle(Vector2(nx, 0.0), rad * 0.45, COL_VANILLA)
-		else:
-
-			for side in [-1.0, 1.0]:
-				layer_core.draw_line(Vector2(side * 6.0, 12.0), Vector2(side * 12.0, 22.0 + charge_ratio * 4.0), COL_VANILLA, 2.0)
-
-			layer_core.draw_rect(Rect2(-10, -8, 20, 14), COL_OCEAN)
-			layer_core.draw_circle(Vector2(0, -1), 5.5 * pulse, core_col)
-			layer_core.draw_circle(Vector2(0, -1), 2.3, COL_VANILLA)
-
-			var open_w: float = 3.0 + charge_ratio * 4.0
-			for side in [-1.0, 1.0]:
-				layer_core.draw_rect(Rect2(side * (6.0 + open_w) - 2.0, 12.0, 4.0, 7.0), COL_PISTACHIO)
-
-	func _draw_turrets_layer() -> void:
-		if boss1_sprite.visible:
-			return
-		var glow_col: Color = COL_STRAWBERRY if charge_ratio > 0.6 else COL_VANILLA
-		var aim: Vector2 = _aim_dir()
-
-		match level:
-			2:
-				for ox in [-22.0, 0.0, 22.0]:
-					var p := Vector2(ox, 8.0)
-					layer_turrets.draw_line(p, p + aim * 9.0, COL_PISTACHIO, 3.5)
-					layer_turrets.draw_circle(p + aim * 9.0, 2.5, glow_col)
-			3:
-				# Jefe 3: Misiles montados bajo las alas de apoyo (2 por ala)
-				for mx in [-38.0, -28.0, 28.0, 38.0]:
-					layer_turrets.draw_rect(Rect2(mx - 3.0, -2.0, 6.0, 14.0), COL_OCEAN)
-					layer_turrets.draw_rect(Rect2(mx - 2.0, 0.0, 4.0, 10.0), COL_VANILLA)
-					layer_turrets.draw_rect(Rect2(mx - 2.0, 10.0, 4.0, 4.0), COL_STRAWBERRY if charge_ratio > 0.5 else COL_APRICOT)
-					layer_turrets.draw_circle(Vector2(mx, 14.0), 2.2, glow_col)
-			5:
-				# Jefe 5: 3 pequeñas lunas orbitando muy cerca alrededor de la esfera
-				var moon_cols: Array = [COL_APRICOT, COL_PISTACHIO, COL_SKY]
-				for m in range(3):
-					var ang: float = time_acc * 2.4 + float(m) * (TAU / 3.0)
-					var mp := Vector2(cos(ang), sin(ang) * 0.72) * 31.0
-					layer_turrets.draw_circle(mp, 5.2, COL_OCEAN)
-					layer_turrets.draw_circle(mp, 3.8, moon_cols[m])
-					layer_turrets.draw_circle(mp + Vector2(-1.2, -1.2), 1.3, COL_VANILLA)
-			6:
-				# Jefe 6: 2 esferas emisoras de hyper-rayos a los costados + luz de preaviso
-				for sx in [-36.0, 36.0]:
-					var mp := Vector2(sx, 12.0)
-					layer_turrets.draw_circle(mp, 10.5, COL_OCEAN)
-					layer_turrets.draw_circle(mp, 8.0, COL_PISTACHIO)
-					layer_turrets.draw_circle(mp + Vector2(-2.0, -2.0), 2.5, COL_VANILLA)
-					var orb_col: Color = COL_VANILLA if boss6_beam > 0.0 else COL_STRAWBERRY
-					layer_turrets.draw_circle(mp, 4.5, orb_col)
-					if boss6_warn > 0.0:
-						var wpulse: float = 0.65 + 0.35 * sin(time_acc * 28.0)
-						layer_turrets.draw_circle(mp, 13.5 * wpulse, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.48))
-						layer_turrets.draw_circle(mp, 5.5, COL_VANILLA)
-					elif boss6_beam > 0.0:
-						layer_turrets.draw_circle(mp, 8.5, COL_VANILLA)
-			7:
-				# Jefe 7: 4 cañones imperiales (2 frontales pesados + 2 torretas orientables)
-				for sx in [-18.0, 18.0]:
-					layer_turrets.draw_rect(Rect2(sx - 5.0, 10.0, 10.0, 16.0), COL_OCEAN)
-					layer_turrets.draw_rect(Rect2(sx - 3.0, 12.0, 6.0, 12.0), COL_PISTACHIO)
-					layer_turrets.draw_circle(Vector2(sx, 24.0), 3.2, glow_col)
-				for ox in [-30.0, 30.0]:
-					var p := Vector2(ox, 2.0)
-					layer_turrets.draw_line(p, p + aim * 12.0, COL_SKY, 4.5)
-					layer_turrets.draw_circle(p + aim * 12.0, 2.8, glow_col)
-					if boss6_warn > 0.0:
-						var wpulse7: float = 0.65 + 0.35 * sin(time_acc * 28.0)
-						layer_turrets.draw_circle(p, 11.5 * wpulse7, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.5))
-						layer_turrets.draw_circle(p, 4.8, COL_VANILLA)
-					elif boss6_beam > 0.0:
-						layer_turrets.draw_circle(p, 7.5, COL_VANILLA)
-			1:
-				var kick1: float = -recoil_amt * 5.0
-				for sx in [-16.0, 16.0]:
-					var tp := Vector2(sx, 12.0 + kick1)
-					layer_turrets.draw_rect(Rect2(tp - Vector2(3.5, 4.0), Vector2(7.0, 9.0)), COL_PISTACHIO)
-					if charge_ratio > 0.55:
-						layer_turrets.draw_circle(tp + Vector2(0, 6.0), 4.2 * charge_ratio, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.55))
-					layer_turrets.draw_circle(tp + Vector2(0, 6.0), 2.6, glow_col)
-			_:
-				for sx in [-16.0, 16.0]:
-					var tp := Vector2(sx, 12.0)
-					layer_turrets.draw_rect(Rect2(tp - Vector2(3, 3), Vector2(6, 7)), COL_PISTACHIO)
-					layer_turrets.draw_circle(tp + Vector2(0, 5), 2.4, glow_col)
 
 @onready var camera: Camera2D = $Camera2D
 @onready var playfield: Node2D = $Playfield
@@ -1163,6 +425,15 @@ var weapon_items: int = 0
 
 var graze_charge: float = 0.0
 const FxLayer := preload("res://minigames/astro_burst/fx_layer.gd")
+const Boss1Rig := preload("res://minigames/astro_burst/boss1_rig.gd")
+const Boss2Rig := preload("res://minigames/astro_burst/boss2_rig.gd")
+const Boss3Rig := preload("res://minigames/astro_burst/boss3_rig.gd")
+const Boss4Rig := preload("res://minigames/astro_burst/boss4_rig.gd")
+const Boss5Rig := preload("res://minigames/astro_burst/boss5_rig.gd")
+const Boss6Rig := preload("res://minigames/astro_burst/boss6_rig.gd")
+const Boss7Rig := preload("res://minigames/astro_burst/boss7_rig.gd")
+const BossFx := preload("res://minigames/astro_burst/boss_fx.gd")
+const EnemySprites := preload("res://minigames/astro_burst/enemy_sprites.gd")
 var fx: Node2D
 var hyper_active_timer: float = 0.0
 var _hyper_burst_cd: float = 0.0
@@ -1225,6 +496,10 @@ var stars: Array[StarData] = []
 var player_bullets: Array[PlayerBulletData] = []
 var enemy_bullets: Array[BulletData] = []
 var enemies: Array[EnemyData] = []
+var meteors: Array[Dictionary] = []
+var meteor_spawn_timer: float = 3.5
+const MeteorFx := preload("res://minigames/astro_burst/meteor_fx.gd")
+var meteor_fx := MeteorFx.new()
 var powerups: Array[PowerUpData] = []
 var special_prizes: Array[SpecialPrizeData] = []
 var particles: Array[ParticleData] = []
@@ -1234,6 +509,7 @@ var _player_ship_texs: Dictionary = {}
 var _item_texs: Dictionary = {}
 
 func _ready() -> void:
+	add_child(preload("res://core/framework/ui_kit.gd").new())
 	fx = FxLayer.new(self)
 	$Playfield.add_child(fx)
 	super._ready()
@@ -1580,6 +856,9 @@ func _reset_state() -> void:
 	player_bullets.clear()
 	enemy_bullets.clear()
 	enemies.clear()
+	meteors.clear()
+	meteor_fx.clear()
+	meteor_spawn_timer = 3.5
 	powerups.clear()
 	special_prizes.clear()
 	particles.clear()
@@ -1829,6 +1108,7 @@ func _process(delta: float) -> void:
 	_handle_level_and_spawning(delta)
 	_update_player_bullets(delta)
 	_update_enemies(enemy_delta)
+	_update_meteors(enemy_delta)
 	_update_boss(enemy_delta)
 	_update_enemy_bullets(enemy_delta)
 	_update_powerups(delta)
@@ -1969,7 +1249,7 @@ func _handle_level_and_spawning(delta: float) -> void:
 		boss_drop_timer -= delta
 		if boss_drop_timer <= 0.0:
 			boss_drop_timer = randf_range(7.0, 9.5)
-			var drop_x: float = randf_range(play_min.x + 28.0, play_max.x - 28.0)
+			var drop_x: float = randf_range(play_min.x + 34.0, play_max.x - 34.0)
 			powerups.append(PowerUpData.new(PowerUpType.WEAPON, Vector2(drop_x, play_min.y - 16.0)))
 		return
 
@@ -2004,8 +1284,13 @@ func _handle_level_and_spawning(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
 		var lvl_factor: float = float(current_level - 1) / float(MAX_LEVELS - 1)
-		spawn_timer = lerpf(1.15, 0.55, lvl_factor) * _get_diff_spawn_mult()
+		spawn_timer = lerpf(1.45, 0.85, lvl_factor) * _get_diff_spawn_mult()
 		_spawn_wave_by_role()
+
+	meteor_spawn_timer -= delta
+	if meteor_spawn_timer <= 0.0:
+		meteor_spawn_timer = randf_range(3.2, 5.2)
+		_spawn_meteor()
 
 func _spawn_wave_by_role() -> void:
 	var roll: float = randf()
@@ -2023,7 +1308,7 @@ func _spawn_wave_by_role() -> void:
 		if roll < 0.35:
 			# Grupo lateral de 3 naves cruzando en diagonal
 			for k in range(3):
-				var off: Vector2 = Vector2(float(-side * k) * 24.0, float(k) * 20.0)
+				var off: Vector2 = Vector2(float(-side * k) * 34.0, float(k) * 30.0)
 				_spawn_enemy(EnemyType.SQUAD, Vector2(spawn_x, spawn_y) + off, side)
 		elif roll < 0.70:
 			_spawn_enemy(EnemyType.DASHER, Vector2(spawn_x, spawn_y), side)
@@ -2032,17 +1317,27 @@ func _spawn_wave_by_role() -> void:
 			_spawn_enemy(EnemyType.KAMIKAZE, Vector2(spawn_x, spawn_y), side)
 		return
 
-	if roll < 0.28:
+	if roll < 0.16:
+		# Ataque solitario de PAWN
 		_spawn_enemy(EnemyType.PAWN, Vector2(randf_range(x_min, x_max), y_top))
+	elif roll < 0.30:
+		# Grupo sincronizado de 3 PAWNs
+		var px: float = clampf(randf_range(x_min + 28.0, x_max - 28.0), x_min + 28.0, x_max - 28.0)
+		for k in range(3):
+			_spawn_enemy(EnemyType.PAWN, Vector2(px + (float(k) - 1.0) * 26.0, y_top - absf(float(k) - 1.0) * 8.0))
+			enemies[enemies.size() - 1].fire_timer = 0.85
 	elif roll < 0.45:
+		# Ataque solitario de KAMIKAZE
 		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(x_min, x_max), y_top))
 	elif roll < 0.60:
-		var base_x: float = randf_range(x_min + 36.0, x_max - 36.0)
+		var base_x: float = randf_range(x_min + 48.0, x_max - 48.0)
 		for k in range(4):
-			var offset: Vector2 = Vector2((float(k) - 1.5) * 24.0, absf(float(k) - 1.5) * -18.0)
+			var offset: Vector2 = Vector2((float(k) - 1.5) * 36.0, absf(float(k) - 1.5) * -24.0)
 			_spawn_enemy(EnemyType.SQUAD, Vector2(base_x, y_top) + offset)
 	elif roll < 0.74:
-		_spawn_enemy(EnemyType.DASHER, Vector2(randf_range(x_min + 10.0, x_max - 10.0), y_top))
+		var dx: float = randf_range(x_min + 24.0, x_max - 24.0)
+		_spawn_enemy(EnemyType.DASHER, Vector2(dx - 18.0, y_top))
+		_spawn_enemy(EnemyType.DASHER, Vector2(dx + 18.0, y_top - 14.0))
 	elif roll < 0.88:
 		_spawn_enemy(EnemyType.SNIPER, Vector2(randf_range(x_min + 10.0, x_max - 10.0), y_top))
 	else:
@@ -2448,6 +1743,9 @@ func _defeat_boss() -> void:
 	var b_pos: Vector2 = boss.pos
 	enemy_bullets.clear()
 	enemies.clear()
+	meteors.clear()
+	meteor_fx.clear()
+	meteor_spawn_timer = 3.5
 	player_bullets.clear()
 	hyper_active_timer = 0.0
 
@@ -2617,12 +1915,14 @@ func _update_enemies(delta: float) -> void:
 						if (e.from_side == -1 and e.pos.x >= enter_x) or (e.from_side == 1 and e.pos.x <= enter_x):
 							e.state = 1
 							e.vel = (player_pos - e.pos).normalized() * (225.0 + float(current_level - 1) * 12.0)
+							_fire_enemy_pattern(e)
 					else:
 
 						e.pos.y += e.speed * delta
 						if e.pos.y >= play_min.y + 85.0:
 							e.state = 1
 							e.vel = (player_pos - e.pos).normalized() * (220.0 + float(current_level - 1) * 12.0)
+							_fire_enemy_pattern(e)
 				else:
 
 					e.pos += e.vel * delta
@@ -2633,7 +1933,7 @@ func _update_enemies(delta: float) -> void:
 				else:
 
 					e.pos.x += sin(elapsed_time * 0.8 + e.phase) * 18.0 * delta
-					e.pos.x = clampf(e.pos.x, play_min.x + 28.0, play_max.x - 28.0)
+					e.pos.x = clampf(e.pos.x, play_min.x + 34.0, play_max.x - 34.0)
 			EnemyType.DASHER:
 				if e.from_side != 0:
 					var mid_x: float = (play_min.x + play_max.x) * 0.5
@@ -2673,7 +1973,7 @@ func _update_enemies(delta: float) -> void:
 				else:
 
 					e.pos.x += cos(elapsed_time * 1.6 + e.phase) * 75.0 * delta
-					e.pos.x = clampf(e.pos.x, play_min.x + 20.0, play_max.x - 20.0)
+					e.pos.x = clampf(e.pos.x, play_min.x + 26.0, play_max.x - 26.0)
 
 		if e.type != EnemyType.KAMIKAZE and e.type != EnemyType.DASHER:
 			e.fire_timer -= delta
@@ -2699,7 +1999,7 @@ func _update_enemies(delta: float) -> void:
 					e.hyper_warn_timer = 0.9
 					e.hyper_cd = randf_range(5.5, 8.5)
 
-		var hit_radius: float = 20.0 if e.type == EnemyType.FORTRESS else 12.0
+		var hit_radius: float = _enemy_shot_radius(e.type)
 		var destroyed: bool = false
 		for b_idx in range(player_bullets.size() - 1, -1, -1):
 			var pb: PlayerBulletData = player_bullets[b_idx]
@@ -2715,7 +2015,7 @@ func _update_enemies(delta: float) -> void:
 		if destroyed:
 			continue
 
-		var contact_r: float = hit_radius + PLAYER_HIT_RADIUS
+		var contact_r: float = (20.0 if e.type == EnemyType.FORTRESS else 12.0) + PLAYER_HIT_RADIUS
 		if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and e.pos.distance_squared_to(player_pos) <= contact_r * contact_r:
 			_destroy_enemy(i)
 			_damage_player()
@@ -2724,19 +2024,42 @@ func _update_enemies(delta: float) -> void:
 		if e.pos.y > play_max.y + 45.0 or e.pos.y < play_min.y - 55.0 or e.pos.x < play_min.x - 65.0 or e.pos.x > play_max.x + 65.0:
 			_swap_remove(enemies, i)
 
+func _enemy_shot_radius(etype: EnemyType) -> float:
+	match etype:
+		EnemyType.FORTRESS:
+			return 28.0
+		EnemyType.SNIPER:
+			return 21.0
+		EnemyType.SQUAD:
+			return 14.0
+		_:
+			return 16.0
+
 func _fire_enemy_pattern(e: EnemyData) -> void:
 	var origin: Vector2 = e.pos + Vector2(0, 8.0)
 	var spd_mult: float = 1.0 + float(current_level - 1) * 0.08
 	match e.type:
-		EnemyType.PAWN, EnemyType.SQUAD:
-			enemy_bullets.append(BulletData.new(origin, Vector2(0, 165.0 * spd_mult)))
+		EnemyType.PAWN:
+			# Doble disparo vertical paralelo
+			enemy_bullets.append(BulletData.new(origin + Vector2(-6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
+			enemy_bullets.append(BulletData.new(origin + Vector2(6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
+		EnemyType.SQUAD:
+			# Formación de escuadrón que apunta al jugador para derribarlo
+			_spawn_fan(origin, (player_pos - origin).angle(), 2, 0.24, 175.0 * spd_mult)
+		EnemyType.KAMIKAZE:
+			# Descarga en abanico de 3 balas al lanzarse en picada
+			_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.32, 160.0 * spd_mult)
 		EnemyType.FORTRESS:
+			# Abanico pesado de 5 proyectiles
 			_spawn_fan(origin, (player_pos - origin).angle(), 5, 0.2, 145.0 * spd_mult)
 		EnemyType.DASHER:
+			# Ráfaga rápida de 3 proyectiles en abanico
 			_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.22, 175.0 * spd_mult)
 		EnemyType.SNIPER:
+			# Doble disparo francotirador de alta velocidad
 			var dir: Vector2 = (player_pos - origin).normalized()
-			enemy_bullets.append(BulletData.new(origin, dir * 230.0 * spd_mult, 4.8))
+			enemy_bullets.append(BulletData.new(origin, dir * 250.0 * spd_mult, 4.8))
+			enemy_bullets.append(BulletData.new(origin, dir * 210.0 * spd_mult, 4.2))
 
 func _destroy_enemy(idx: int) -> void:
 	var e: EnemyData = enemies[idx]
@@ -3066,7 +2389,7 @@ func _show_continue_prompt() -> void:
 	continue_countdown = 10.0
 	_last_countdown_sec = 10
 	countdown_label.text = "10"
-	continues_left_label.text = "CONTINUACIONES: %d / %d" % [continues_left, MAX_CONTINUES]
+	continues_left_label.text = _t("CONTINUACIONES: %d / %d", "CONTINUES: %d / %d") % [continues_left, MAX_CONTINUES]
 	continue_score_label.text = "SCORE: %06d" % current_score
 	continue_dimmer.visible = true
 
@@ -3434,6 +2757,7 @@ func _on_playfield_draw() -> void:
 	var lvl_col: Color = LEVEL_COLORS[current_level - 1]
 	for e in enemies:
 		_draw_enemy(e, lvl_col)
+	_draw_meteors()
 
 	var orb_pulse: float = 0.85 + 0.2 * sin(elapsed_time * 18.0)
 	var b_pal: Dictionary = _get_boss_palette(boss.level if boss != null else current_level)
@@ -3749,129 +3073,56 @@ func _init_pixel_sprites() -> void:
 	], ship_pal)
 
 func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
-	var pos: Vector2 = e.pos
-	var flash: bool = e.flash > 0.2
-	var core_pulse: float = 0.8 + 0.25 * sin(elapsed_time * 10.0 + e.phase)
-	var firing_soon: bool = e.fire_timer < 0.20 and e.type != EnemyType.KAMIKAZE
-	var flame_h: float = 4.0 + float(int(elapsed_time * 24.0) % 4)
+	var pos: Vector2 = e.pos.round()
+	var rotated_180: bool = e.type == EnemyType.DASHER and e.from_side == 0 and e.state == 2
+	if rotated_180:
+		playfield.draw_set_transform(pos, PI, Vector2.ONE)
+		pos = Vector2.ZERO
 	var lvl: int = clampi(current_level, 1, MAX_LEVELS)
-	var b_pal: Dictionary = _get_boss_palette(lvl)
-	var prim: Color = b_pal["primary"]
-	var sec: Color = b_pal["secondary"]
-	var core_base: Color = b_pal["complement"]
-	var flash_col: Color = COL_VANILLA
-	var fill_solid: bool = (lvl != 5)
+	var charging: bool = e.type == EnemyType.KAMIKAZE and e.state == 1
+	var white: bool = e.flash > 0.2 or (charging and int(elapsed_time * 24.0) % 2 == 0)
+	var firing_soon: bool = e.fire_timer < 0.20 and e.type != EnemyType.KAMIKAZE
 
-	var c_prim: Color = flash_col if flash else prim
-	var c_sec: Color = flash_col if flash else sec
-	var c_core: Color = COL_VANILLA if firing_soon else core_base
-	var hull_fill: Color = flash_col if flash else COL_OCEAN
-
+	var ship: String = EnemySprites.NAMES[0]
 	match e.type:
-		EnemyType.PAWN:
-			var wing_spread: float = 10.0 + sin(elapsed_time * 5.0 + e.phase) * 2.5
-			playfield.draw_rect(Rect2(pos + Vector2(-2.0, -10.0 - flame_h), Vector2(4.0, flame_h)), c_sec)
-			playfield.draw_rect(Rect2(pos - Vector2(wing_spread + 4.0, 4.0), Vector2(5.0, 9.0)), c_prim, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos + Vector2(wing_spread - 1.0, -4.0), Vector2(5.0, 9.0)), c_prim, fill_solid, 1.5)
-			if fill_solid:
-				playfield.draw_rect(Rect2(pos - Vector2(8.0, 7.0), Vector2(16.0, 14.0)), hull_fill)
-			playfield.draw_rect(Rect2(pos - Vector2(6.5, 5.5), Vector2(13.0, 11.0)), c_sec, false, 1.5)
-			playfield.draw_rect(Rect2(pos - Vector2(3.5 * core_pulse, 3.5 * core_pulse), Vector2(7.0 * core_pulse, 7.0 * core_pulse)), c_core)
 		EnemyType.KAMIKAZE:
-			# Nave interceptor con alas escalonadas, cabina circular, doble propulsor y aro giratorio
-			var blink_white: bool = flash or (e.state == 1 and int(elapsed_time * 24.0) % 2 == 0)
-			var k_col: Color = COL_VANILLA if blink_white else prim
-			var k_trim: Color = COL_VANILLA if blink_white else sec
-			var rot: float = elapsed_time * (7.0 if e.state == 1 else 3.0) + e.phase
-			var thr_h: float = flame_h + (3.0 if e.state == 1 else 0.0)
-			playfield.draw_rect(Rect2(pos + Vector2(-6.5, -11.0 - thr_h), Vector2(3.0, thr_h)), COL_STRAWBERRY)
-			playfield.draw_rect(Rect2(pos + Vector2(3.5, -11.0 - thr_h), Vector2(3.0, thr_h)), COL_STRAWBERRY)
-			playfield.draw_rect(Rect2(pos - Vector2(13.0, 8.0), Vector2(26.0, 5.0)), k_col, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos - Vector2(9.0, 3.0), Vector2(18.0, 6.0)), k_col, fill_solid, 1.5)
-			if fill_solid:
-				playfield.draw_rect(Rect2(pos - Vector2(4.0, 11.0), Vector2(8.0, 22.0)), hull_fill)
-			playfield.draw_rect(Rect2(pos - Vector2(4.0, 11.0), Vector2(8.0, 22.0)), k_trim, false, 1.4)
-			playfield.draw_rect(Rect2(pos - Vector2(2.0, -8.0), Vector2(4.0, 6.0)), COL_APRICOT)
-			if int(elapsed_time * 10.0 + e.phase) % 2 == 0:
-				playfield.draw_circle(pos + Vector2(-13.0, -5.5), 2.0, COL_VANILLA)
-				playfield.draw_circle(pos + Vector2(13.0, -5.5), 2.0, COL_VANILLA)
-			playfield.draw_circle(pos, 3.0, COL_VANILLA)
+			ship = "kamikaze"
 		EnemyType.SQUAD:
-			var tip_on: bool = int(elapsed_time * 8.0 + e.phase) % 2 == 0
-			playfield.draw_rect(Rect2(pos - Vector2(12.0, 1.0), Vector2(24.0, 4.0)), c_prim, fill_solid, 1.5)
-			if fill_solid:
-				playfield.draw_rect(Rect2(pos - Vector2(7.0, 6.0), Vector2(14.0, 10.0)), hull_fill)
-			playfield.draw_rect(Rect2(pos - Vector2(5.5, 4.5), Vector2(11.0, 7.0)), c_sec, false, 1.5)
-			playfield.draw_rect(Rect2(pos - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), c_core)
-			if tip_on:
-				playfield.draw_rect(Rect2(pos + Vector2(-13.0, -2.0), Vector2(3.0, 3.0)), c_sec)
-				playfield.draw_rect(Rect2(pos + Vector2(10.0, -2.0), Vector2(3.0, 3.0)), c_sec)
+			ship = "squad"
 		EnemyType.DASHER:
-			playfield.draw_rect(Rect2(pos + Vector2(-10.0, -8.0 - flame_h), Vector2(3.5, flame_h)), COL_STRAWBERRY)
-			playfield.draw_rect(Rect2(pos + Vector2(6.5, -8.0 - flame_h), Vector2(3.5, flame_h)), COL_STRAWBERRY)
-			playfield.draw_rect(Rect2(pos - Vector2(11.0, 6.0), Vector2(5.0, 14.0)), c_sec, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos + Vector2(6.0, -6.0), Vector2(5.0, 14.0)), c_sec, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos - Vector2(5.0, 10.0), Vector2(10.0, 20.0)), c_prim, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos - Vector2(2.0, 3.0), Vector2(4.0, 8.0)), COL_VANILLA)
+			ship = "dasher"
 		EnemyType.SNIPER:
-			# Nave railgun con alas estabilizadoras oscilantes, mira rotatoria y bobinas de energía
-			var ring_rot: float = elapsed_time * 2.5 + e.phase
-			var wing_osc: float = sin(elapsed_time * 4.5 + e.phase) * 1.8
-			playfield.draw_rect(Rect2(pos + Vector2(-15.0 - wing_osc, -7.0), Vector2(6.0, 15.0)), c_prim, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos + Vector2(9.0 + wing_osc, -7.0), Vector2(6.0, 15.0)), c_prim, fill_solid, 1.5)
-			playfield.draw_rect(Rect2(pos + Vector2(-17.0 - wing_osc, -3.0), Vector2(3.0, 7.0)), c_sec)
-			playfield.draw_rect(Rect2(pos + Vector2(14.0 + wing_osc, -3.0), Vector2(3.0, 7.0)), c_sec)
-			if fill_solid:
-				playfield.draw_rect(Rect2(pos - Vector2(7.0, 9.0), Vector2(14.0, 14.0)), hull_fill)
-			playfield.draw_rect(Rect2(pos - Vector2(7.0, 9.0), Vector2(14.0, 14.0)), c_sec, false, 1.5)
-			playfield.draw_rect(Rect2(pos + Vector2(-2.5, 5.0), Vector2(5.0, 15.0)), c_core)
-			var coil_col: Color = COL_VANILLA if firing_soon else COL_APRICOT
-			playfield.draw_rect(Rect2(pos + Vector2(-5.0, 9.0), Vector2(10.0, 2.5)), coil_col)
-			playfield.draw_rect(Rect2(pos + Vector2(-5.0, 14.0), Vector2(10.0, 2.5)), coil_col)
-			playfield.draw_circle(pos - Vector2(0.0, 2.0), 2.8, COL_VANILLA)
-			playfield.draw_circle(pos + Vector2(0.0, 20.5), 3.2 if firing_soon else 2.0, COL_VANILLA)
+			ship = "sniper"
 		EnemyType.FORTRESS:
-			# Acorazado pesado con puente, proa, 4 cañones frontales y escudo orbital
-			var sh_rot: float = -elapsed_time * 2.2 + e.phase
-			var muzzle_r: float = 2.8 if firing_soon else 1.8
-			playfield.draw_rect(Rect2(pos + Vector2(-18.0, 6.0), Vector2(3.5, 11.0)), c_core)
-			playfield.draw_rect(Rect2(pos + Vector2(-8.5, 8.0), Vector2(3.5, 13.0)), c_sec)
-			playfield.draw_rect(Rect2(pos + Vector2(5.0, 8.0), Vector2(3.5, 13.0)), c_sec)
-			playfield.draw_rect(Rect2(pos + Vector2(14.5, 6.0), Vector2(3.5, 11.0)), c_core)
-			playfield.draw_circle(pos + Vector2(-16.25, 17.5), muzzle_r * 0.9, COL_APRICOT)
-			playfield.draw_circle(pos + Vector2(-6.75, 21.5), muzzle_r, COL_VANILLA if firing_soon else COL_STRAWBERRY)
-			playfield.draw_circle(pos + Vector2(6.75, 21.5), muzzle_r, COL_VANILLA if firing_soon else COL_STRAWBERRY)
-			playfield.draw_circle(pos + Vector2(16.25, 17.5), muzzle_r * 0.9, COL_APRICOT)
-			playfield.draw_rect(Rect2(pos - Vector2(21.0, 8.0), Vector2(42.0, 16.0)), c_prim, fill_solid, 1.6)
-			if fill_solid:
-				playfield.draw_rect(Rect2(pos - Vector2(14.0, 14.0), Vector2(28.0, 24.0)), hull_fill)
-			playfield.draw_rect(Rect2(pos - Vector2(14.0, 14.0), Vector2(28.0, 24.0)), c_sec, false, 1.6)
-			playfield.draw_rect(Rect2(pos - Vector2(7.0, 17.0), Vector2(14.0, 5.0)), COL_APRICOT)
-			playfield.draw_rect(Rect2(pos - Vector2(5.0, -8.0), Vector2(10.0, 5.0)), c_prim)
-			for px in [-6.5, 6.5]:
-				playfield.draw_circle(pos + Vector2(px, -2.0), 3.2 * core_pulse, c_core)
+			ship = "fortress"
+	var tex: Texture2D = EnemySprites.get_tex(lvl, ship, white)
+	if tex == null:
+		return
+	var size: Vector2 = tex.get_size()
+	var top_left: Vector2 = pos - (size * 0.5).floor()
 
-	# Motivo geométrico distintivo por sector (Niveles 2..7)
-	var span: float = 22.0 if e.type == EnemyType.FORTRESS else 12.0
-	match lvl:
-		2: # Antenas tóxicas superiores
-			playfield.draw_rect(Rect2(pos + Vector2(-span * 0.65, -12.0), Vector2(3.0, 5.0)), c_prim)
-			playfield.draw_rect(Rect2(pos + Vector2(span * 0.65 - 3.0, -12.0), Vector2(3.0, 5.0)), c_prim)
-		3: # Aletas solares laterales anchas
-			playfield.draw_rect(Rect2(pos + Vector2(-span - 4.0, -2.0), Vector2(4.0, 6.0)), c_prim)
-			playfield.draw_rect(Rect2(pos + Vector2(span, -2.0), Vector2(4.0, 6.0)), c_prim)
-		4: # Cristales de escarcha en las esquinas
-			playfield.draw_circle(pos + Vector2(-span, -6.0), 2.5, COL_VANILLA)
-			playfield.draw_circle(pos + Vector2(span, -6.0), 2.5, COL_VANILLA)
-		5: # Aura espectral hueca rotatoria
-			var g_rot: float = elapsed_time * 3.5 + e.phase
-			playfield.draw_arc(pos, span + 4.0, g_rot, g_rot + PI * 0.85, 12, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.55), 1.4)
-		6: # Cuernos carmesí de ataque hacia abajo
-			playfield.draw_rect(Rect2(pos + Vector2(-span * 0.75, 4.0), Vector2(3.0, 8.0)), COL_STRAWBERRY)
-			playfield.draw_rect(Rect2(pos + Vector2(span * 0.75 - 3.0, 4.0), Vector2(3.0, 8.0)), COL_STRAWBERRY)
-		7: # Doble anillo orbital del Abismo Final
-			var a_rot: float = -elapsed_time * 3.8 + e.phase
-			playfield.draw_arc(pos, span + 5.0, a_rot, a_rot + PI * 1.2, 16, Color(COL_SKY.r, COL_SKY.g, COL_SKY.b, 0.8), 1.6)
+	# Propulsores (detrás de la nave, apuntan hacia arriba)
+	var b_pal: Dictionary = _get_boss_palette(lvl)
+	var flame_col: Color = b_pal["secondary"]
+	var flame_core: Color = b_pal["complement"]
+	var flame_h: float = 4.0 + 2.0 * float(int(elapsed_time * 18.0 + e.phase) % 3) + (4.0 if charging else 0.0)
+	var jets: Array[float] = [0.0]
+	if e.type == EnemyType.DASHER or e.type == EnemyType.SNIPER:
+		jets = [-6.0, 6.0]
+	elif e.type == EnemyType.FORTRESS:
+		jets = [-12.0, 12.0]
+	for jx: float in jets:
+		var base_y: float = top_left.y + 8.0
+		playfield.draw_rect(Rect2(pos.x + jx - 4.0, base_y - flame_h - 4.0, 8.0, flame_h + 4.0), flame_col)
+		playfield.draw_rect(Rect2(pos.x + jx - 2.0, base_y - flame_h, 4.0, flame_h), flame_core)
+
+	playfield.draw_texture(tex, top_left)
+
+	# Aviso de disparo: destello en la boca de fuego
+	if firing_soon and int(elapsed_time * 20.0) % 2 == 0:
+		var muzzle: Vector2 = Vector2(pos.x, top_left.y + size.y - 4.0)
+		playfield.draw_rect(Rect2(muzzle - Vector2(2.0, 1.0), Vector2(4.0, 2.0)), COL_VANILLA)
+		playfield.draw_rect(Rect2(muzzle - Vector2(1.0, 2.0), Vector2(2.0, 4.0)), COL_VANILLA)
 
 	# Aviso y hyper-rayo enemigo a partir del nivel 4
 	if e.hyper_warn_timer > 0.0:
@@ -3885,6 +3136,74 @@ func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
 		playfield.draw_rect(Rect2(pos.x - 8.0, ey, 16.0, eh), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.35 * ep))
 		playfield.draw_rect(Rect2(pos.x - 4.0, ey, 8.0, eh), Color(COL_APRICOT.r, COL_APRICOT.g, COL_APRICOT.b, 0.7 * ep))
 		playfield.draw_rect(Rect2(pos.x - 2.0, ey, 4.0, eh), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.95 * ep))
+
+	if rotated_180:
+		playfield.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _spawn_meteor() -> void:
+	var x_min: float = play_min.x + 32.0
+	var x_max: float = play_max.x - 32.0
+	var r: float = randf_range(22.0, 28.0)
+	var kind: int = randi() % 2
+	meteors.append({
+		"pos": Vector2(randf_range(x_min, x_max), play_min.y - 32.0),
+		"speed": randf_range(190.0, 245.0),
+		"hp": 7,
+		"max_hp": 7,
+		"radius": r,
+		"kind": kind,
+		"rot": randf() * TAU,
+		"rot_speed": randf_range(-1.4, 1.4),
+		"flash": 0.0,
+	})
+
+func _update_meteors(delta: float) -> void:
+	meteor_fx.update(delta, meteors)
+	for i in range(meteors.size() - 1, -1, -1):
+		var m: Dictionary = meteors[i]
+		m["pos"] = (m["pos"] as Vector2) + Vector2(0.0, float(m["speed"]) * delta)
+		m["rot"] = float(m["rot"]) + float(m["rot_speed"]) * delta
+		m["flash"] = maxf(0.0, float(m["flash"]) - delta * 8.0)
+
+		var mpos: Vector2 = m["pos"] as Vector2
+		var mrad: float = float(m["radius"])
+		var destroyed: bool = false
+
+		# Colisión con balas del jugador: reduce velocidad hasta explotar
+		for b_i in range(player_bullets.size() - 1, -1, -1):
+			var b: PlayerBulletData = player_bullets[b_i]
+			if b.pos.distance_squared_to(mpos) <= (mrad + 4.0) * (mrad + 4.0):
+				_swap_remove(player_bullets, b_i)
+				m["hp"] = int(m["hp"]) - 1
+				m["speed"] = maxf(22.0, float(m["speed"]) * 0.76)
+				m["flash"] = 1.0
+				_spawn_explosion(b.pos, Color("#C98A5B"), 3)
+				if int(m["hp"]) <= 0:
+					add_score(150)
+					_spawn_explosion(mpos, Color("#D98245"), 12)
+					RetroAudio.play_explosion()
+					Haptics.pulse_light()
+					_add_shake(0.18)
+					meteors.remove_at(i)
+					destroyed = true
+					break
+		if destroyed:
+			continue
+
+		# Colisión con el jugador
+		if not is_dying and invuln_timer <= 0.0 and shield_timer <= 0.0:
+			if mpos.distance_squared_to(player_pos) <= (mrad + 8.0) * (mrad + 8.0):
+				_damage_player()
+				_spawn_explosion(mpos, Color("#D98245"), 10)
+				meteors.remove_at(i)
+				continue
+
+		if mpos.y > play_max.y + 34.0:
+			meteors.remove_at(i)
+
+func _draw_meteors() -> void:
+	playfield.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	meteor_fx.draw(playfield, meteors, elapsed_time)
 
 func _draw_special_prize(sp: SpecialPrizeData) -> void:
 	var stype: SpecialType = sp.get_current_type()

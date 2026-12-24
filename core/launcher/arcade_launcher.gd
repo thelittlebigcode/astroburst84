@@ -76,6 +76,7 @@ var high_scores: Dictionary = {}
 var _channel_switch_id: int = 0
 
 func _ready() -> void:
+	add_child(preload("res://core/framework/ui_kit.gd").new())
 	_init_locale()
 	_apply_safe_area()
 	_setup_retro_icons()
