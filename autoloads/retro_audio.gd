@@ -177,7 +177,7 @@ func play_enemy_shot() -> void:
 	play_sfx_by_name("enemy_shot", -16.0, true)
 
 func play_laser() -> void:
-	play_sfx_by_name("enemy_beam", -6.5, true)
+	play_sfx_by_name("enemy_beam", -1.0, true)
 
 func play_meteor_hit() -> void:
 	play_sfx_by_name("meteor_hit", -5.0, true)
@@ -189,7 +189,17 @@ func play_boss_shot() -> void:
 	play_sfx_by_name("boss_shot", -5.0, true)
 
 func play_boss_beam() -> void:
-	play_sfx_by_name("boss_beam", -3.0, false)
+	var p: String = "res://assets/sfx/laser.mp3"
+	if ResourceLoader.exists(p):
+		var st: AudioStream = load(p) as AudioStream
+		if st:
+			if st is AudioStreamMP3:
+				(st as AudioStreamMP3).loop = false
+			hyper_player.stream = st
+			hyper_player.volume_db = 0.0
+			hyper_player.play()
+			return
+	play_sfx_by_name("boss_beam", -1.0, false)
 
 func play_graze() -> void:
 	play_sfx_by_name("graze", -6.0, true)

@@ -705,7 +705,7 @@ func _update_difficulty_buttons() -> void:
 
 func _get_selection_style(selected: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#FFB84C") if selected else Color("#2B193D")
+	style.bg_color = Color("#1A3566") if selected else Color("#2B193D")
 	style.border_color = Color("#5CE1E6")
 	style.set_border_width_all(1)
 	style.border_width_bottom = 3
@@ -769,7 +769,7 @@ func _start_selected_ship() -> void:
 		beam_tier = 1
 		beam_timer = 0.0
 		weapon_items = 0
-		graze_charge = 0.0
+		graze_charge = 100.0
 		hyper_active_timer = 0.0
 		_hyper_burst_cd = 0.0
 		player_pos = Vector2((play_min.x + play_max.x) * 0.5, play_max.y - 52.0)
@@ -884,6 +884,14 @@ func _start_level(lvl: int) -> void:
 	boss_warning_timer = 0.0
 	boss = null
 	_clear_boss_rig()
+	enemies.clear()
+	meteors.clear()
+	meteor_fx.clear()
+	player_bullets.clear()
+	enemy_bullets.clear()
+	powerups.clear()
+	special_prizes.clear()
+	particles.clear()
 	boss_box.visible = false
 	alarm_flash.visible = false
 	galaxy_map_dimmer.visible = false
@@ -937,6 +945,16 @@ func _check_double_tap() -> void:
 		_last_tap_msec = now
 
 func _input(event: InputEvent) -> void:
+	if is_ship_select and event is InputEventKey and event.pressed and not event.echo:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.keycode >= KEY_1 and kev.keycode <= KEY_7:
+			var target_lvl: int = kev.keycode - KEY_1 + 1
+			if kev.shift_pressed:
+				_on_test_boss_pressed(target_lvl)
+			else:
+				_on_test_level_pressed(target_lvl)
+			return
+
 	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not gameover_dimmer.visible:
 		_toggle_pause(not is_paused)
 		return
@@ -1480,6 +1498,7 @@ func _update_boss(delta: float) -> void:
 				if boss.hyper_warn_timer <= 0.0:
 					boss.hyper_warn_timer = 0.0
 					boss.hyper_beam_timer = 2.2
+					RetroAudio.play_boss_beam()
 					RetroAudio.play_hyper_beam(2)
 					_add_shake(0.35)
 
@@ -1497,6 +1516,7 @@ func _update_boss(delta: float) -> void:
 				if boss.hyper_warn_timer <= 0.0:
 					boss.hyper_warn_timer = 0.0
 					boss.hyper_beam_timer = 1.8
+					RetroAudio.play_boss_beam()
 					RetroAudio.play_hyper_beam(2)
 					_add_shake(0.45)
 
@@ -1518,6 +1538,7 @@ func _update_boss(delta: float) -> void:
 				if boss.hyper_warn_timer <= 0.0:
 					boss.hyper_warn_timer = 0.0
 					boss.hyper_beam_timer = 0.75
+					RetroAudio.play_boss_beam()
 					RetroAudio.play_hyper_beam(2)
 					_add_shake(0.35)
 					for ang_off in [-0.85, -0.45, 0.45, 0.85]:
@@ -1541,6 +1562,7 @@ func _update_boss(delta: float) -> void:
 				if boss.hyper_warn_timer <= 0.0:
 					boss.hyper_warn_timer = 0.0
 					boss.hyper_beam_timer = 3.0
+					RetroAudio.play_boss_beam()
 					RetroAudio.play_hyper_beam(2)
 					_add_shake(0.4)
 			elif boss.special_beams_left > 0:
@@ -1992,7 +2014,7 @@ func _update_enemies(delta: float) -> void:
 				if e.hyper_warn_timer <= 0.0:
 					e.hyper_warn_timer = 0.0
 					e.hyper_beam_timer = 1.1
-					RetroAudio.play_shot(selected_ship)
+					RetroAudio.play_laser()
 			elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
 				e.hyper_cd -= delta
 				if e.hyper_cd <= 0.0:
@@ -2344,13 +2366,13 @@ func _update_hyper_beam(delta: float) -> void:
 				_spawn_explosion(eb.pos, COL_VANILLA, 3)
 				_swap_remove(enemy_bullets, i)
 
-func _damage_player() -> void:
+func _damage_player(mult: int = 1) -> void:
 	if shield_timer > 0.0 or hyper_active_timer > 0.0:
 		return
 	invuln_timer = 1.5
 	fx.combo = 0
 	life_bar_timer = 3.0
-	player_hp = maxi(0, player_hp - _get_diff_damage())
+	player_hp = maxi(0, player_hp - _get_diff_damage() * mult)
 	RetroAudio.play_hit()
 	Haptics.pulse_heavy()
 	_add_shake(0.6)
@@ -3169,6 +3191,23 @@ func _update_meteors(delta: float) -> void:
 		var mrad: float = float(m["radius"])
 		var destroyed: bool = false
 
+		# Destrucción por Hyper-ataque de cualquiera de las 3 naves
+		if hyper_active_timer > 0.0:
+			var hyper_hit: bool = false
+			if selected_ship == 1 and mpos.distance_squared_to(player_pos) <= (150.0 + mrad) * (150.0 + mrad):
+				hyper_hit = true
+			elif selected_ship == 2 and mpos.y < player_pos.y and absf(mpos.x - player_pos.x) <= 24.0 + mrad:
+				hyper_hit = true
+			elif selected_ship == 3 and mpos.y > play_min.y:
+				hyper_hit = true
+			if hyper_hit:
+				add_score(150)
+				_spawn_explosion(mpos, Color("#D98245"), 12)
+				RetroAudio.play_explosion()
+				Haptics.pulse_light()
+				meteors.remove_at(i)
+				continue
+
 		# Colisión con balas del jugador: reduce velocidad hasta explotar
 		for b_i in range(player_bullets.size() - 1, -1, -1):
 			var b: PlayerBulletData = player_bullets[b_i]
@@ -3193,7 +3232,7 @@ func _update_meteors(delta: float) -> void:
 		# Colisión con el jugador
 		if not is_dying and invuln_timer <= 0.0 and shield_timer <= 0.0:
 			if mpos.distance_squared_to(player_pos) <= (mrad + 8.0) * (mrad + 8.0):
-				_damage_player()
+				_damage_player(2)
 				_spawn_explosion(mpos, Color("#D98245"), 10)
 				meteors.remove_at(i)
 				continue
