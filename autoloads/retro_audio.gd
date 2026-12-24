@@ -136,8 +136,7 @@ func _load_sfx_files() -> void:
 
 ## min_gap_ms evita que un mismo efecto se amontone.
 func play(sfx_name: String, volume_db: float = 0.0, vary_pitch: bool = true, min_gap_ms: int = 0) -> void:
-	if not _sfx.has(sfx_name):
-		return
+	return
 	var now: int = Time.get_ticks_msec()
 	if min_gap_ms > 0 and now - int(_last_ms.get(sfx_name, -100000)) < min_gap_ms:
 		return
@@ -153,15 +152,13 @@ func play_ui_click() -> void:
 		ui_player.play()
 
 func play_insert_jingle() -> void:
-	if sfx_insert_wav:
-		ui_player.stream = sfx_insert_wav
-		ui_player.play()
+	return
 
 func play_shot(ship_id: int) -> void:
-	play("shot_ship%d" % clampi(ship_id, 1, 3), -12.0, true, 70)
+	play("shot_ship%d" % clampi(ship_id, 1, 3), -18.0, true, 85)
 
 func play_enemy_shot() -> void:
-	play("enemy_shot", -13.0, true, 120)
+	play("enemy_shot", -18.0, true, 130)
 
 func play_boss_shot() -> void:
 	play("boss_shot", -8.0, true, 120)
@@ -185,11 +182,7 @@ func play_hit() -> void:
 	play("hit", -2.0)
 
 func play_hyper_beam(ship_id: int = 1) -> void:
-	var key: String = "hyper_ship%d" % clampi(ship_id, 1, 3)
-	if _sfx.has(key):
-		hyper_player.stream = _sfx[key]
-		hyper_player.volume_db = -4.0
-		hyper_player.play()
+	return
 
 ## Suena una sola vez al llenarse la energía.
 func set_hyper_ready(ready_now: bool) -> void:

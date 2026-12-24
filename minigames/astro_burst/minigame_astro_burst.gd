@@ -1174,6 +1174,7 @@ func _handle_shooting(delta: float) -> void:
 	if fire_timer > 0.0:
 		return
 
+	RetroAudio.play_shot(selected_ship)
 	match selected_ship:
 		1:
 			# Nave 1: Bolitas (0: básico -> 1: doble -> 2: triple -> 3: súper)
@@ -2035,6 +2036,7 @@ func _enemy_shot_radius(etype: EnemyType) -> float:
 			return 16.0
 
 func _fire_enemy_pattern(e: EnemyData) -> void:
+	RetroAudio.play_enemy_shot()
 	var origin: Vector2 = e.pos + Vector2(0, 8.0)
 	var spd_mult: float = 1.0 + float(current_level - 1) * 0.08
 	match e.type:
