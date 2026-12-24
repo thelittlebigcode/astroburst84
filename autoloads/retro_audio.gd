@@ -5,7 +5,8 @@ extends Node
 ## desde res://assets/music/, además de SFX 8-bit procedurales en memoria.
 
 const MIX_RATE: int = 22050
-const SFX_POOL_SIZE: int = 6
+const SFX_POOL_SIZE: int = 12
+const SFX_DIR: String = "res://assets/sfx/"
 
 var music_player: AudioStreamPlayer
 var hyper_player: AudioStreamPlayer
@@ -24,6 +25,10 @@ var sfx_hyper_wav: AudioStreamWAV
 var sfx_gameover_wav: AudioStreamWAV
 var sfx_powerup_wav: AudioStreamWAV
 var sfx_warning_wav: AudioStreamWAV
+
+var _sfx: Dictionary = {}
+var _last_ms: Dictionary = {}
+var _hyper_ready: bool = false
 
 var is_music_muted: bool = false
 var _current_music_path: String = ""
@@ -51,6 +56,7 @@ func _ready() -> void:
 	add_child(hyper_player)
 
 	_build_all_sfx()
+	_load_sfx_files()
 
 func _input(event: InputEvent) -> void:
 	if not _web_audio_unlocked and (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch):
@@ -115,8 +121,31 @@ func _play_sfx(wav: AudioStreamWAV, volume_db: float = 0.0, vary_pitch: bool = t
 	p.pitch_scale = randf_range(0.94, 1.07) if vary_pitch else 1.0
 	p.play()
 
+## Carga los WAV de assets/sfx; si falta alguno de interfaz, queda el sonido procedural.
+func _load_sfx_files() -> void:
+	for n in ["shot_ship1", "shot_ship2", "shot_ship3", "hyper_ship1", "hyper_ship2", "hyper_ship3", "hyper_ready",
+			"enemy_shot", "enemy_beam", "boss_shot", "boss_charge", "boss_beam", "boss_warning",
+			"explosion_small", "explosion_big", "explosion_boss", "explosion_player", "hit", "graze", "bomb",
+			"powerup", "weapon_up", "heal", "shield", "freeze", "ui_click", "pause", "insert_coin", "victory",
+			"gameover", "tv_static"]:
+		var path: String = SFX_DIR + n + ".wav"
+		if ResourceLoader.exists(path):
+			_sfx[n] = load(path)
+	sfx_click_wav = _sfx.get("ui_click", sfx_click_wav)
+	sfx_insert_wav = _sfx.get("insert_coin", sfx_insert_wav)
+
+## min_gap_ms evita que un mismo efecto se amontone.
+func play(sfx_name: String, volume_db: float = 0.0, vary_pitch: bool = true, min_gap_ms: int = 0) -> void:
+	if not _sfx.has(sfx_name):
+		return
+	var now: int = Time.get_ticks_msec()
+	if min_gap_ms > 0 and now - int(_last_ms.get(sfx_name, -100000)) < min_gap_ms:
+		return
+	_last_ms[sfx_name] = now
+	_play_sfx(_sfx[sfx_name], volume_db, vary_pitch)
+
 func play_tv_static() -> void:
-	_play_sfx(sfx_static_wav)
+	play("tv_static", -8.0)
 
 func play_ui_click() -> void:
 	if sfx_click_wav:
@@ -128,49 +157,54 @@ func play_insert_jingle() -> void:
 		ui_player.stream = sfx_insert_wav
 		ui_player.play()
 
+func play_shot(ship_id: int) -> void:
+	play("shot_ship%d" % clampi(ship_id, 1, 3), -12.0, true, 70)
+
+func play_enemy_shot() -> void:
+	play("enemy_shot", -13.0, true, 120)
+
+func play_boss_shot() -> void:
+	play("boss_shot", -8.0, true, 120)
+
 func play_laser() -> void:
-	_play_sfx(sfx_laser_wav, -6.5)
+	play("enemy_beam", -8.0, true, 150)
+
+func play_boss_charge() -> void:
+	play("boss_charge", -6.0, false, 300)
+
+func play_boss_beam() -> void:
+	play("boss_beam", -3.0, false, 300)
 
 func play_graze() -> void:
-	_play_sfx(sfx_graze_wav, -6.0)
+	play("graze", -9.0, true, 40)
 
-func play_explosion() -> void:
-	_play_sfx(sfx_explosion_wav, -3.0)
+func play_explosion(kind: String = "small") -> void:
+	play("explosion_" + kind, -5.0 if kind == "small" else -1.0, true, 45)
 
 func play_hit() -> void:
-	_play_sfx(sfx_hit_wav, -2.0)
+	play("hit", -2.0)
 
 func play_hyper_beam(ship_id: int = 1) -> void:
-	var ship_path: String = "res://assets/music/hyper_ship_%d.mp3" % clampi(ship_id, 1, 3)
-	if ResourceLoader.exists(ship_path):
-		var ship_stream: AudioStream = load(ship_path) as AudioStream
-		if ship_stream:
-			if ship_stream is AudioStreamMP3:
-				(ship_stream as AudioStreamMP3).loop = false
-			hyper_player.stream = ship_stream
-			hyper_player.volume_db = 0.0
-			hyper_player.play()
-			return
-	for p_path in ["res://assets/music/laser.mp3", "res://assets/music/laser.ogg", "res://assets/music/laser.wav"]:
-		if ResourceLoader.exists(p_path):
-			var stream: AudioStream = load(p_path) as AudioStream
-			if stream:
-				if stream is AudioStreamMP3:
-					(stream as AudioStreamMP3).loop = false
-				hyper_player.stream = stream
-				hyper_player.volume_db = 0.0
-				hyper_player.play()
-				return
-	_play_sfx(sfx_hyper_wav, -2.0)
+	var key: String = "hyper_ship%d" % clampi(ship_id, 1, 3)
+	if _sfx.has(key):
+		hyper_player.stream = _sfx[key]
+		hyper_player.volume_db = -4.0
+		hyper_player.play()
+
+## Suena una sola vez al llenarse la energía.
+func set_hyper_ready(ready_now: bool) -> void:
+	if ready_now and not _hyper_ready:
+		play("hyper_ready", -4.0, false)
+	_hyper_ready = ready_now
 
 func play_gameover() -> void:
-	_play_sfx(sfx_gameover_wav, -2.0)
+	play("gameover", -2.0, false)
 
-func play_powerup() -> void:
-	_play_sfx(sfx_powerup_wav, -2.0, false)
+func play_powerup(kind: String = "powerup") -> void:
+	play(kind, -3.0, false)
 
 func play_boss_warning() -> void:
-	_play_sfx(sfx_warning_wav, -4.0)
+	play("boss_warning", -5.0, false, 500)
 
 func _build_all_sfx() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()

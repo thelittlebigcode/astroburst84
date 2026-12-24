@@ -509,7 +509,6 @@ var _player_ship_texs: Dictionary = {}
 var _item_texs: Dictionary = {}
 
 func _ready() -> void:
-	add_child(preload("res://core/framework/ui_kit.gd").new())
 	fx = FxLayer.new(self)
 	$Playfield.add_child(fx)
 	super._ready()
@@ -2389,7 +2388,7 @@ func _show_continue_prompt() -> void:
 	continue_countdown = 10.0
 	_last_countdown_sec = 10
 	countdown_label.text = "10"
-	continues_left_label.text = _t("CONTINUACIONES: %d / %d", "CONTINUES: %d / %d") % [continues_left, MAX_CONTINUES]
+	continues_left_label.text = "CONTINUACIONES: %d / %d" % [continues_left, MAX_CONTINUES]
 	continue_score_label.text = "SCORE: %06d" % current_score
 	continue_dimmer.visible = true
 
@@ -3145,11 +3144,13 @@ func _spawn_meteor() -> void:
 	var x_max: float = play_max.x - 32.0
 	var r: float = randf_range(22.0, 28.0)
 	var kind: int = randi() % 2
+	var spd: float = randf_range(190.0, 245.0)
 	meteors.append({
 		"pos": Vector2(randf_range(x_min, x_max), play_min.y - 32.0),
-		"speed": randf_range(190.0, 245.0),
-		"hp": 7,
-		"max_hp": 7,
+		"speed": spd,
+		"base_speed": spd,
+		"hp": 12,
+		"max_hp": 12,
 		"radius": r,
 		"kind": kind,
 		"rot": randf() * TAU,
@@ -3161,6 +3162,7 @@ func _update_meteors(delta: float) -> void:
 	meteor_fx.update(delta, meteors)
 	for i in range(meteors.size() - 1, -1, -1):
 		var m: Dictionary = meteors[i]
+		m["speed"] = move_toward(float(m["speed"]), float(m.get("base_speed", m["speed"])), 120.0 * delta)
 		m["pos"] = (m["pos"] as Vector2) + Vector2(0.0, float(m["speed"]) * delta)
 		m["rot"] = float(m["rot"]) + float(m["rot_speed"]) * delta
 		m["flash"] = maxf(0.0, float(m["flash"]) - delta * 8.0)
