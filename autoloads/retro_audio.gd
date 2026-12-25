@@ -124,7 +124,12 @@ func play_sfx_by_name(sfx_name: String, volume_db: float = 0.0, vary_pitch: bool
 	if st == null or sfx_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
-	_sfx_pool_idx = (_sfx_pool_idx + 1) % sfx_pool.size()
+	for _k in range(sfx_pool.size()):
+		var cand: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
+		_sfx_pool_idx = (_sfx_pool_idx + 1) % sfx_pool.size()
+		if not cand.playing:
+			p = cand
+			break
 	p.stream = st
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(0.95, 1.06) if vary_pitch else 1.0
@@ -135,7 +140,12 @@ func _play_sfx(wav: AudioStreamWAV, volume_db: float = 0.0, vary_pitch: bool = t
 	if wav == null or sfx_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
-	_sfx_pool_idx = (_sfx_pool_idx + 1) % sfx_pool.size()
+	for _k in range(sfx_pool.size()):
+		var cand: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
+		_sfx_pool_idx = (_sfx_pool_idx + 1) % sfx_pool.size()
+		if not cand.playing:
+			p = cand
+			break
 	p.stream = wav
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(0.94, 1.07) if vary_pitch else 1.0
@@ -178,6 +188,9 @@ func play_enemy_shot() -> void:
 
 func play_laser() -> void:
 	play_sfx_by_name("enemy_beam", -1.0, true)
+
+func play_fortress_laser() -> void:
+	play_sfx_by_name("fortress-laser", -7.0, false)
 
 func play_meteor_hit() -> void:
 	play_sfx_by_name("meteor_hit", -5.0, true)

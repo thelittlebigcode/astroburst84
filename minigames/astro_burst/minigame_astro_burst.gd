@@ -2003,9 +2003,26 @@ func _update_enemies(delta: float) -> void:
 				e.fire_timer = e.fire_cd
 				_fire_enemy_pattern(e)
 
-		# Desde el nivel 4, todos los enemigos tienen ataque de hyper-rayo con aviso
-		if current_level >= 4:
-			if e.hyper_beam_timer > 0.0:
+		# Desde el nivel 4, todos los enemigos tienen ataque especial (FORTRESS en todos los niveles)
+		if current_level >= 4 or e.type == EnemyType.FORTRESS:
+			if e.type == EnemyType.SNIPER:
+				if e.hyper_beam_timer > 0.0:
+					e.hyper_beam_timer = maxf(0.0, e.hyper_beam_timer - delta)
+					e.state_timer -= delta
+					if e.state_timer <= 0.0:
+						e.state_timer = 0.10
+						var s_origin: Vector2 = e.pos + Vector2(0.0, 10.0)
+						var s_dir: Vector2 = (player_pos - s_origin).normalized()
+						var s_spd: float = 240.0 * (1.0 + float(current_level - 1) * 0.08)
+						enemy_bullets.append(BulletData.new(s_origin, s_dir * s_spd, 4.5))
+						RetroAudio.play_enemy_shot()
+				elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
+					e.hyper_cd -= delta
+					if e.hyper_cd <= 0.0:
+						e.hyper_beam_timer = 1.0
+						e.state_timer = 0.0
+						e.hyper_cd = randf_range(3.2, 4.8)
+			elif e.hyper_beam_timer > 0.0:
 				e.hyper_beam_timer = maxf(0.0, e.hyper_beam_timer - delta)
 				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > e.pos.y + 6.0 and absf(player_pos.x - e.pos.x) <= 8.0:
 					_damage_player()
@@ -2013,8 +2030,11 @@ func _update_enemies(delta: float) -> void:
 				e.hyper_warn_timer -= delta
 				if e.hyper_warn_timer <= 0.0:
 					e.hyper_warn_timer = 0.0
-					e.hyper_beam_timer = 1.1
-					RetroAudio.play_laser()
+					e.hyper_beam_timer = 3.0 if e.type == EnemyType.FORTRESS else 1.1
+					if e.type == EnemyType.FORTRESS:
+						RetroAudio.play_fortress_laser()
+					else:
+						RetroAudio.play_laser()
 			elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
 				e.hyper_cd -= delta
 				if e.hyper_cd <= 0.0:
@@ -3146,12 +3166,12 @@ func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
 		playfield.draw_rect(Rect2(muzzle - Vector2(2.0, 1.0), Vector2(4.0, 2.0)), COL_VANILLA)
 		playfield.draw_rect(Rect2(muzzle - Vector2(1.0, 2.0), Vector2(2.0, 4.0)), COL_VANILLA)
 
-	# Aviso y hyper-rayo enemigo a partir del nivel 4
-	if e.hyper_warn_timer > 0.0:
+	# Aviso y hyper-rayo enemigo a partir del nivel 4 (excepto SNIPER)
+	if e.type != EnemyType.SNIPER and e.hyper_warn_timer > 0.0:
 		var wa: float = 0.35 + 0.45 * absf(sin(elapsed_time * 26.0))
 		playfield.draw_circle(pos + Vector2(0.0, 10.0), 5.0, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, wa))
 		playfield.draw_line(pos + Vector2(0.0, 10.0), Vector2(pos.x, play_max.y), Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, wa), 1.5)
-	elif e.hyper_beam_timer > 0.0:
+	elif e.type != EnemyType.SNIPER and e.hyper_beam_timer > 0.0:
 		var ep: float = 0.8 + 0.2 * sin(elapsed_time * 40.0)
 		var ey: float = pos.y + 10.0
 		var eh: float = play_max.y - ey
