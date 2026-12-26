@@ -522,6 +522,9 @@ func _ready() -> void:
 	continue_dimmer.visible = false
 	pause_dimmer.visible = false
 	ship_select_dimmer.visible = false
+	var empty_focus := StyleBoxEmpty.new()
+	for btn in find_children("*", "Button", true, false):
+		(btn as Button).add_theme_stylebox_override("focus", empty_focus)
 	galaxy_map_dimmer.visible = false
 	alarm_flash.visible = false
 	boss_box.visible = false
@@ -680,6 +683,9 @@ func _on_ship_select_cancel_pressed() -> void:
 	RetroAudio.play_ui_click()
 	is_ship_select = false
 	ship_select_dimmer.visible = false
+	var empty_focus := StyleBoxEmpty.new()
+	for btn in find_children("*", "Button", true, false):
+		(btn as Button).add_theme_stylebox_override("focus", empty_focus)
 	if _ship_select_for_continue:
 		_ship_select_for_continue = false
 		_show_continue_prompt()
@@ -758,6 +764,9 @@ func _on_play_pressed() -> void:
 func _start_selected_ship() -> void:
 	is_ship_select = false
 	ship_select_dimmer.visible = false
+	var empty_focus := StyleBoxEmpty.new()
+	for btn in find_children("*", "Button", true, false):
+		(btn as Button).add_theme_stylebox_override("focus", empty_focus)
 
 	if _ship_select_for_continue:
 		_ship_select_for_continue = false
@@ -791,13 +800,16 @@ func _on_test_boss_pressed(boss_lvl: int) -> void:
 	RetroAudio.play_ui_click()
 	is_ship_select = false
 	ship_select_dimmer.visible = false
+	var empty_focus := StyleBoxEmpty.new()
+	for btn in find_children("*", "Button", true, false):
+		(btn as Button).add_theme_stylebox_override("focus", empty_focus)
 	var target_lvl: int = clampi(boss_lvl, 1, MAX_LEVELS)
 	_start_level(target_lvl)
 	level_intro_timer = 0.0
 	level_time_left = 0.0
 	boss_warning_timer = 0.0
 	_spawn_boss()
-	_show_banner("FINAL BOSS %d\n%s" % [target_lvl, BOSS_NAMES[target_lvl - 1]], COL_STRAWBERRY, 1.8, 18)
+	_show_banner(_t("JEFE FINAL %d\n%s", "FINAL BOSS %d\n%s") % [target_lvl, BOSS_NAMES[target_lvl - 1]], COL_STRAWBERRY, 1.8, 18)
 	_update_hud()
 
 func _on_test_level_pressed(lvl: int) -> void:
@@ -807,6 +819,9 @@ func _on_test_level_pressed(lvl: int) -> void:
 	RetroAudio.play_ui_click()
 	is_ship_select = false
 	ship_select_dimmer.visible = false
+	var empty_focus := StyleBoxEmpty.new()
+	for btn in find_children("*", "Button", true, false):
+		(btn as Button).add_theme_stylebox_override("focus", empty_focus)
 	is_active = true
 	var target_lvl: int = clampi(lvl, 1, MAX_LEVELS)
 	_start_level(target_lvl)
@@ -870,6 +885,9 @@ func _reset_state() -> void:
 	continue_dimmer.visible = false
 	pause_dimmer.visible = false
 	ship_select_dimmer.visible = false
+	var empty_focus := StyleBoxEmpty.new()
+	for btn in find_children("*", "Button", true, false):
+		(btn as Button).add_theme_stylebox_override("focus", empty_focus)
 	galaxy_map_dimmer.visible = false
 	alarm_flash.visible = false
 	boss_box.visible = false
@@ -1185,6 +1203,15 @@ func _handle_movement(delta: float) -> void:
 func _clamp_player() -> void:
 	player_pos.x = clampf(player_pos.x, play_min.x + 14.0, play_max.x - 14.0)
 	player_pos.y = clampf(player_pos.y, play_min.y + 52.0, play_max.y - 20.0)
+	if boss != null:
+		var min_y: float = boss.pos.y + 42.0
+		if player_pos.y < min_y:
+			player_pos.y = min_y
+		var b_diff: Vector2 = player_pos - boss.pos
+		var b_dist: float = b_diff.length()
+		if b_dist < 54.0:
+			var push_dir: Vector2 = b_diff.normalized() if b_dist > 0.01 else Vector2.DOWN
+			player_pos = boss.pos + push_dir * 54.0
 
 func _handle_shooting(delta: float) -> void:
 	if hyper_active_timer > 0.0 or level_intro_timer > 0.0:
@@ -1285,7 +1312,7 @@ func _handle_level_and_spawning(delta: float) -> void:
 	if level_time_left <= 0.0:
 		boss_warning_timer = 2.6
 		var b_name: String = BOSS_NAMES[current_level - 1]
-		_show_banner("FINAL BOSS\n%s" % b_name, COL_STRAWBERRY, 2.5, 22)
+		_show_banner(_t("¡JEFE FINAL!\n%s", "FINAL BOSS\n%s") % b_name, COL_STRAWBERRY, 2.5, 22)
 		RetroAudio.play_boss_warning()
 		_add_shake(0.35)
 		return
@@ -2352,7 +2379,9 @@ func _update_hyper_beam(delta: float) -> void:
 
 		if boss != null and boss.pos.y < player_pos.y and absf(boss.pos.x - player_pos.x) <= beam_half_w + 52.0:
 			if int(hyper_active_timer * 10.0) != int((hyper_active_timer + delta) * 10.0):
-				boss.hp -= 2
+				var hits_needed: float = 5.0 if boss.level >= 6 else 4.0
+				var tick_dmg: int = maxi(1, ceili(float(boss.max_hp) / (hits_needed * 48.0)))
+				boss.hp -= tick_dmg
 				boss.flash = 0.8
 				boss_bar.value = boss.hp
 				add_score(15)
@@ -3221,7 +3250,7 @@ func _update_meteors(delta: float) -> void:
 			elif selected_ship == 3 and mpos.y > play_min.y:
 				hyper_hit = true
 			if hyper_hit:
-				add_score(150)
+				add_score(fx.kill(mpos, 150, Color("#D98245")))
 				_spawn_explosion(mpos, Color("#D98245"), 12)
 				RetroAudio.play_explosion()
 				Haptics.pulse_light()
@@ -3238,7 +3267,7 @@ func _update_meteors(delta: float) -> void:
 				m["flash"] = 1.0
 				_spawn_explosion(b.pos, Color("#C98A5B"), 3)
 				if int(m["hp"]) <= 0:
-					add_score(150)
+					add_score(fx.kill(mpos, 150, Color("#D98245")))
 					_spawn_explosion(mpos, Color("#D98245"), 12)
 					RetroAudio.play_explosion()
 					Haptics.pulse_light()
@@ -3466,13 +3495,18 @@ func _show_story_card(lvl: int, is_intro: bool) -> void:
 	if _story_warn_label:
 		_story_warn_label.add_theme_color_override("font_color", boss_rep_col)
 	if _story_continue_btn:
-		_story_continue_btn.text = _t("CONTINUAR", "CONTINUE")
+		if not is_intro and lvl >= MAX_LEVELS:
+			_story_continue_btn.text = _t("GRACIAS POR JUGAR", "THANK YOU FOR PLAYING")
+		else:
+			_story_continue_btn.text = _t("CONTINUAR", "CONTINUE")
 		var dyn_btn := StyleBoxFlat.new()
 		dyn_btn.bg_color = boss_rep_col.darkened(0.25)
 		dyn_btn.border_color = Color.WHITE
 		dyn_btn.set_border_width_all(2)
 		dyn_btn.set_corner_radius_all(8)
 		_story_continue_btn.add_theme_stylebox_override("normal", dyn_btn)
+		_story_continue_btn.add_theme_stylebox_override("hover", dyn_btn)
+		_story_continue_btn.add_theme_stylebox_override("focus", dyn_btn)
 
 	var full_txt: String = String(data.get("intro" if is_intro else "defeat", ""))
 	var split_idx: int = full_txt.find("¡")

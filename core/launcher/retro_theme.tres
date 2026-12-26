@@ -66,6 +66,8 @@ content_margin_top = 6.0
 content_margin_right = 8.0
 content_margin_bottom = 6.0
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_btn_focus"]
+
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 8
@@ -75,7 +77,7 @@ Button/colors/font_hover_color = Color(1.0000, 0.9608, 0.8392, 1)
 Button/colors/font_hover_pressed_color = Color(1.0000, 0.9608, 0.8392, 1)
 Button/colors/font_pressed_color = Color(1.0000, 0.9608, 0.8392, 1)
 Button/styles/disabled = SubResource("StyleBoxFlat_btn_normal")
-Button/styles/focus = SubResource("StyleBoxFlat_btn_focus")
+Button/styles/focus = SubResource("StyleBoxEmpty_btn_focus")
 Button/styles/hover = SubResource("StyleBoxFlat_btn_hover")
 Button/styles/normal = SubResource("StyleBoxFlat_btn_normal")
 Button/styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
