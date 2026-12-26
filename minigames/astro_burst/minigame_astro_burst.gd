@@ -113,32 +113,32 @@ func _t(es_txt: String, en_txt: String) -> String:
 
 const STORY_DATA_EN: Array[Dictionary] = [
 	{
-		"villain": "COMMANDER ZYRAX · ACID SWARM",
+		"villain": "COMMANDER ZYRAX",
 		"intro": "Commander Zyrax leads the insectoid swarm in his biomechanical wasp ship. Dodge his acid stingers!",
 		"defeat": "Zyrax's translucent wings shatter in the void. The Hive Sector is clear."
 	},
 	{
-		"villain": "WARLORD KRAGOR · PLASMA SCALE",
+		"villain": "WARLORD KRAGOR",
 		"intro": "Kragor commands the reptilian fleet with twin plasma cannons. Break through his armored scales!",
 		"defeat": "Kragor's plasma core collapses. The Reptilian Sector falls silent."
 	},
 	{
-		"villain": "CRION · CRYSTAL SOVEREIGN",
+		"villain": "CRION",
 		"intro": "Crion freezes the stars with converging crystal laser beams. Watch the closing angles!",
 		"defeat": "Crion's crystal spires fracture into stardust. The Frost Sector is free."
 	},
 	{
-		"villain": "VULKAN · MAGMA TITAN",
+		"villain": "VULKAN",
 		"intro": "Vulkan erupts from the volcanic core, hurling exploding magma bombs. Stay clear of the blast!",
 		"defeat": "Vulkan's molten reactor cools into dark stone. The Magma Sector is secured."
 	},
 	{
-		"villain": "UNIT-09 · LASER SENTINEL",
+		"villain": "UNIT-09",
 		"intro": "Unit-09 locks onto targets with dual orbital laser pods. Move when the guide lines flash!",
 		"defeat": "Unit-09's optical matrix powers down. The Cyber Sector is liberated."
 	},
 	{
-		"villain": "ZOLTAR · PSYCHIC OVERLORD",
+		"villain": "ZOLTAR",
 		"intro": "Zoltar's cyber-octopus saucer bends space with aimed mental rays and bouncing orbs!",
 		"defeat": "Zoltar's psychic dome cracks open. Only the Omega-Core remains."
 	},
@@ -151,37 +151,37 @@ const STORY_DATA_EN: Array[Dictionary] = [
 
 const STORY_DATA: Array[Dictionary] = [
 	{
-		"villain": "COMANDANTE ZYRAX · ENJAMBRE ÁCIDO",
+		"villain": "COMANDANTE ZYRAX",
 		"intro": "El Comandante Zyrax lidera el enjambre insectoide con su nave avispa biomecánica. ¡Esquiva sus aguijones de ácido!",
 		"defeat": "Las alas translúcidas de Zyrax se quiebran en el vacío. El Sector Colmena queda despejado."
 	},
 	{
-		"villain": "SEÑOR KRAGOR · IMPERIO ESCAMA",
+		"villain": "SEÑOR KRAGOR",
 		"intro": "El Señor de la Guerra Kragor comanda cazas acorazados de bronce y escamas. ¡Resiste sus cañones de plasma!",
 		"defeat": "El visor cibernético de Kragor estalla entre chispas. La flota reptiliana se retira."
 	},
 	{
-		"villain": "CRION · NÉBULA GLACIAL",
+		"villain": "CRION",
 		"intro": "La entidad cristalina Crion pilota un prisma glacial que congela el espacio. ¡Rompe su escudo de escarcha!",
 		"defeat": "Los cristales de Crion se fragmentan en polvo estelar. La Nébula Glacial recupera su curso."
 	},
 	{
-		"villain": "VULKAN · NÚCLEO VOLCÁNICO",
+		"villain": "VULKAN",
 		"intro": "El coloso de obsidiana Vulkan embiste con su nave asteroide fundida. ¡Enfría su furia de magma!",
 		"defeat": "La roca incandescente de Vulkan se solidifica y se apaga. El Núcleo Volcánico está a salvo."
 	},
 	{
-		"villain": "UNIT-09 · RED CENTRAL",
+		"villain": "UNIT-09",
 		"intro": "El androide táctico Unit-09 calcula cada disparo desde su caza delta cromado. ¡Supera su precisión láser!",
 		"defeat": "Los drones escudo de Unit-09 colapsan. La Red Central pierde el control del sector."
 	},
 	{
-		"villain": "ZOLTAR · VACÍO CÓSMICO",
+		"villain": "ZOLTAR",
 		"intro": "El ser abisal Zoltar manipula energía psíquica desde su platillo con tentáculos metálicos. ¡No caigas en su trance!",
 		"defeat": "El orbe magenta de Zoltar implosiona en silencio. El portal hacia el trono final se abre."
 	},
 	{
-		"villain": "EMPERADOR OMEGA-CORE · FUSIÓN SUPREMA",
+		"villain": "EMPERADOR OMEGA-CORE",
 		"intro": "El Emperador del Vacío despliega sus seis alas mecánicas y su acorazado dorado. ¡Es la batalla final por la galaxia!",
 		"defeat": "El reactor carmesí de Omega-Core se extingue para siempre. ¡Has salvado la galaxia!"
 	}
@@ -3292,64 +3292,152 @@ func _init_story_overlay() -> void:
 	_story_dimmer = ColorRect.new()
 	_story_dimmer.name = "StoryDimmer"
 	_story_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_story_dimmer.color = Color(0.05, 0.03, 0.12, 0.96)
+	_story_dimmer.color = BOSS_BG_COLORS[0]
 	_story_dimmer.visible = false
 	_story_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	hud_root.add_child(_story_dimmer)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_story_dimmer.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(288.0, 0.0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	style.set_content_margin_all(14)
-	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
+	_story_margin = MarginContainer.new()
+	_story_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_story_margin.add_theme_constant_override("margin_left", 0)
+	_story_margin.add_theme_constant_override("margin_right", 0)
+	_story_margin.add_theme_constant_override("margin_top", 13)
+	_story_margin.add_theme_constant_override("margin_bottom", 36)
+	_story_dimmer.add_child(_story_margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 18)
-	panel.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 6)
+	_story_margin.add_child(vbox)
 
+	# Contenedor superior con 10% de padding horizontal
+	_story_top_pad = MarginContainer.new()
+	_story_top_pad.add_theme_constant_override("margin_left", 36)
+	_story_top_pad.add_theme_constant_override("margin_right", 36)
+	vbox.add_child(_story_top_pad)
+
+	var top_vbox := VBoxContainer.new()
+	top_vbox.add_theme_constant_override("separation", 4)
+	_story_top_pad.add_child(top_vbox)
+
+	# 1. Icono superior de precaución
+	_story_caution_icon = TextureRect.new()
+	_story_caution_icon.custom_minimum_size = Vector2(0.0, 38.0)
+	_story_caution_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_story_caution_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists("res://assets/backgrounds/caution.png"):
+		_story_caution_icon.texture = load("res://assets/backgrounds/caution.png")
+	top_vbox.add_child(_story_caution_icon)
+
+	# 2. Solo Nombre del jefe y Poder/Habilidad arriba
 	_story_title_label = Label.new()
 	_story_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_story_title_label.add_theme_font_size_override("font_size", 13)
-	_story_title_label.add_theme_color_override("font_color", COL_APRICOT)
-	vbox.add_child(_story_title_label)
+	_story_title_label.add_theme_color_override("font_color", Color.WHITE)
+	top_vbox.add_child(_story_title_label)
 
-	var portrait_frame := PanelContainer.new()
-	portrait_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var portrait_style := StyleBoxFlat.new()
-	portrait_style.bg_color = Color(0.0, 0.0, 0.0, 1.0)
-	portrait_style.border_color = COL_SKY
-	portrait_style.set_border_width_all(2)
-	portrait_style.set_content_margin_all(2)
-	portrait_frame.add_theme_stylebox_override("panel", portrait_style)
-	vbox.add_child(portrait_frame)
+	_story_power_label = Label.new()
+	_story_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story_power_label.add_theme_font_size_override("font_size", 9)
+	_story_power_label.add_theme_color_override("font_color", Color("#8CE657"))
+	top_vbox.add_child(_story_power_label)
 
+	# 3. Imagen del jefe al 100% del ancho
 	_story_portrait = TextureRect.new()
-	_story_portrait.custom_minimum_size = Vector2(248.0, 152.0)
+	_story_portrait.custom_minimum_size = Vector2(0.0, 210.0)
+	_story_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_story_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_story_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_story_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_story_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait_frame.add_child(_story_portrait)
+	_story_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_story_portrait.clip_contents = true
+	vbox.add_child(_story_portrait)
+
+	# 4. Contenedor con ~10% de padding horizontal para descripciones y botón
+	var bottom_pad := MarginContainer.new()
+	bottom_pad.add_theme_constant_override("margin_left", 36)
+	bottom_pad.add_theme_constant_override("margin_right", 36)
+	vbox.add_child(bottom_pad)
+
+	var bottom_vbox := VBoxContainer.new()
+	bottom_vbox.add_theme_constant_override("separation", 8)
+	bottom_pad.add_child(bottom_vbox)
+
+	var desc_panel := PanelContainer.new()
+	var desc_style := StyleBoxFlat.new()
+	desc_style.bg_color = Color(0.05, 0.02, 0.12, 0.85)
+	desc_style.border_color = Color.WHITE
+	desc_style.set_border_width_all(2)
+	desc_style.set_corner_radius_all(8)
+	desc_style.set_content_margin_all(8)
+	desc_panel.add_theme_stylebox_override("panel", desc_style)
+	bottom_vbox.add_child(desc_panel)
+
+	var desc_vbox := VBoxContainer.new()
+	desc_vbox.add_theme_constant_override("separation", 4)
+	desc_panel.add_child(desc_vbox)
 
 	_story_text_label = Label.new()
 	_story_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_story_text_label.add_theme_font_size_override("font_size", 11)
-	_story_text_label.add_theme_color_override("font_color", COL_VANILLA)
-	vbox.add_child(_story_text_label)
+	_story_text_label.add_theme_font_size_override("font_size", 9)
+	_story_text_label.add_theme_color_override("font_color", Color.WHITE)
+	desc_vbox.add_child(_story_text_label)
 
+	_story_warn_label = Label.new()
+	_story_warn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story_warn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_warn_label.add_theme_font_size_override("font_size", 9)
+	_story_warn_label.add_theme_color_override("font_color", Color("#E8F568"))
+	desc_vbox.add_child(_story_warn_label)
+
+	# 5. Botón CONTINUAR
 	_story_continue_btn = Button.new()
 	_story_continue_btn.text = _t("CONTINUAR", "CONTINUE")
-	_story_continue_btn.custom_minimum_size = Vector2(160.0, 32.0)
-	_story_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_story_continue_btn.custom_minimum_size = Vector2(0.0, 34.0)
+	var btn_style := StyleBoxFlat.new()
+	btn_style.bg_color = Color("#6E9E26")
+	btn_style.border_color = Color.WHITE
+	btn_style.set_border_width_all(2)
+	btn_style.set_corner_radius_all(8)
+	_story_continue_btn.add_theme_stylebox_override("normal", btn_style)
+	_story_continue_btn.add_theme_color_override("font_color", Color.WHITE)
+	_story_continue_btn.add_theme_font_size_override("font_size", 12)
 	_story_continue_btn.pressed.connect(_on_story_continue_pressed)
-	vbox.add_child(_story_continue_btn)
+	bottom_vbox.add_child(_story_continue_btn)
+
+const BOSS_BG_COLORS: Array[Color] = [
+	Color("#14002e"), # 1: Zyrax
+	Color("#420108"), # 2: Imperio Escama
+	Color("#07012f"), # 3: Emperador de Hielo
+	Color("#2c0110"), # 4: Gólem de Magma
+	Color("#030325"), # 5: Ángel Cibernético
+	Color("#21002e"), # 6: Ser del Vacío Cósmico
+	Color("#250030"), # 7: Emperador del Vacío
+]
+const BOSS_POWERS_ES: Array[String] = [
+	"ENJAMBRE ÁCIDO",
+	"FURIA DRACÓNICA",
+	"TORMENTA CRIOGÉNICA",
+	"NÚCLEO DE MAGMA",
+	"JUICIO CIBERNÉTICO",
+	"SINGULARIDAD OSCURA",
+	"DOMINIO DEL VACÍO",
+]
+const BOSS_POWERS_EN: Array[String] = [
+	"ACID SWARM",
+	"DRACONIC FURY",
+	"CRYOGENIC STORM",
+	"MAGMA CORE",
+	"CYBERNETIC JUDGMENT",
+	"DARK SINGULARITY",
+	"VOID DOMINION",
+]
+var _story_margin: MarginContainer = null
+var _story_top_pad: MarginContainer = null
+var _story_caution_icon: TextureRect = null
+var _story_alert_label: Label = null
+var _story_power_label: Label = null
+var _story_warn_label: Label = null
 
 func _show_story_card(lvl: int, is_intro: bool) -> void:
 	if not _story_dimmer:
@@ -3358,26 +3446,54 @@ func _show_story_card(lvl: int, is_intro: bool) -> void:
 	_story_is_intro = is_intro
 	var idx: int = clampi(lvl - 1, 0, STORY_DATA.size() - 1)
 	var data: Dictionary = STORY_DATA[idx] if _is_es() else STORY_DATA_EN[idx]
-	var prefix: String = _t("AMENAZA DETECTADA", "THREAT DETECTED") if is_intro else _t("VILLANO DERROTADO", "VILLAIN DEFEATED")
+	_story_dimmer.color = BOSS_BG_COLORS[idx]
+	if _story_margin:
+		_story_margin.add_theme_constant_override("margin_top", 13 if is_intro else 0)
+	if _story_top_pad:
+		_story_top_pad.visible = is_intro
+	if _story_caution_icon:
+		_story_caution_icon.visible = is_intro
+	if _story_alert_label:
+		_story_alert_label.text = _t("AMENAZA DETECTADA", "THREAT DETECTED") if is_intro else _t("VILLANO DERROTADO", "VILLAIN DEFEATED")
+		_story_alert_label.add_theme_color_override("font_color", Color("#FF3B8D") if is_intro else COL_PISTACHIO)
+	_story_title_label.visible = is_intro
+	_story_title_label.text = String(data.get("villain", "")).to_upper()
+	var boss_rep_col: Color = _get_boss_palette(lvl)["primary"]
+	if _story_power_label:
+		_story_power_label.visible = is_intro
+		_story_power_label.text = BOSS_POWERS_ES[idx] if _is_es() else BOSS_POWERS_EN[idx]
+		_story_power_label.add_theme_color_override("font_color", boss_rep_col)
+	if _story_warn_label:
+		_story_warn_label.add_theme_color_override("font_color", boss_rep_col)
 	if _story_continue_btn:
 		_story_continue_btn.text = _t("CONTINUAR", "CONTINUE")
-	_story_title_label.text = "%s\n%s" % [prefix, String(data.get("villain", ""))]
-	_story_title_label.add_theme_color_override("font_color", COL_STRAWBERRY if is_intro else COL_PISTACHIO)
-	_story_text_label.text = String(data.get("intro" if is_intro else "defeat", ""))
+		var dyn_btn := StyleBoxFlat.new()
+		dyn_btn.bg_color = boss_rep_col.darkened(0.25)
+		dyn_btn.border_color = Color.WHITE
+		dyn_btn.set_border_width_all(2)
+		dyn_btn.set_corner_radius_all(8)
+		_story_continue_btn.add_theme_stylebox_override("normal", dyn_btn)
 
-	var suffix: String = "intro" if is_intro else "defeat"
-	var img_path: String = "res://assets/story/astro_burst/boss_%d_%s.jpg" % [lvl, suffix]
-	var portrait_frame: Control = _story_portrait.get_parent() as Control
+	var full_txt: String = String(data.get("intro" if is_intro else "defeat", ""))
+	var split_idx: int = full_txt.find("¡")
+	if split_idx == -1:
+		split_idx = full_txt.find("!")
+	if split_idx > 0 and _story_warn_label:
+		_story_text_label.text = full_txt.substr(0, split_idx).strip_edges().to_upper()
+		_story_warn_label.text = full_txt.substr(split_idx).strip_edges().to_upper()
+		_story_warn_label.visible = true
+	else:
+		_story_text_label.text = full_txt.to_upper()
+		if _story_warn_label:
+			_story_warn_label.visible = false
+
+	var img_path: String = "res://assets/nueva-interface/%d-fondo-jefe-level%d.png" % [lvl, lvl] if is_intro else "res://assets/nueva-interface/%d-fondo-jefe-level%d_defeat.png" % [lvl, lvl]
 	if ResourceLoader.exists(img_path):
 		_story_portrait.texture = load(img_path)
 		_story_portrait.visible = true
-		if portrait_frame:
-			portrait_frame.visible = true
 	else:
 		_story_portrait.texture = null
 		_story_portrait.visible = false
-		if portrait_frame:
-			portrait_frame.visible = false
 
 	_story_dimmer.visible = true
 	if _story_continue_btn:
