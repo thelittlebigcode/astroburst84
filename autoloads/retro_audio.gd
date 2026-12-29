@@ -5,7 +5,7 @@ extends Node
 ## desde res://assets/music/, además de SFX 8-bit procedurales en memoria.
 
 const MIX_RATE: int = 22050
-const SFX_POOL_SIZE: int = 6
+const SFX_POOL_SIZE: int = 8
 
 var music_player: AudioStreamPlayer
 var hyper_player: AudioStreamPlayer
@@ -24,6 +24,8 @@ var sfx_hyper_wav: AudioStreamWAV
 var sfx_gameover_wav: AudioStreamWAV
 var sfx_powerup_wav: AudioStreamWAV
 var sfx_warning_wav: AudioStreamWAV
+var _sfx_clock_fire_wav: AudioStreamWAV
+var _sfx_clock_bounce_wav: AudioStreamWAV
 
 var is_music_muted: bool = false
 var _current_music_path: String = ""
@@ -293,6 +295,89 @@ func play_victory() -> void:
 
 func play_boss_warning() -> void:
 	play_sfx_by_name("boss_warning", -4.0, false)
+
+func _play_pool_stream(st: AudioStream, volume_db: float, min_pitch: float, max_pitch: float) -> void:
+	if st == null or sfx_pool.is_empty():
+		return
+	var p: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
+	for _k in range(sfx_pool.size()):
+		var cand: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
+		_sfx_pool_idx = (_sfx_pool_idx + 1) % sfx_pool.size()
+		if not cand.playing:
+			p = cand
+			break
+	p.stream = st
+	p.volume_db = volume_db
+	p.pitch_scale = randf_range(min_pitch, max_pitch) if max_pitch > min_pitch else min_pitch
+	p.play()
+
+func play_clock_laser_fire() -> void:
+	var st: AudioStream = _get_sfx_stream("clock_laser_fire")
+	if st == null:
+		if _sfx_clock_fire_wav == null:
+			_sfx_clock_fire_wav = _build_clock_laser_fire_wav()
+		st = _sfx_clock_fire_wav
+	_play_pool_stream(st, -2.5, 0.98, 1.03)
+
+func play_clock_laser_bounce() -> void:
+	var st: AudioStream = _get_sfx_stream("clock_laser_bounce")
+	if st == null:
+		if _sfx_clock_bounce_wav == null:
+			_sfx_clock_bounce_wav = _build_clock_laser_bounce_wav()
+		st = _sfx_clock_bounce_wav
+	_play_pool_stream(st, -6.5, 0.92, 1.14)
+
+func _build_clock_laser_fire_wav() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1984
+	var dur: float = 0.32
+	var count: int = int(MIX_RATE * dur)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var ph1: float = 0.0
+	var ph2: float = 0.0
+	var ph_sub: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = t / dur
+		var f1: float = 1480.0 * pow(210.0 / 1480.0, pow(u, 0.72)) + sin(TAU * 34.0 * t) * 45.0 * (1.0 - u)
+		var f2: float = 740.0 * pow(150.0 / 740.0, pow(u, 0.8))
+		var f_sub: float = 155.0 * pow(48.0 / 155.0, pow(u, 0.6))
+		ph1 += f1 / float(MIX_RATE)
+		ph2 += f2 / float(MIX_RATE)
+		ph_sub += f_sub / float(MIX_RATE)
+		var pulse: float = 1.0 if fposmod(ph1, 1.0) < 0.25 else -1.0
+		var fm: float = sin(TAU * ph2 + sin(TAU * ph1 * 0.5) * 1.4)
+		var sub: float = sin(TAU * ph_sub)
+		var noise: float = rng.randf_range(-1.0, 1.0) * exp(-t * 42.0) * 0.40
+		var attack: float = minf(1.0, t / 0.004)
+		var env: float = attack * pow(1.0 - u, 1.35)
+		var v: float = (pulse * 0.34 + fm * 0.28 + sub * 0.26 + noise) * env
+		data.encode_s16(i * 2, clampi(int(v * 32767.0), -32768, 32767))
+	return _make_wav(data)
+
+func _build_clock_laser_bounce_wav() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var dur: float = 0.075
+	var count: int = int(MIX_RATE * dur)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var ph: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = t / dur
+		var freq: float = 1650.0 * pow(340.0 / 1650.0, pow(u, 0.58))
+		ph += freq / float(MIX_RATE)
+		var frac: float = fposmod(ph, 1.0)
+		var saw: float = 2.0 * frac - 1.0
+		var pulse: float = 1.0 if frac < 0.22 else -1.0
+		var noise: float = rng.randf_range(-1.0, 1.0) * exp(-t * 110.0) * 0.45
+		var attack: float = minf(1.0, t / 0.0015)
+		var env: float = attack * pow(1.0 - u, 1.6)
+		var v: float = (saw * 0.32 + pulse * 0.28 + noise) * env
+		data.encode_s16(i * 2, clampi(int(v * 32767.0), -32768, 32767))
+	return _make_wav(data)
 
 func _build_all_sfx() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()

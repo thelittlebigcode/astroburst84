@@ -104,6 +104,8 @@ const BOSS4_BEAM_DURATION: float = 2.4
 const BOSS4_REFUGE_MARGIN: float = 62.0
 const BOSS4_BEAM_HALF_WIDTH: float = 12.0
 const BOSS7_BEAM_MOVE_SPEED: float = 42.0
+const BOSS7_BEAM_OUTER_REACH: float = 43.0 # offset lateral (30) + medio ancho del láser (13)
+const BOSS7_BEAM_SAFE_MARGIN: float = 36.0 # espacio libre por extremo (> ancho de la nave ~28 px)
 const BOSS7_BURST_COUNT: int = 10
 const BOSS7_BURST_INTERVAL: float = 0.09
 const BOSS7_CLOCK_COUNT: int = 6
@@ -1437,10 +1439,11 @@ func _update_boss(delta: float) -> void:
 		if boss.level == 7 and boss.hyper_beam_timer > 0.0:
 			if boss.special_lock_timer > 0.0:
 				boss.special_lock_timer = maxf(0.0, boss.special_lock_timer - delta)
-			# Desplazamiento lateral suave durante los dos hyper-láseres para permitir maniobrar
+			# Desplazamiento lateral suave dejando espacio del ancho de la nave en cada extremo
+			var edge_pad7: float = BOSS7_BEAM_OUTER_REACH + BOSS7_BEAM_SAFE_MARGIN
+			var min_bx7: float = play_min.x + edge_pad7
+			var max_bx7: float = play_max.x - edge_pad7
 			boss.pos.x += boss.sweep_dir * BOSS7_BEAM_MOVE_SPEED * delta
-			var min_bx7: float = play_min.x + 56.0
-			var max_bx7: float = play_max.x - 56.0
 			if boss.pos.x <= min_bx7:
 				boss.pos.x = min_bx7
 				boss.sweep_dir = 1.0
@@ -1583,16 +1586,21 @@ func _update_boss(delta: float) -> void:
 						_damage_player()
 						break
 			elif boss.hyper_warn_timer > 0.0:
+				if boss.hyper_variant == 0:
+					var edge_pad7_w: float = BOSS7_BEAM_OUTER_REACH + BOSS7_BEAM_SAFE_MARGIN
+					var target_x7: float = clampf(boss.pos.x, play_min.x + edge_pad7_w, play_max.x - edge_pad7_w)
+					boss.pos.x = move_toward(boss.pos.x, target_x7, 90.0 * delta)
 				boss.hyper_warn_timer -= delta
 				if boss.hyper_warn_timer <= 0.0:
 					boss.hyper_warn_timer = 0.0
 					if boss.hyper_variant == 1:
 						_spawn_boss7_clock_lasers()
 						boss.fire_timer = 2.6
+						RetroAudio.play_clock_laser_fire()
 					else:
 						boss.hyper_beam_timer = 3.0
-					RetroAudio.play_boss_beam()
-					RetroAudio.play_hyper_beam(2)
+						RetroAudio.play_boss_beam()
+						RetroAudio.play_hyper_beam(2)
 					_add_shake(0.4)
 			elif boss.special_beams_left > 0 and bouncing_lasers.is_empty():
 				boss.special_cooldown -= delta
@@ -2330,22 +2338,29 @@ func _update_bouncing_lasers(delta: float) -> void:
 			continue
 		bl.pos += bl.vel * delta
 		var pad: float = bl.half_width + 2.0
+		var bounced: bool = false
 		if bl.pos.x <= play_min.x + pad and bl.vel.x < 0.0:
 			bl.vel.x = -bl.vel.x
 			bl.pos.x = play_min.x + pad
 			_spawn_explosion(bl.pos, pal7["complement"], 3, 90.0, 0.16, 2.0)
+			bounced = true
 		elif bl.pos.x >= play_max.x - pad and bl.vel.x > 0.0:
 			bl.vel.x = -bl.vel.x
 			bl.pos.x = play_max.x - pad
 			_spawn_explosion(bl.pos, pal7["complement"], 3, 90.0, 0.16, 2.0)
+			bounced = true
 		if bl.pos.y <= play_min.y + pad and bl.vel.y < 0.0:
 			bl.vel.y = -bl.vel.y
 			bl.pos.y = play_min.y + pad
 			_spawn_explosion(bl.pos, pal7["complement"], 3, 90.0, 0.16, 2.0)
+			bounced = true
 		elif bl.pos.y >= play_max.y - pad and bl.vel.y > 0.0:
 			bl.vel.y = -bl.vel.y
 			bl.pos.y = play_max.y - pad
 			_spawn_explosion(bl.pos, pal7["complement"], 3, 90.0, 0.16, 2.0)
+			bounced = true
+		if bounced:
+			RetroAudio.play_clock_laser_bounce()
 		if can_hit_player:
 			var dir: Vector2 = bl.vel.normalized()
 			var tail: Vector2 = bl.pos - dir * (bl.length * 0.5)
