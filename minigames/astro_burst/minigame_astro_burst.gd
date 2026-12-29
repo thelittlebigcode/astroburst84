@@ -18,17 +18,13 @@ const COL_VANILLA := Color(1.0, 0.9608, 0.8392, 1.0)       # #FFF5D6 (Crema Marf
 const COL_STRAWBERRY := Color(1.0, 0.3020, 0.4275, 1.0)    # #FF4D6D (Magenta Coral)
 
 const MAX_HP: int = 100
-const HIT_DAMAGE: int = 25
 const HEAL_AMOUNT: int = 35
 const MAX_LEVELS: int = 11
 const MAX_CONTINUES: int = 3
 
 const MEDIO_REQ: int = 3
-const SUPER_REQ: int = 2
-const MEDIO_DURATION: float = 20.0
-const SUPER_DURATION: float = 10.0
 
-const GAME_MUSIC_PATH: String = "res://assets/backgrounds/music-1.mp3"
+const GAME_MUSIC_PATH: String = "res://assets/music/game1_level1.mp3"
 
 enum EnemyType { PAWN, KAMIKAZE, FORTRESS, SQUAD, DASHER, SNIPER }
 enum PowerUpType { WEAPON, HEAL, ENERGY }
@@ -108,20 +104,18 @@ const LEVEL_BG_BOTTOM_COLORS: Array[Color] = [
 	Color(0.12, 0.025, 0.23)
 ]
 
-const BOSS_SPECIAL_HP_THRESHOLDS: Array[float] = [0.90, 0.70, 0.50, 0.30, 0.20, 0.10, 0.05]
-
 const BOSS_NAMES: Array[String] = [
-	"IRON VANGUARD",
-	"NEON HYDRA",
-	"PHANTOM VIPER",
-	"BIO-LEVIATHAN",
-	"SOLAR TITAN",
-	"DRAKOR ADMIRAL",
-	"TARON PHOENIX",
-	"VYLAN OVERLORD",
-	"KRYSTHAL CORE",
-	"CRIMSON CITADEL",
-	"OMEGA ECLIPSE"
+	"ZYRAX",
+	"KRAGOR",
+	"CRION",
+	"VULKAN",
+	"UNIT-09",
+	"DRAKOR",
+	"TARON",
+	"VYLAN",
+	"KRYSTHAL",
+	"ZOLTAR",
+	"OMEGA-CORE"
 ]
 
 const BOSS_PALETTES: Array[Dictionary] = [
@@ -157,29 +151,6 @@ const BOSS7_CLOCK_SPEED: float = 250.0
 const BOSS7_CLOCK_LENGTH: float = 42.0
 const BOSS7_CLOCK_HALF_WIDTH: float = 3.5
 
-func _get_boss3_beam_spread() -> float:
-	if boss == null or boss.hyper_warn_timer > 0.0:
-		return deg_to_rad(38.0)
-	var elapsed_beam: float = clampf(2.2 - boss.hyper_beam_timer, 0.0, 0.65)
-	return lerpf(deg_to_rad(38.0), deg_to_rad(16.0), elapsed_beam / 0.65)
-
-func _get_boss4_beam_info() -> Dictionary:
-	var origin: Vector2 = boss.pos + Vector2(0.0, 18.0)
-	var left_x: float = play_min.x + BOSS4_REFUGE_MARGIN
-	var right_x: float = play_max.x - BOSS4_REFUGE_MARGIN
-	# sweep_dir < 0: derecha -> izquierda | sweep_dir > 0: izquierda -> derecha
-	var start_x: float = right_x if boss.sweep_dir < 0.0 else left_x
-	var end_x: float = left_x if boss.sweep_dir < 0.0 else right_x
-	var progress: float = 0.0
-	if boss.hyper_beam_timer > 0.0:
-		progress = clampf(1.0 - boss.hyper_beam_timer / BOSS4_BEAM_DURATION, 0.0, 1.0)
-	var target_x: float = lerpf(start_x, end_x, progress)
-	var target_pos := Vector2(target_x, play_max.y)
-	var dir: Vector2 = (target_pos - origin).normalized()
-	if dir.length_squared() < 0.01:
-		dir = Vector2.DOWN
-	return {"origin": origin, "dir": dir, "target": target_pos}
-
 func _is_es() -> bool:
 	return TranslationServer.get_locale().begins_with("es")
 
@@ -194,23 +165,23 @@ const STORY_DATA_EN: Array[Dictionary] = [
 	},
 	{
 		"villain": "WARLORD KRAGOR",
-		"intro": "Kragor commands the reptilian fleet with twin plasma cannons. Break through his armored scales!",
-		"defeat": "Kragor's plasma core collapses. The Reptilian Sector falls silent."
+		"intro": "Warlord Kragor commands armored bronze-scale fighters with twin plasma cannons. Endure his firepower!",
+		"defeat": "Kragor's cybernetic visor explodes in sparks. The reptilian fleet retreats."
 	},
 	{
 		"villain": "CRION",
-		"intro": "Crion freezes the stars with converging crystal laser beams. Watch the closing angles!",
-		"defeat": "Crion's crystal spires fracture into stardust. The Frost Sector is free."
+		"intro": "The crystalline entity Crion pilots a glacial prism that freezes space with crystal beams. Watch the closing angles!",
+		"defeat": "Crion's crystal spires shatter into stardust. The Glacial Nebula is free."
 	},
 	{
 		"villain": "VULKAN",
-		"intro": "Vulkan erupts from the volcanic core, hurling exploding magma bombs. Stay clear of the blast!",
-		"defeat": "Vulkan's molten reactor cools into dark stone. The Magma Sector is secured."
+		"intro": "The obsidian colossus Vulkan erupts from the core, hurling exploding magma bombs. Cool down his molten fury!",
+		"defeat": "Vulkan's molten rock cools into dark stone. The Volcanic Core is safe."
 	},
 	{
 		"villain": "UNIT-09",
-		"intro": "Unit-09 locks onto targets with dual orbital laser pods. Move when the guide lines flash!",
-		"defeat": "Unit-09's optical matrix powers down. The Cyber Sector is liberated."
+		"intro": "The tactical android Unit-09 calculates every shot with dual orbital laser pods. Outmaneuver its precision!",
+		"defeat": "Unit-09's optical matrix and shield drones collapse. The Central Grid loses the sector."
 	},
 	{
 		"villain": "DRAKOR",
@@ -234,13 +205,13 @@ const STORY_DATA_EN: Array[Dictionary] = [
 	},
 	{
 		"villain": "ZOLTAR",
-		"intro": "Zoltar's cyber-octopus saucer bends space with aimed mental rays and bouncing orbs!",
-		"defeat": "Zoltar's psychic dome cracks open. The path to Emperor Omega-Core is wide open."
+		"intro": "The abyssal being Zoltar manipulates psychic energy with aimed mental rays and bouncing orbs. Don't fall into his trance!",
+		"defeat": "Zoltar's magenta orb implodes in silence. The path to Emperor Omega-Core is wide open."
 	},
 	{
 		"villain": "EMPEROR OMEGA-CORE",
-		"intro": "The supreme fortress awakens with six wing cannons and twin hyper-lasers. Give it everything!",
-		"defeat": "Omega-Core's evil eye fades forever. Peace returns to the galaxy—you are a true legend!"
+		"intro": "The Emperor of the Void deploys six mechanical wings and twin hyper-lasers. This is the final battle for the galaxy!",
+		"defeat": "Omega-Core's crimson reactor fades forever. Peace returns—you have saved the galaxy!"
 	}
 ]
 
@@ -252,23 +223,23 @@ const STORY_DATA: Array[Dictionary] = [
 	},
 	{
 		"villain": "SEÑOR KRAGOR",
-		"intro": "El Señor de la Guerra Kragor comanda cazas acorazados de bronce y escamas. ¡Resiste sus cañones de plasma!",
+		"intro": "El Señor de la Guerra Kragor comanda cazas acorazados de bronce y escamas con cañones de plasma. ¡Resiste su fuego!",
 		"defeat": "El visor cibernético de Kragor estalla entre chispas. La flota reptiliana se retira."
 	},
 	{
 		"villain": "CRION",
-		"intro": "La entidad cristalina Crion pilota un prisma glacial que congela el espacio. ¡Rompe su escudo de escarcha!",
-		"defeat": "Los cristales de Crion se fragmentan en polvo estelar. La Nébula Glacial recupera su curso."
+		"intro": "La entidad cristalina Crion pilota un prisma glacial que congela el espacio con rayos de cristal. ¡Vigila los ángulos!",
+		"defeat": "Los cristales de Crion se fragmentan en polvo estelar. La Nebulosa Glacial queda libre."
 	},
 	{
 		"villain": "VULKAN",
-		"intro": "El coloso de obsidiana Vulkan embiste con su nave asteroide fundida. ¡Enfría su furia de magma!",
+		"intro": "El coloso de obsidiana Vulkan emerge del núcleo lanzando bombas de magma explosivas. ¡Enfría su furia fundida!",
 		"defeat": "La roca incandescente de Vulkan se solidifica y se apaga. El Núcleo Volcánico está a salvo."
 	},
 	{
 		"villain": "UNIT-09",
-		"intro": "El androide táctico Unit-09 calcula cada disparo desde su caza delta cromado. ¡Supera su precisión láser!",
-		"defeat": "Los drones escudo de Unit-09 colapsan. La Red Central pierde el control del sector."
+		"intro": "El androide táctico Unit-09 calcula cada disparo con sus cápsulas láser orbitales. ¡Supera su precisión!",
+		"defeat": "La matriz óptica y drones escudo de Unit-09 colapsan. La Red Central pierde el sector."
 	},
 	{
 		"villain": "DRAKOR",
@@ -292,13 +263,13 @@ const STORY_DATA: Array[Dictionary] = [
 	},
 	{
 		"villain": "ZOLTAR",
-		"intro": "El ser abisal Zoltar manipula energía psíquica desde su platillo con tentáculos metálicos. ¡No caigas en su trance!",
+		"intro": "El ser abisal Zoltar manipula energía psíquica con rayos mentales dirigidos y orbes rebotantes. ¡No caigas en su trance!",
 		"defeat": "El orbe magenta de Zoltar implosiona en silencio. El camino hacia el Emperador Omega-Core está abierto."
 	},
 	{
 		"villain": "EMPERADOR OMEGA-CORE",
-		"intro": "El Emperador del Vacío despliega sus seis alas mecánicas y su acorazado dorado. ¡Es la batalla final por la galaxia!",
-		"defeat": "El reactor carmesí de Omega-Core se extingue para siempre. ¡Has salvado la galaxia!"
+		"intro": "El Emperador del Vacío despliega sus seis alas mecánicas y sus dos hiper-láseres. ¡Es la batalla final por la galaxia!",
+		"defeat": "El reactor carmesí de Omega-Core se extingue para siempre. ¡Vuelve la paz: has salvado la galaxia!"
 	}
 ]
 
@@ -1012,6 +983,16 @@ func _check_double_tap() -> void:
 		_last_tap_msec = now
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.button_index == JOY_BUTTON_START and not is_dying and not is_continue_prompt and not is_ship_select and not is_story_card and not is_galaxy_map and not _is_end_screen_visible():
+			_toggle_pause(not is_paused)
+			return
+		if (jb.button_index == JOY_BUTTON_A or jb.button_index == JOY_BUTTON_X) and is_active and not is_paused and not is_dying and not is_continue_prompt and not is_ship_select and not is_story_card and not is_galaxy_map:
+			if graze_charge >= 100.0 and hyper_active_timer <= 0.0:
+				_activate_hyper_beam()
+				return
+
 	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not is_story_card and not is_galaxy_map and not _is_end_screen_visible():
 		_toggle_pause(not is_paused)
 		return
@@ -1179,6 +1160,7 @@ func _process(delta: float) -> void:
 	_update_meteors(enemy_delta)
 	_update_boss(enemy_delta)
 	_update_bouncing_lasers(enemy_delta)
+	_update_hazards(enemy_delta)
 	_update_enemy_bullets(enemy_delta)
 	_update_powerups(delta)
 	_update_special_prizes(delta)
@@ -1209,6 +1191,23 @@ func _handle_movement(delta: float) -> void:
 		dir.y -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		dir.y += 1.0
+
+	# Soporte para mando Bluetooth / Gamepad (Stick izquierdo + D-Pad)
+	if Input.get_connected_joypads().size() > 0:
+		var jx: float = Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+		var jy: float = Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+		if absf(jx) > 0.22:
+			dir.x += jx
+		if absf(jy) > 0.22:
+			dir.y += jy
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_LEFT):
+			dir.x -= 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_RIGHT):
+			dir.x += 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_UP):
+			dir.y -= 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_DOWN):
+			dir.y += 1.0
 
 	if dir != Vector2.ZERO:
 		_has_touch_target = false
@@ -2933,6 +2932,7 @@ func _update_particles(delta: float) -> void:
 		if p.life <= 0.0:
 			_swap_remove(particles, i)
 
+func _update_hazards(delta: float) -> void:
 	for i in range(magma_blasts.size() - 1, -1, -1):
 		var mb: Dictionary = magma_blasts[i]
 		mb["timer"] = float(mb["timer"]) - delta
@@ -3239,7 +3239,7 @@ func _on_playfield_draw() -> void:
 		# 2) HYPER BEAM (Centro - Cian Neón)
 		var hx: float = (play_min.x + play_max.x) * 0.5 - 32.0
 		if bar_font != null:
-			playfield.draw_string(bar_font, Vector2(hx, by_bot - 4.0), "HYPER BEAM", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_SKY)
+			playfield.draw_string(bar_font, Vector2(hx, by_bot - 4.0), _t("HIPER RAYO", "HYPER BEAM"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_SKY)
 		var h_ratio: float = clampf(graze_charge / 100.0, 0.0, 1.0)
 		var h_ready: bool = graze_charge >= 100.0
 		var h_col: Color = (COL_VANILLA if int(elapsed_time * 12.0) % 2 == 0 else COL_SKY) if h_ready else COL_SKY
@@ -3251,7 +3251,7 @@ func _on_playfield_draw() -> void:
 		# 3) WEAPON (Derecha - Magenta Coral)
 		var bx: float = play_max.x - 74.0
 		if bar_font != null:
-			playfield.draw_string(bar_font, Vector2(bx, by_bot - 4.0), "WEAPON", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_STRAWBERRY)
+			playfield.draw_string(bar_font, Vector2(bx, by_bot - 4.0), _t("ARMA", "WEAPON"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, COL_STRAWBERRY)
 		for seg in range(3):
 			var sx: float = bx + float(seg) * 22.0
 			var fill_r: float = 1.0 if beam_tier > seg else (float(weapon_items) / 3.0 if beam_tier == seg else 0.0)

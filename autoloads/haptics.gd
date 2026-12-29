@@ -5,6 +5,9 @@ extends Node
 
 var enabled: bool = true
 
+func set_enabled(val: bool) -> void:
+	enabled = val
+
 func pulse_light() -> void:
 	if enabled:
 		Input.vibrate_handheld(15)

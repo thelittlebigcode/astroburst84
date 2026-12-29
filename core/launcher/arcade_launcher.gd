@@ -56,6 +56,9 @@ const CARTRIDGES: Array[Dictionary] = [
 @onready var settings_dimmer: ColorRect = $SettingsDimmer
 @onready var settings_title_label: Label = $SettingsDimmer/Center/Panel/VBox/Title
 @onready var sound_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/SoundToggleBtn
+@onready var music_vol_btn: Button = $SettingsDimmer/Center/Panel/VBox/MusicVolBtn
+@onready var sfx_vol_btn: Button = $SettingsDimmer/Center/Panel/VBox/SfxVolBtn
+@onready var haptics_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/HapticsToggleBtn
 @onready var crt_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/CrtToggleBtn
 @onready var lang_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/LangToggleBtn
 @onready var reset_score_btn: Button = $SettingsDimmer/Center/Panel/VBox/ResetScoreBtn
@@ -86,6 +89,9 @@ func _ready() -> void:
 		crt_overlay.visible = crt_enabled
 	RetroAudio.set_music_muted(SaveManager.music_muted)
 	RetroAudio.set_sound_muted(SaveManager.sound_muted)
+	RetroAudio.set_music_volume(SaveManager.music_volume)
+	RetroAudio.set_sfx_volume(SaveManager.sfx_volume)
+	Haptics.set_enabled(SaveManager.haptics_enabled)
 	_init_scores()
 	_update_cartridge_display(false)
 	_update_music_switch_visual()
@@ -392,7 +398,11 @@ func _update_music_switch_visual() -> void:
 	if bg:
 		bg.bg_color = Color(1.0, 0.3020, 0.4275, 1.0) if active else Color(0.3608, 0.8824, 0.9020, 0.5)
 	music_switch_knob.position.x = 16.0 if active else 2.0
-	music_status_label.text = "MUSICA: SI" if active else "MUSICA: NO"
+	var is_es: bool = TranslationServer.get_locale().begins_with("es")
+	if is_es:
+		music_status_label.text = "MUSICA: SI" if active else "MUSICA: NO"
+	else:
+		music_status_label.text = "MUSIC: ON" if active else "MUSIC: OFF"
 
 func _on_exit_game_pressed() -> void:
 	Haptics.pulse_medium()
@@ -418,6 +428,43 @@ func _on_settings_sound_pressed() -> void:
 	if not muted:
 		RetroAudio.play_ui_click()
 	_update_music_switch_visual()
+	_update_settings_ui()
+
+func _next_vol_step(cur: float) -> float:
+	var pct: int = int(round(cur * 100.0))
+	if pct >= 100:
+		return 0.75
+	if pct >= 75:
+		return 0.50
+	if pct >= 50:
+		return 0.25
+	if pct >= 25:
+		return 0.0
+	return 1.0
+
+func _on_settings_music_vol_pressed() -> void:
+	Haptics.pulse_light()
+	var next_v: float = _next_vol_step(RetroAudio.music_volume)
+	RetroAudio.set_music_volume(next_v)
+	SaveManager.set_music_volume(next_v)
+	RetroAudio.play_ui_click()
+	_update_settings_ui()
+
+func _on_settings_sfx_vol_pressed() -> void:
+	Haptics.pulse_light()
+	var next_v: float = _next_vol_step(RetroAudio.sfx_volume)
+	RetroAudio.set_sfx_volume(next_v)
+	SaveManager.set_sfx_volume(next_v)
+	RetroAudio.play_ui_click()
+	_update_settings_ui()
+
+func _on_settings_haptics_pressed() -> void:
+	var next_h: bool = not Haptics.enabled
+	Haptics.set_enabled(next_h)
+	SaveManager.set_haptics_enabled(next_h)
+	if next_h:
+		Haptics.pulse_medium()
+	RetroAudio.play_ui_click()
 	_update_settings_ui()
 
 func _on_settings_crt_pressed() -> void:
@@ -460,6 +507,7 @@ func _apply_launcher_locale() -> void:
 		settings_title_label.text = "CONFIGURACIÓN" if is_es else "SETTINGS"
 	if close_settings_btn:
 		close_settings_btn.text = "CERRAR" if is_es else "CLOSE"
+	_update_music_switch_visual()
 	_update_home_high_score_label()
 
 func _update_home_high_score_label() -> void:
@@ -478,18 +526,27 @@ func _on_settings_reset_score_pressed() -> void:
 		SaveManager.set_high_score("astro_burst", 0)
 	_update_cartridge_display(false)
 	_update_home_high_score_label()
-	reset_score_btn.text = "¡PUNTAJE REINICIADO!"
+	var is_es: bool = TranslationServer.get_locale().begins_with("es")
+	reset_score_btn.text = "¡PUNTAJE REINICIADO!" if is_es else "HIGH SCORE RESET!"
 
 func _update_settings_ui() -> void:
 	var is_es: bool = TranslationServer.get_locale().begins_with("es")
 	var active: bool = not RetroAudio.is_sound_muted
+	var m_pct: int = int(round(RetroAudio.music_volume * 100.0))
+	var s_pct: int = int(round(RetroAudio.sfx_volume * 100.0))
 	if is_es:
 		sound_toggle_btn.text = "SONIDO: SI" if active else "SONIDO: NO"
+		if music_vol_btn: music_vol_btn.text = "VOL. MÚSICA: %d%%" % m_pct
+		if sfx_vol_btn: sfx_vol_btn.text = "VOL. SFX: %d%%" % s_pct
+		if haptics_toggle_btn: haptics_toggle_btn.text = "VIBRACIÓN: SI" if Haptics.enabled else "VIBRACIÓN: NO"
 		crt_toggle_btn.text = "MODO CRT: SI" if crt_enabled else "MODO CRT: NO"
 		lang_toggle_btn.text = "IDIOMA: ESPAÑOL"
 		reset_score_btn.text = "RESETEAR PUNTAJE"
 	else:
 		sound_toggle_btn.text = "SOUND: ON" if active else "SOUND: OFF"
+		if music_vol_btn: music_vol_btn.text = "MUSIC VOL: %d%%" % m_pct
+		if sfx_vol_btn: sfx_vol_btn.text = "SFX VOL: %d%%" % s_pct
+		if haptics_toggle_btn: haptics_toggle_btn.text = "VIBRATION: ON" if Haptics.enabled else "VIBRATION: OFF"
 		crt_toggle_btn.text = "CRT MODE: ON" if crt_enabled else "CRT MODE: OFF"
 		lang_toggle_btn.text = "LANGUAGE: ENGLISH"
 		reset_score_btn.text = "RESET HIGH SCORE"

@@ -26,6 +26,7 @@ Haptics="*res://autoloads/haptics.gd"
 RetroAudio="*res://autoloads/retro_audio.gd"
 SaveManager="*res://core/save/save_manager.gd"
 JuiceManager="*res://core/autoloads/juice_manager.gd"
+MobileMgr="*res://core/autoloads/mobile_manager.gd"
 
 [display]
 

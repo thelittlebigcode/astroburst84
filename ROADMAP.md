@@ -1,19 +1,14 @@
-# ROADMAP: Trilogía "NEON ARCADE 1984" (Edición Premium Móvil)
+# ROADMAP: Astro Burst '84 (Edición Premium Móvil)
 
-Este documento guía el desarrollo del pack de 3 minijuegos retro para móvil con acabado de producto **Premium de pago** (cero anuncios, cero microtransacciones, sensación háptica milimétrica y presentación de coleccionista).
+Este documento resume el estado real de **Astro Burst '84** (V1) y las mejoras planificadas para futuras versiones.
 
-## Estado General del Proyecto
-- [ ] **Fase 0**: Configuración Base Premium (`project.godot` 360x640 vertical, `HapticsManager`, `JuiceManager`, `SoundManager`, Shaders CRT)
-- [ ] **Fase 1**: Hub de Coleccionista (Selector de cartuchos animados, manuales retro y soporte de mandos Bluetooth)
-- [ ] **Fase 2**: Juego 1 - ASTRO-BURST (Micro-Shmup vertical con control relativo y *Bullet Graze*)
-- [ ] **Fase 3**: Juego 2 - NEON REBOUND (Rompe-ladrillos reactivo con *Smash/Parry* a dos pulgares)
-- [ ] **Fase 4**: Juego 3 - GRAVI-RUNNER (Plataformas de inversión de gravedad con *Ghosting*)
-- [ ] **Fase 5**: Desbloqueables de Coleccionista (Paletas de color retro, trofeos y optimización 60/120 FPS)
+## Estado Actual — V1 (Listo para Producción)
+- [x] **Núcleo Técnico**: `project.godot` vertical `360 x 640`, filtro `Nearest`, buses de audio con limitador (`Music`, `SFX`, `UI`), `SaveManager`, `JuiceManager`, `Haptics`, `RetroAudio` y `MobileMgr` (60/90/120 Hz).
+- [x] **Launcher Retro**: Menú arcade con selector de idioma (ES/EN), modo CRT (ON/OFF), volumen de Música y SFX, interruptor de Vibración, reseteo de récord y soporte de botón Atrás en Android.
+- [x] **Campaña Completa (11 Niveles)**: 10 sectores + Jefe Final (Emperador Omega-Core), 3 naves jugables, *Bullet Graze*, *Hiper Rayo*, `LevelTactics`, 11 jefes animados por piezas, mapa galáctico en espiral y pantalla de final feliz.
+- [x] **Controles**: Táctil relativo multi-dedo, teclado (`WASD`/flechas + `Espacio` + `Esc`) y mando Bluetooth / Gamepad (Stick izquierdo, D-Pad, `A`/`X` para Hyper, `Start` para Pausa).
 
----
-
-## Criterios Clave de Calidad "Premium"
-1. **Sensación Háptica**: Cada impacto, toque de menú y *graze* produce micro-vibraciones hápticas graduadas.
-2. **Presentación Visual**: Selector de cartuchos con inserción animada y manuales pixel art ilustrados integrados.
-3. **Control Híbrido**: Detección automática de gamepad Bluetooth (Xbox, PS5, 8BitDo) que oculta el HUD táctil.
-4. **Personalización**: Regulador de intensidad de scanlines CRT y paletas cosméticas desbloqueables (Game Boy, CGA, Neón).
+## Próximas Versiones (V1.1+)
+- [ ] **Refactor Modular**: Dividir `minigame_astro_burst.gd` en módulos separados (jugador, enemigos, jefes, HUD e historia) y migrar traducciones a archivos `.csv`/`.po`.
+- [ ] **Personalización Avanzada**: Regulador continuo de intensidad CRT y paletas cosméticas desbloqueables.
+- [ ] **Nuevos Cartuchos (Opcional)**: Expansión futura del launcher con minijuegos adicionales sobre `MinigameBase`.

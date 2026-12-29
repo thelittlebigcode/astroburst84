@@ -29,6 +29,8 @@ var _sfx_clock_bounce_wav: AudioStreamWAV
 
 var is_music_muted: bool = false
 var is_sound_muted: bool = false
+var music_volume: float = 1.0
+var sfx_volume: float = 1.0
 var _current_music_path: String = ""
 var _pending_music_path: String = ""
 var _web_audio_unlocked: bool = false
@@ -129,6 +131,20 @@ func toggle_sound_mute() -> bool:
 
 func set_music_ducking(ducked: bool) -> void:
 	music_player.volume_db = linear_to_db(0.25) if ducked else linear_to_db(0.5)
+
+func set_music_volume(vol: float) -> void:
+	music_volume = clampf(vol, 0.0, 1.0)
+	var bus_idx: int = AudioServer.get_bus_index(&"Music")
+	if bus_idx >= 0:
+		AudioServer.set_bus_volume_db(bus_idx, -80.0 if music_volume <= 0.01 else (-4.0 + linear_to_db(music_volume)))
+
+func set_sfx_volume(vol: float) -> void:
+	sfx_volume = clampf(vol, 0.0, 1.0)
+	var db: float = -80.0 if sfx_volume <= 0.01 else (-2.0 + linear_to_db(sfx_volume))
+	for bus_name in [&"SFX", &"UI"]:
+		var bus_idx: int = AudioServer.get_bus_index(bus_name)
+		if bus_idx >= 0:
+			AudioServer.set_bus_volume_db(bus_idx, db)
 
 var _sfx_streams: Dictionary = {}
 

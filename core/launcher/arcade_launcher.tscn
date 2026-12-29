@@ -653,10 +653,28 @@ text = "CONFIGURACIÓN"
 horizontal_alignment = 1
 
 [node name="SoundToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=1158157606]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
 text = "SONIDO: SI"
+
+[node name="MusicVolBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "VOL. MÚSICA: 100%"
+
+[node name="SfxVolBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "VOL. SFX: 100%"
+
+[node name="HapticsToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+text = "VIBRACIÓN: SI"
 
 [node name="CrtToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=1756413830]
 custom_minimum_size = Vector2(0, 38)
@@ -701,6 +719,9 @@ mouse_filter = 2
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/ExitButton" to="." method="_on_exit_game_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/SoundToggleBtn" to="." method="_on_settings_sound_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/MusicVolBtn" to="." method="_on_settings_music_vol_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/SfxVolBtn" to="." method="_on_settings_sfx_vol_pressed"]
+[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/HapticsToggleBtn" to="." method="_on_settings_haptics_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CrtToggleBtn" to="." method="_on_settings_crt_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/LangToggleBtn" to="." method="_on_settings_lang_pressed"]
 [connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/ResetScoreBtn" to="." method="_on_settings_reset_score_pressed"]
