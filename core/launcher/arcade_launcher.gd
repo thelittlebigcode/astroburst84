@@ -95,6 +95,7 @@ func _ready() -> void:
 	_init_scores()
 	_update_cartridge_display(false)
 	_update_music_switch_visual()
+	_show_studio_splash()
 	tv_static_overlay.visible = false
 	no_signal_label.visible = false
 	if prev_button:
@@ -103,6 +104,46 @@ func _ready() -> void:
 		next_button.visible = false
 	if page_indicator_label:
 		page_indicator_label.visible = false
+
+func _show_studio_splash() -> void:
+	if not ResourceLoader.exists("res://assets/android/logo-rz.png"):
+		return
+	is_transitioning = true
+	launcher_ui.visible = false
+	RetroAudio.stop_cartridge_music()
+	var splash_layer := CanvasLayer.new()
+	splash_layer.layer = 120
+	add_child(splash_layer)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color.WHITE
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	splash_layer.add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(center)
+
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/android/logo-rz.png") as Texture2D
+	logo.custom_minimum_size = Vector2(240.0, 240.0)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.modulate.a = 0.0
+	center.add_child(logo)
+
+	var tw: Tween = create_tween()
+	tw.tween_property(logo, "modulate:a", 1.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.0)
+	tw.tween_property(logo, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.finished.connect(func() -> void:
+		if is_instance_valid(splash_layer):
+			splash_layer.queue_free()
+		launcher_ui.visible = true
+		is_transitioning = false
+		RetroAudio.play_cartridge_music(CARTRIDGES[current_index]["music_path"])
+	)
 
 func _init_menu_stars() -> void:
 	_menu_stars.clear()
