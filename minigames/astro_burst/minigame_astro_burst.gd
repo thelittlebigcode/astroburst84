@@ -822,6 +822,10 @@ func _get_diff_spawn_mult() -> float:
 func _get_diff_damage() -> int:
 	return 8 if difficulty_level == 0 else (31 if difficulty_level == 2 else 18)
 
+func _get_late_fire_cd_mult() -> float:
+	# Reduce ~31% la frecuencia de disparo de enemigos normales a partir del nivel 4
+	return 1.45 if current_level >= 4 else 1.0
+
 ## Única entrada del selector: arranca (o continúa) con la nave elegida.
 func confirm_ship_selection(ship_id: int) -> void:
 	if not is_ship_select:
@@ -1398,10 +1402,20 @@ func _handle_level_and_spawning(delta: float) -> void:
 
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
-		var lvl_factor: float = float(current_level - 1) / float(MAX_LEVELS - 1)
-		var tac_prof: Dictionary = LevelTactics.get_level_profile(current_level)
-		spawn_timer = lerpf(1.50, 0.92, lvl_factor) * float(tac_prof["wave_cd_mult"]) * _get_diff_spawn_mult()
-		_spawn_wave_by_role()
+		if current_level >= 4:
+			var max_active: int = 6 if current_level <= 6 else (7 if current_level <= 9 else 8)
+			if enemies.size() >= max_active:
+				spawn_timer = 0.65
+			else:
+				var lvl_factor: float = float(current_level - 1) / float(MAX_LEVELS - 1)
+				var tac_prof: Dictionary = LevelTactics.get_level_profile(current_level)
+				spawn_timer = lerpf(1.50, 0.92, lvl_factor) * float(tac_prof["wave_cd_mult"]) * _get_diff_spawn_mult()
+				_spawn_wave_by_role()
+		else:
+			var lvl_factor: float = float(current_level - 1) / float(MAX_LEVELS - 1)
+			var tac_prof: Dictionary = LevelTactics.get_level_profile(current_level)
+			spawn_timer = lerpf(1.50, 0.92, lvl_factor) * float(tac_prof["wave_cd_mult"]) * _get_diff_spawn_mult()
+			_spawn_wave_by_role()
 
 	meteor_spawn_timer -= delta
 	if meteor_spawn_timer <= 0.0:
@@ -1424,7 +1438,7 @@ func _spawn_wave_by_role() -> void:
 		spawned.target_x = float(entry["target_x"])
 		var fdelay: float = float(entry["fire_delay"])
 		if fdelay > 0.0:
-			spawned.fire_timer = fdelay * _get_diff_fire_cd_mult()
+			spawned.fire_timer = fdelay * _get_diff_fire_cd_mult() * _get_late_fire_cd_mult()
 
 func _spawn_enemy(etype: EnemyType, start_pos: Vector2, from_side: int = 0) -> void:
 	var e: EnemyData = EnemyData.new()
@@ -1464,7 +1478,7 @@ func _spawn_enemy(etype: EnemyType, start_pos: Vector2, from_side: int = 0) -> v
 			e.fire_cd = maxf(1.0, 1.7 - float(lvl_hp) * 0.1)
 
 	e.hp = maxi(1, int(round(float(e.hp) * _get_diff_hp_mult())))
-	e.fire_cd *= _get_diff_fire_cd_mult()
+	e.fire_cd *= _get_diff_fire_cd_mult() * _get_late_fire_cd_mult()
 	e.fire_timer = randf_range(0.35, e.fire_cd)
 	e.hyper_cd = randf_range(3.0, 6.2)
 	enemies.append(e)
@@ -1803,8 +1817,10 @@ func _fire_boss_pattern() -> void:
 	var low_hp: bool = boss.hp <= int(boss.max_hp * 0.45)
 	boss.pattern_step = (boss.pattern_step + 1) % 3
 	var origin: Vector2 = boss.pos + Vector2(0, 20.0)
-	var spd_mult: float = 1.0 + float(boss.level - 1) * 0.08
+	var spd_mult: float = 1.0 + float(boss.level - 1) * (0.065 if boss.level >= 4 else 0.08)
 	var base_cd: float = maxf(0.60, 0.98 - float(boss.level - 1) * 0.045) * _get_diff_fire_cd_mult()
+	if boss.level >= 4:
+		base_cd *= 1.12
 	boss.fire_timer = (base_cd * 0.74) if low_hp else base_cd
 	if boss_rig != null:
 		boss_rig.trigger_recoil()
@@ -1939,7 +1955,7 @@ func _fire_boss_pattern() -> void:
 					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rk), sin(rk)) * 195.0, 6.0, 1))
 		10:
 			# Jefe 10 (Zoltar): Abanicos asimétricos, orbes psíquicos congelados o anillo inverso
-			boss.fire_timer = (0.85 if low_hp else 1.10) * _get_diff_fire_cd_mult()
+			boss.fire_timer = (0.85 if low_hp else 1.10) * _get_diff_fire_cd_mult() * 1.12
 			if boss.pattern_step == 0:
 				_spawn_fan(boss.pos + Vector2(-28, 16), PI * 0.44, 3, 0.20, 165.0)
 				_spawn_fan(boss.pos + Vector2(28, 16), PI * 0.56, 3, 0.20, 165.0)
@@ -1951,8 +1967,8 @@ func _fire_boss_pattern() -> void:
 			else:
 				_spawn_ring(origin, 9, -elapsed_time * 1.4, 140.0)
 		_:
-			# Jefe Final 11 (Omega Eclipse): INTACTO — Disparos simples reducidos + ráfagas de 10 balas por lado
-			boss.fire_timer = (0.90 if low_hp else 1.20) * _get_diff_fire_cd_mult()
+			# Jefe Final 11 (Omega Eclipse): Disparos simples aliviados ~10% + ráfagas de 10 balas por lado
+			boss.fire_timer = (0.99 if low_hp else 1.32) * _get_diff_fire_cd_mult()
 			if boss.pattern_step == 0:
 				_spawn_ring(origin, 10, elapsed_time * 2.0, 135.0 * spd_mult)
 				if enemies.size() < 2:
@@ -2287,9 +2303,9 @@ func _update_enemies(delta: float) -> void:
 				e.hyper_beam_timer = maxf(0.0, e.hyper_beam_timer - delta)
 				e.state_timer -= delta
 				if e.state_timer <= 0.0:
-					e.state_timer = 0.14
+					e.state_timer = 0.21 if current_level >= 4 else 0.14
 					var s_origin: Vector2 = e.pos + Vector2(0.0, 10.0)
-					var s_spd: float = 245.0 * (1.0 + float(current_level - 1) * 0.06)
+					var s_spd: float = 245.0 * (1.0 + float(current_level - 1) * (0.042 if current_level >= 4 else 0.06))
 					var s_ang: float = _aim_toward_player(s_origin, s_spd, (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0)
 					var dart := BulletData.new(s_origin, Vector2(cos(s_ang), sin(s_ang)) * s_spd, 4.5)
 					dart.style = 1
@@ -2300,7 +2316,7 @@ func _update_enemies(delta: float) -> void:
 				if e.hyper_cd <= 0.0:
 					e.hyper_beam_timer = 0.65
 					e.state_timer = 0.0
-					e.hyper_cd = randf_range(3.6, 5.2)
+					e.hyper_cd = randf_range(5.0, 7.0) if current_level >= 4 else randf_range(3.6, 5.2)
 		elif can_beam:
 			var beam_hw: float = 8.0 if e.type == EnemyType.FORTRESS else 6.0
 			if e.hyper_beam_timer > 0.0:
@@ -2320,7 +2336,7 @@ func _update_enemies(delta: float) -> void:
 				e.hyper_cd -= delta
 				if e.hyper_cd <= 0.0:
 					e.hyper_warn_timer = 0.9
-					e.hyper_cd = randf_range(5.5, 8.2)
+					e.hyper_cd = randf_range(7.5, 10.5) if current_level >= 4 else randf_range(5.5, 8.2)
 
 		var hit_radius: float = _enemy_shot_radius(e.type)
 		var destroyed: bool = false
@@ -2360,7 +2376,8 @@ func _enemy_shot_radius(etype: EnemyType) -> float:
 
 func _fire_enemy_pattern(e: EnemyData) -> void:
 	var origin: Vector2 = e.pos + Vector2(0, 8.0)
-	var spd_mult: float = 1.0 + float(current_level - 1) * 0.065
+	var late_lvl: bool = current_level >= 4
+	var spd_mult: float = 1.0 + float(current_level - 1) * (0.042 if late_lvl else 0.065)
 	var use_lead: bool = (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0
 	var b_bounces: int = 1 if (e.ai_flags & LevelTactics.AI_BOUNCE_SHOTS) != 0 else 0
 	var b_wave: float = 52.0 if (e.ai_flags & LevelTactics.AI_WAVE_BULLETS) != 0 else 0.0
@@ -2382,18 +2399,19 @@ func _fire_enemy_pattern(e: EnemyData) -> void:
 			_spawn_fan(origin, sq_ang, 2, 0.24, 175.0 * spd_mult)
 		EnemyType.KAMIKAZE:
 			var km_ang: float = _aim_toward_player(origin, 165.0 * spd_mult, use_lead)
-			_spawn_fan(origin, km_ang, 3, 0.30, 160.0 * spd_mult)
+			_spawn_fan(origin, km_ang, 2 if late_lvl else 3, 0.30, 160.0 * spd_mult)
 		EnemyType.FORTRESS:
 			var ft_ang: float = _aim_toward_player(origin, 150.0 * spd_mult, use_lead)
-			_spawn_fan(origin, ft_ang, 5, 0.20, 145.0 * spd_mult)
+			_spawn_fan(origin, ft_ang, 3 if late_lvl else 5, 0.22 if late_lvl else 0.20, 145.0 * spd_mult)
 		EnemyType.DASHER:
 			var ds_ang: float = _aim_toward_player(origin, 180.0 * spd_mult, use_lead)
-			_spawn_fan(origin, ds_ang, 3, 0.22, 175.0 * spd_mult)
+			_spawn_fan(origin, ds_ang, 2 if late_lvl else 3, 0.22, 175.0 * spd_mult)
 		EnemyType.SNIPER:
 			var sn_ang: float = _aim_toward_player(origin, 250.0 * spd_mult, use_lead)
 			var sn_dir := Vector2(cos(sn_ang), sin(sn_ang))
 			enemy_bullets.append(BulletData.new(origin, sn_dir * 250.0 * spd_mult, 4.8))
-			enemy_bullets.append(BulletData.new(origin, sn_dir * 210.0 * spd_mult, 4.2))
+			if not late_lvl:
+				enemy_bullets.append(BulletData.new(origin, sn_dir * 210.0 * spd_mult, 4.2))
 
 	# Aplicar modificadores tácticos del nivel a los proyectiles recién creados
 	for bi in range(start_idx, enemy_bullets.size()):
