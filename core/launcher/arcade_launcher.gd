@@ -81,6 +81,9 @@ func _ready() -> void:
 	_apply_safe_area()
 	_setup_retro_icons()
 	_init_menu_stars()
+	crt_enabled = SaveManager.crt_enabled
+	if crt_overlay:
+		crt_overlay.visible = crt_enabled
 	RetroAudio.set_music_muted(SaveManager.music_muted)
 	_init_scores()
 	_update_cartridge_display(false)
@@ -410,18 +413,25 @@ func _on_settings_crt_pressed() -> void:
 	crt_enabled = not crt_enabled
 	if crt_overlay:
 		crt_overlay.visible = crt_enabled
+	SaveManager.set_crt_enabled(crt_enabled)
 	_update_settings_ui()
 
 func _init_locale() -> void:
-	var sys_lang: String = OS.get_locale_language().to_lower()
-	TranslationServer.set_locale("es" if sys_lang == "es" else "en")
+	var saved_lang: String = SaveManager.language
+	if saved_lang == "es" or saved_lang == "en":
+		TranslationServer.set_locale(saved_lang)
+	else:
+		var sys_lang: String = OS.get_locale_language().to_lower()
+		TranslationServer.set_locale("es" if sys_lang == "es" else "en")
 	_apply_launcher_locale()
 
 func _on_settings_lang_pressed() -> void:
 	Haptics.pulse_light()
 	RetroAudio.play_ui_click()
 	var is_es: bool = TranslationServer.get_locale().begins_with("es")
-	TranslationServer.set_locale("en" if is_es else "es")
+	var new_lang: String = "en" if is_es else "es"
+	TranslationServer.set_locale(new_lang)
+	SaveManager.set_language(new_lang)
 	_apply_launcher_locale()
 	_update_settings_ui()
 

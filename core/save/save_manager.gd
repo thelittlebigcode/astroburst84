@@ -10,8 +10,9 @@ var high_scores: Dictionary = {
 	"neon_rebound": 0,
 	"gravi_runner": 0
 }
-var crt_enabled: bool = false
+var crt_enabled: bool = true
 var music_muted: bool = false
+var language: String = ""
 
 func _ready() -> void:
 	load_data()
@@ -25,8 +26,9 @@ func load_data() -> void:
 	for key in high_scores.keys():
 		high_scores[key] = int(cfg.get_value("high_scores", key, 0))
 
-	crt_enabled = bool(cfg.get_value("settings", "crt_enabled", false))
+	crt_enabled = bool(cfg.get_value("settings", "crt_enabled", true))
 	music_muted = bool(cfg.get_value("settings", "music_muted", false))
+	language = String(cfg.get_value("settings", "language", ""))
 
 func save_data() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
@@ -35,6 +37,7 @@ func save_data() -> void:
 
 	cfg.set_value("settings", "crt_enabled", crt_enabled)
 	cfg.set_value("settings", "music_muted", music_muted)
+	cfg.set_value("settings", "language", language)
 	cfg.save(SAVE_PATH)
 
 func get_high_score(cart_id: String) -> int:
@@ -59,4 +62,8 @@ func set_crt_enabled(enabled: bool) -> void:
 
 func set_music_muted(muted: bool) -> void:
 	music_muted = muted
+	save_data()
+
+func set_language(lang: String) -> void:
+	language = lang
 	save_data()
