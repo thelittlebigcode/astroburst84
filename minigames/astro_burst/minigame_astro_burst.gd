@@ -593,6 +593,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if is_active and not is_dying and not is_continue_prompt:
 			_toggle_pause(not is_paused)
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_active and not is_paused and not is_dying and not is_continue_prompt and not is_ship_select and not gameover_dimmer.visible:
+			_toggle_pause(true)
 
 func _update_playfield_bounds() -> void:
 	var vp_size: Vector2 = get_viewport_rect().size
