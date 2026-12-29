@@ -437,7 +437,11 @@ func _apply_launcher_locale() -> void:
 		settings_title_label.text = "CONFIGURACIÓN" if is_es else "SETTINGS"
 	if close_settings_btn:
 		close_settings_btn.text = "CERRAR" if is_es else "CLOSE"
+	_update_home_high_score_label()
+
+func _update_home_high_score_label() -> void:
 	if home_high_score_label:
+		var is_es: bool = TranslationServer.get_locale().begins_with("es")
 		var best: int = int(high_scores.get("astro_burst", 0))
 		home_high_score_label.text = ("RÉCORD: %06d" if is_es else "HIGH SCORE: %06d") % best
 
@@ -450,6 +454,7 @@ func _on_settings_reset_score_pressed() -> void:
 	elif SaveManager.has_method("set_high_score"):
 		SaveManager.set_high_score("astro_burst", 0)
 	_update_cartridge_display(false)
+	_update_home_high_score_label()
 	reset_score_btn.text = "¡PUNTAJE REINICIADO!"
 
 func _update_settings_ui() -> void:
@@ -529,4 +534,5 @@ func _restore_launcher() -> void:
 	play_button.disabled = false
 	monitor_frame.modulate.a = 1.0
 	_update_cartridge_display(false)
+	_update_home_high_score_label()
 	is_transitioning = false
