@@ -866,34 +866,6 @@ func _start_selected_ship() -> void:
 		is_active = true
 		_start_level(1)
 
-func _on_test_boss_pressed(boss_lvl: int) -> void:
-	if not is_ship_select:
-		return
-	Haptics.pulse_medium()
-	RetroAudio.play_ui_click()
-	is_ship_select = false
-	ship_select_dimmer.visible = false
-	var target_lvl: int = clampi(boss_lvl, 1, MAX_LEVELS)
-	_start_level(target_lvl)
-	level_intro_timer = 0.0
-	level_time_left = 0.0
-	boss_warning_timer = 0.0
-	_spawn_boss()
-	_show_banner(_t("JEFE FINAL %d\n%s", "FINAL BOSS %d\n%s") % [target_lvl, BOSS_NAMES[target_lvl - 1]], COL_STRAWBERRY, 1.8, 18)
-	_update_hud()
-
-func _on_test_level_pressed(lvl: int) -> void:
-	if not is_ship_select:
-		return
-	Haptics.pulse_medium()
-	RetroAudio.play_ui_click()
-	is_ship_select = false
-	ship_select_dimmer.visible = false
-	is_active = true
-	var target_lvl: int = clampi(lvl, 1, MAX_LEVELS)
-	_start_level(target_lvl)
-	_update_hud()
-
 func on_game_reset() -> void:
 	_reset_state()
 	_update_hud()
@@ -1040,16 +1012,6 @@ func _check_double_tap() -> void:
 		_last_tap_msec = now
 
 func _input(event: InputEvent) -> void:
-	if is_ship_select and event is InputEventKey and event.pressed and not event.echo:
-		var kev: InputEventKey = event as InputEventKey
-		if kev.keycode >= KEY_1 and kev.keycode <= KEY_7:
-			var target_lvl: int = kev.keycode - KEY_1 + 1
-			if kev.shift_pressed:
-				_on_test_boss_pressed(target_lvl)
-			else:
-				_on_test_level_pressed(target_lvl)
-			return
-
 	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not is_story_card and not is_galaxy_map and not _is_end_screen_visible():
 		_toggle_pause(not is_paused)
 		return
