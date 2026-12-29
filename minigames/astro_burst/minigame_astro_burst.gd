@@ -587,6 +587,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_update_playfield_bounds)
 	_init_starfield()
 	gameover_dimmer.visible = false
+	if _victory_dimmer != null:
+		_victory_dimmer.visible = false
 	continue_dimmer.visible = false
 	pause_dimmer.visible = false
 	ship_select_dimmer.visible = false
@@ -608,7 +610,7 @@ func _notification(what: int) -> void:
 		if is_active and not is_dying and not is_continue_prompt:
 			_toggle_pause(not is_paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if is_active and not is_paused and not is_dying and not is_continue_prompt and not is_ship_select and not gameover_dimmer.visible:
+		if is_active and not is_paused and not is_dying and not is_continue_prompt and not is_ship_select and not _is_end_screen_visible():
 			_toggle_pause(true)
 
 func _update_playfield_bounds() -> void:
@@ -856,6 +858,8 @@ func _reset_state() -> void:
 	shield_timer = 0.0
 	bomb_flash_timer = 0.0
 	gameover_dimmer.visible = false
+	if _victory_dimmer != null:
+		_victory_dimmer.visible = false
 	continue_dimmer.visible = false
 	pause_dimmer.visible = false
 	ship_select_dimmer.visible = false
@@ -945,7 +949,7 @@ func _input(event: InputEvent) -> void:
 				_on_test_level_pressed(target_lvl)
 			return
 
-	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not gameover_dimmer.visible:
+	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not _is_end_screen_visible():
 		_toggle_pause(not is_paused)
 		return
 
@@ -2627,67 +2631,58 @@ func _save_current_score() -> void:
 	if current_score > prev_best and current_score > 0:
 		SaveManager.update_high_score("astro_burst", current_score)
 
+func _is_end_screen_visible() -> bool:
+	return gameover_dimmer.visible or (_victory_dimmer != null and _victory_dimmer.visible)
+
 func _show_end_screen(won: bool) -> void:
 	_end_screen_won = won
 	on_game_end(won)
 
 func on_game_end(won: bool) -> void:
-	if not won:
-		RetroAudio.play_gameover()
-		gameover_title.text = _t("JUEGO TERMINADO", "GAME OVER")
-		gameover_title.add_theme_color_override("font_color", COL_STRAWBERRY)
-	else:
-		RetroAudio.play_insert_jingle()
-		gameover_title.text = _t("¡FINAL FELIZ · GALAXIA A SALVO!", "HAPPY ENDING · GALAXY SAVED!")
-		gameover_title.add_theme_color_override("font_color", COL_PISTACHIO)
-
 	boss_box.visible = false
 	banner_label.visible = false
 	alarm_flash.visible = false
 	pause_dimmer.visible = false
 	continue_dimmer.visible = false
-	gameover_dimmer.visible = true
-	var end_vbox: VBoxContainer = gameover_title.get_parent() as VBoxContainer
-	if end_vbox != null:
-		var end_img: TextureRect = end_vbox.get_node_or_null("EndingStoryImg") as TextureRect
-		if won and ResourceLoader.exists("res://assets/story/astro_burst/boss_7_defeat.jpg"):
-			if end_img == null:
-				end_img = TextureRect.new()
-				end_img.name = "EndingStoryImg"
-				end_img.custom_minimum_size = Vector2(220, 120)
-				end_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				end_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				end_vbox.add_child(end_img)
-				end_vbox.move_child(end_img, 1)
-			end_img.texture = load("res://assets/story/astro_burst/boss_7_defeat.jpg") as Texture2D
-			end_img.visible = true
-		elif end_img != null:
-			end_img.visible = false
-	var end_story: String = (STORY_DATA[6]["defeat"] if _is_es() else STORY_DATA_EN[6]["defeat"])
-	var lose_msg: String = _t("Has perdido... la galaxia está perdida.", "You lost... the galaxy is lost.")
-	level_reached_label.text = end_story if won else lose_msg
-	level_reached_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if end_vbox != null:
-		var retry_b := end_vbox.get_node_or_null("RetryBtn") as Button
-		var eject_b := end_vbox.get_node_or_null("EjectBtn") as Button
-		if retry_b != null:
-			retry_b.visible = won
-			retry_b.text = _t("VOLVER A JUGAR", "PLAY AGAIN")
-		if eject_b != null:
-			eject_b.text = _t("FINALIZAR", "FINISH") if won else _t("COMENZAR DE NUEVO", "START OVER")
-	final_score_label.text = _t("SCORE FINAL: %06d", "FINAL SCORE: %06d") % current_score
 
 	var prev_best: int = SaveManager.get_high_score("astro_burst")
 	var is_new_record: bool = current_score > prev_best and current_score > 0
 	if is_new_record:
 		SaveManager.update_high_score("astro_burst", current_score)
+
+	if won:
+		RetroAudio.play_insert_jingle()
+		gameover_dimmer.visible = false
+		_show_victory_overlay(is_new_record)
+		return
+
+	if _victory_dimmer != null:
+		_victory_dimmer.visible = false
+	RetroAudio.play_gameover()
+	gameover_title.text = _t("JUEGO TERMINADO", "GAME OVER")
+	gameover_title.add_theme_color_override("font_color", COL_STRAWBERRY)
+	gameover_dimmer.visible = true
+	var end_vbox: VBoxContainer = gameover_title.get_parent() as VBoxContainer
+	if end_vbox != null:
+		var end_img: TextureRect = end_vbox.get_node_or_null("EndingStoryImg") as TextureRect
+		if end_img != null:
+			end_img.visible = false
+	level_reached_label.text = _t("Has perdido... la galaxia está perdida.", "You lost... the galaxy is lost.")
+	level_reached_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if end_vbox != null:
+		var retry_b := end_vbox.get_node_or_null("RetryBtn") as Button
+		var eject_b := end_vbox.get_node_or_null("EjectBtn") as Button
+		if retry_b != null:
+			retry_b.visible = false
+		if eject_b != null:
+			eject_b.text = _t("COMENZAR DE NUEVO", "START OVER")
+	final_score_label.text = _t("SCORE FINAL: %06d", "FINAL SCORE: %06d") % current_score
 	new_record_label.visible = is_new_record
 
-	if not won:
-		get_tree().create_timer(7.0).timeout.connect(func() -> void:
-			if is_inside_tree() and gameover_dimmer.visible:
-				request_exit()
-		)
+	get_tree().create_timer(7.0).timeout.connect(func() -> void:
+		if is_inside_tree() and gameover_dimmer.visible:
+			request_exit()
+	)
 
 func _add_shake(amount: float) -> void:
 	var jm: Node = get_node_or_null("/root/JuiceManager")
@@ -2801,7 +2796,7 @@ func _on_exit_pressed() -> void:
 	RetroAudio.play_ui_click()
 	RetroAudio.set_music_ducking(false)
 	_save_current_score()
-	if gameover_dimmer.visible and _end_screen_won:
+	if _end_screen_won and ((_victory_dimmer != null and _victory_dimmer.visible) or gameover_dimmer.visible):
 		is_active = false
 		minigame_completed.emit(true, current_score)
 	else:
@@ -3642,6 +3637,144 @@ var _story_caution_icon: TextureRect = null
 var _story_alert_label: Label = null
 var _story_power_label: Label = null
 var _story_warn_label: Label = null
+var _victory_dimmer: ColorRect = null
+var _victory_portrait: TextureRect = null
+var _victory_title_label: Label = null
+var _victory_desc_label: Label = null
+var _victory_score_label: Label = null
+var _victory_record_label: Label = null
+var _victory_retry_btn: Button = null
+var _victory_finish_btn: Button = null
+
+func _init_victory_overlay() -> void:
+	if _victory_dimmer != null or not hud_root:
+		return
+	_victory_dimmer = ColorRect.new()
+	_victory_dimmer.name = "VictoryDimmer"
+	_victory_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_victory_dimmer.color = BOSS_BG_COLORS[6]
+	_victory_dimmer.visible = false
+	_victory_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	hud_root.add_child(_victory_dimmer)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 0)
+	margin.add_theme_constant_override("margin_right", 0)
+	margin.add_theme_constant_override("margin_top", 0)
+	margin.add_theme_constant_override("margin_bottom", 36)
+	_victory_dimmer.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	margin.add_child(vbox)
+
+	_victory_portrait = TextureRect.new()
+	_victory_portrait.custom_minimum_size = Vector2(0.0, 220.0)
+	_victory_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_victory_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_victory_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_victory_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_victory_portrait.clip_contents = true
+	if ResourceLoader.exists("res://assets/nueva-interface/end_final.png"):
+		_victory_portrait.texture = load("res://assets/nueva-interface/end_final.png") as Texture2D
+	vbox.add_child(_victory_portrait)
+
+	var bottom_pad := MarginContainer.new()
+	bottom_pad.add_theme_constant_override("margin_left", 36)
+	bottom_pad.add_theme_constant_override("margin_right", 36)
+	vbox.add_child(bottom_pad)
+
+	var bottom_vbox := VBoxContainer.new()
+	bottom_vbox.add_theme_constant_override("separation", 8)
+	bottom_pad.add_child(bottom_vbox)
+
+	var desc_panel := PanelContainer.new()
+	var desc_style := StyleBoxFlat.new()
+	desc_style.bg_color = Color(0.05, 0.02, 0.12, 0.85)
+	desc_style.border_color = Color.WHITE
+	desc_style.set_border_width_all(2)
+	desc_style.set_corner_radius_all(8)
+	desc_style.set_content_margin_all(10)
+	desc_panel.add_theme_stylebox_override("panel", desc_style)
+	bottom_vbox.add_child(desc_panel)
+
+	var desc_vbox := VBoxContainer.new()
+	desc_vbox.add_theme_constant_override("separation", 5)
+	desc_panel.add_child(desc_vbox)
+
+	_victory_title_label = Label.new()
+	_victory_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_victory_title_label.add_theme_font_size_override("font_size", 11)
+	_victory_title_label.add_theme_color_override("font_color", COL_PISTACHIO)
+	desc_vbox.add_child(_victory_title_label)
+
+	_victory_desc_label = Label.new()
+	_victory_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_victory_desc_label.add_theme_font_size_override("font_size", 9)
+	_victory_desc_label.add_theme_color_override("font_color", Color.WHITE)
+	desc_vbox.add_child(_victory_desc_label)
+
+	_victory_score_label = Label.new()
+	_victory_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_score_label.add_theme_font_size_override("font_size", 10)
+	_victory_score_label.add_theme_color_override("font_color", COL_VANILLA)
+	desc_vbox.add_child(_victory_score_label)
+
+	_victory_record_label = Label.new()
+	_victory_record_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_record_label.add_theme_font_size_override("font_size", 9)
+	_victory_record_label.add_theme_color_override("font_color", COL_STRAWBERRY)
+	_victory_record_label.visible = false
+	desc_vbox.add_child(_victory_record_label)
+
+	_victory_retry_btn = Button.new()
+	_victory_retry_btn.custom_minimum_size = Vector2(0.0, 34.0)
+	var retry_style := StyleBoxFlat.new()
+	retry_style.bg_color = COL_STRAWBERRY.darkened(0.1)
+	retry_style.border_color = Color.WHITE
+	retry_style.set_border_width_all(2)
+	retry_style.set_corner_radius_all(8)
+	_victory_retry_btn.add_theme_stylebox_override("normal", retry_style)
+	_victory_retry_btn.add_theme_stylebox_override("hover", retry_style)
+	_victory_retry_btn.add_theme_stylebox_override("focus", retry_style)
+	_victory_retry_btn.add_theme_color_override("font_color", Color.WHITE)
+	_victory_retry_btn.add_theme_font_size_override("font_size", 11)
+	_victory_retry_btn.pressed.connect(_on_retry_pressed)
+	bottom_vbox.add_child(_victory_retry_btn)
+
+	_victory_finish_btn = Button.new()
+	_victory_finish_btn.custom_minimum_size = Vector2(0.0, 32.0)
+	var finish_style := StyleBoxFlat.new()
+	finish_style.bg_color = Color("#3D6F8E")
+	finish_style.border_color = Color.WHITE
+	finish_style.set_border_width_all(2)
+	finish_style.set_corner_radius_all(8)
+	_victory_finish_btn.add_theme_stylebox_override("normal", finish_style)
+	_victory_finish_btn.add_theme_stylebox_override("hover", finish_style)
+	_victory_finish_btn.add_theme_stylebox_override("focus", finish_style)
+	_victory_finish_btn.add_theme_color_override("font_color", Color.WHITE)
+	_victory_finish_btn.add_theme_font_size_override("font_size", 10)
+	_victory_finish_btn.pressed.connect(_on_exit_pressed)
+	bottom_vbox.add_child(_victory_finish_btn)
+
+func _show_victory_overlay(is_new_record: bool) -> void:
+	_init_victory_overlay()
+	if _victory_dimmer == null:
+		return
+	var es: bool = _is_es()
+	_victory_title_label.text = "¡FINAL FELIZ · GALAXIA A SALVO!" if es else "HAPPY ENDING · GALAXY SAVED!"
+	var end_story: String = String(STORY_DATA[6]["defeat"] if es else STORY_DATA_EN[6]["defeat"]).to_upper()
+	_victory_desc_label.text = end_story
+	_victory_score_label.text = (_t("SCORE FINAL: %06d", "FINAL SCORE: %06d")) % current_score
+	_victory_record_label.text = _t("¡NUEVO RÉCORD!", "NEW RECORD!")
+	_victory_record_label.visible = is_new_record
+	_victory_retry_btn.text = _t("VOLVER A JUGAR", "PLAY AGAIN")
+	_victory_finish_btn.text = _t("FINALIZAR", "FINISH")
+	_victory_dimmer.visible = true
+	_victory_retry_btn.grab_focus()
 
 func _show_story_card(lvl: int, is_intro: bool) -> void:
 	if not _story_dimmer:
