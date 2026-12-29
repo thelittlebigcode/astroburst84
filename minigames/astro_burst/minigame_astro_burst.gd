@@ -554,6 +554,7 @@ var continue_countdown: float = 10.0
 var _last_countdown_sec: int = 10
 
 var _has_touch_target: bool = false
+var _active_touch_idx: int = -1
 var _target_touch_pos: Vector2 = Vector2.ZERO
 var _touch_anchor_world: Vector2 = Vector2.ZERO
 var _ship_anchor_pos: Vector2 = Vector2.ZERO
@@ -607,10 +608,10 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if is_active and not is_dying and not is_continue_prompt:
+		if is_active and not is_dying and not is_continue_prompt and not is_story_card and not is_galaxy_map and not is_ship_select and not _is_end_screen_visible():
 			_toggle_pause(not is_paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if is_active and not is_paused and not is_dying and not is_continue_prompt and not is_ship_select and not _is_end_screen_visible():
+		if is_active and not is_paused and not is_dying and not is_continue_prompt and not is_story_card and not is_galaxy_map and not is_ship_select and not _is_end_screen_visible():
 			_toggle_pause(true)
 
 func _update_playfield_bounds() -> void:
@@ -715,7 +716,7 @@ func _on_ship_select_cancel_pressed() -> void:
 	ship_select_dimmer.visible = false
 	if _ship_select_for_continue:
 		_ship_select_for_continue = false
-		_show_continue_prompt()
+		_show_continue_prompt(false)
 	else:
 		request_exit()
 
@@ -762,6 +763,7 @@ func _start_selected_ship() -> void:
 		_hyper_burst_cd = 0.0
 		player_pos = Vector2((play_min.x + play_max.x) * 0.5, play_max.y - 52.0)
 		_has_touch_target = false
+		_active_touch_idx = -1
 		player_bullets.clear()
 		enemy_bullets.clear()
 		bouncing_lasers.clear()
@@ -813,6 +815,7 @@ func _reset_state() -> void:
 	player_pos = Vector2((play_min.x + play_max.x) * 0.5, play_max.y - 55.0)
 	player_tilt = 0.0
 	_has_touch_target = false
+	_active_touch_idx = -1
 	invuln_timer = 1.0
 	fire_timer = 0.0
 	spawn_timer = 0.8
@@ -825,6 +828,9 @@ func _reset_state() -> void:
 	_hyper_burst_cd = 0.0
 	is_ship_select = false
 	_ship_select_for_continue = false
+	is_story_card = false
+	if _story_dimmer != null:
+		_story_dimmer.visible = false
 	current_level = 1
 	level_time_left = 90.0
 	level_intro_timer = 0.0
@@ -853,6 +859,8 @@ func _reset_state() -> void:
 	powerups.clear()
 	special_prizes.clear()
 	particles.clear()
+	magma_blasts.clear()
+	nova_waves.clear()
 	fx.reset()
 	freeze_timer = 0.0
 	shield_timer = 0.0
@@ -886,6 +894,8 @@ func _start_level(lvl: int) -> void:
 	powerups.clear()
 	special_prizes.clear()
 	particles.clear()
+	magma_blasts.clear()
+	nova_waves.clear()
 	boss_box.visible = false
 	alarm_flash.visible = false
 	galaxy_map_dimmer.visible = false
@@ -949,15 +959,17 @@ func _input(event: InputEvent) -> void:
 				_on_test_level_pressed(target_lvl)
 			return
 
-	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not _is_end_screen_visible():
+	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not is_story_card and not is_galaxy_map and not _is_end_screen_visible():
 		_toggle_pause(not is_paused)
 		return
 
-	if not is_active or is_paused or is_dying or is_continue_prompt or is_ship_select:
+	if not is_active or is_paused or is_dying or is_continue_prompt or is_ship_select or is_story_card or is_galaxy_map:
 		return
 
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed and mb.position.y > 46.0:
 				_has_touch_target = true
@@ -968,33 +980,35 @@ func _input(event: InputEvent) -> void:
 					if graze_charge >= 100.0 and hyper_active_timer <= 0.0:
 						_activate_hyper_beam()
 				else:
-
 					_check_double_tap()
 			else:
-
 				_has_touch_target = false
 	elif event is InputEventMouseMotion and _has_touch_target:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		_update_relative_touch_target(mm.position)
 	elif event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		if st.pressed and st.position.y > 46.0:
-			_has_touch_target = true
-			_touch_anchor_world = _screen_to_world(st.position)
-			_ship_anchor_pos = player_pos
-			_target_touch_pos = player_pos
+			if _active_touch_idx == -1:
+				_active_touch_idx = st.index
+				_has_touch_target = true
+				_touch_anchor_world = _screen_to_world(st.position)
+				_ship_anchor_pos = player_pos
+				_target_touch_pos = player_pos
 			if st.double_tap:
 				if graze_charge >= 100.0 and hyper_active_timer <= 0.0:
 					_activate_hyper_beam()
 			else:
-
 				_check_double_tap()
-		else:
-
+		elif not st.pressed and st.index == _active_touch_idx:
+			_active_touch_idx = -1
 			_has_touch_target = false
 	elif event is InputEventScreenDrag and _has_touch_target:
 		var sd: InputEventScreenDrag = event as InputEventScreenDrag
-		_update_relative_touch_target(sd.position)
+		if sd.index == _active_touch_idx:
+			_update_relative_touch_target(sd.position)
 
 func _update_relative_touch_target(screen_pos: Vector2) -> void:
 	var cur_world: Vector2 = _screen_to_world(screen_pos)
@@ -1415,6 +1429,7 @@ func _clear_boss_rig() -> void:
 
 func _spawn_boss() -> void:
 	boss = BossData.new()
+	RetroAudio.play_boss_charge()
 	boss.level = current_level
 	boss.pos = Vector2((play_min.x + play_max.x) * 0.5, play_min.y - 48.0)
 	boss.target_pos = Vector2((play_min.x + play_max.x) * 0.5, play_min.y + 100.0)
@@ -1678,6 +1693,7 @@ func _trigger_boss_special() -> void:
 	var origin: Vector2 = boss.pos + Vector2(0, 20.0)
 	if boss_rig != null:
 		boss_rig.trigger_recoil()
+	RetroAudio.play_boss_shot()
 	match boss.level:
 		1:
 			for ang_off in [-0.85, 0.0, 0.85]:
@@ -1753,6 +1769,7 @@ func _fire_boss_pattern() -> void:
 	boss.fire_timer = (base_cd * 0.72) if low_hp else base_cd
 	if boss_rig != null:
 		boss_rig.trigger_recoil()
+	RetroAudio.play_boss_shot()
 
 	match boss.level:
 		1:
@@ -1863,6 +1880,9 @@ func _defeat_boss() -> void:
 	meteor_fx.clear()
 	meteor_spawn_timer = 3.5
 	player_bullets.clear()
+	powerups.clear()
+	special_prizes.clear()
+	nova_waves.clear()
 	hyper_active_timer = 0.0
 
 	add_score(2000 * current_level)
@@ -2276,30 +2296,30 @@ func _update_special_prizes(delta: float) -> void:
 
 func _collect_special_prize(sp: SpecialPrizeData) -> void:
 	var stype: SpecialType = sp.get_current_type()
-	RetroAudio.play_powerup()
 	Haptics.pulse_heavy()
 	add_score(300)
 
 	match stype:
 		SpecialType.FREEZE:
 			freeze_timer = 4.5
+			RetroAudio.play_freeze()
 			_show_banner(_t("¡TIEMPO CONGELADO!\n(4.5s)", "TIME FREEZE!\n(4.5s)"), COL_SKY, 1.3, 14)
 			_spawn_explosion(sp.pos, COL_SKY, 18)
 		SpecialType.BOMB:
 			bomb_flash_timer = 0.45
 			_add_shake(0.75)
-			RetroAudio.play_explosion()
+			RetroAudio.play_bomb()
 			_show_banner(_t("¡BOMBA NOVA!", "NOVA BOMB!"), COL_STRAWBERRY, 1.2, 16)
 			nova_waves.append({"pos": sp.pos, "radius": 12.0, "max_r": 480.0, "boss_hit": false})
 		SpecialType.SHIELD:
 			shield_timer = 5.0
+			RetroAudio.play_shield()
 			_show_banner(_t("¡CAMPO DE FUERZA!\n(5 SEGUNDOS)", "FORCE FIELD!\n(5 SECONDS)"), COL_PISTACHIO, 1.3, 14)
 			_spawn_explosion(sp.pos, COL_PISTACHIO, 18)
 
 	_update_hud()
 
 func _collect_powerup(pu: PowerUpData) -> void:
-	RetroAudio.play_powerup()
 	Haptics.pulse_medium()
 	add_score(150)
 
@@ -2311,25 +2331,35 @@ func _collect_powerup(pu: PowerUpData) -> void:
 					beam_tier += 1
 					weapon_items = 0
 					beam_timer = 20.0 if beam_tier == 1 else (16.0 if beam_tier == 2 else 12.0)
+					RetroAudio.play_weapon_up()
 					_show_banner(_t("¡NIVEL DE ARMA %d!", "WEAPON LEVEL %d!") % beam_tier, COL_SKY if beam_tier < 3 else COL_STRAWBERRY, 1.1, 14)
 				else:
+					RetroAudio.play_powerup()
 					_show_banner(_t("ARMA %d (%d/3)", "WEAPON %d (%d/3)") % [beam_tier + 1, weapon_items], COL_SKY, 0.7, 11)
 			else:
 				beam_timer = minf(15.0, beam_timer + 3.0)
+				RetroAudio.play_powerup()
 				_show_banner(_t("+3s NIVEL 3!", "+3s LEVEL 3!"), COL_STRAWBERRY, 0.7, 12)
 			_spawn_explosion(pu.pos, COL_STRAWBERRY, 10)
 		PowerUpType.HEAL:
 			if player_hp < MAX_HP:
 				player_hp = mini(MAX_HP, player_hp + HEAL_AMOUNT)
 				life_bar_timer = 3.0
+				RetroAudio.play_heal()
 				_show_banner(_t("+%d VIDA!", "+%d HP!") % HEAL_AMOUNT, COL_PISTACHIO, 0.9, 13)
 			else:
 
 				add_score(250)
+				RetroAudio.play_powerup()
 				_show_banner(_t("MAX VIDA +250", "MAX HP +250"), COL_PISTACHIO, 0.8, 12)
 			_spawn_explosion(pu.pos, COL_PISTACHIO, 10)
 		PowerUpType.ENERGY:
+			var was_ready: bool = graze_charge >= 100.0
 			graze_charge = minf(100.0, graze_charge + 35.0)
+			if not was_ready and graze_charge >= 100.0:
+				RetroAudio.play_hyper_ready()
+			else:
+				RetroAudio.play_powerup()
 			_show_banner(_t("+35% ENERGÍA!", "+35% ENERGY!"), COL_SKY, 0.8, 12)
 			_spawn_explosion(pu.pos, COL_SKY, 10)
 
@@ -2454,9 +2484,13 @@ func _update_enemy_bullets(delta: float) -> void:
 			b.grazed = true
 			add_score(25 * fx.multiplier())
 			fx.combo_left = fx.COMBO_WINDOW if fx.combo > 0 else 0.0
+			var was_ready: bool = graze_charge >= 100.0
 			graze_charge = minf(100.0, graze_charge + 14.0)
 			_spawn_explosion(b.pos, COL_SKY, 4)
-			RetroAudio.play_graze()
+			if not was_ready and graze_charge >= 100.0:
+				RetroAudio.play_hyper_ready()
+			else:
+				RetroAudio.play_graze()
 			Haptics.pulse_light()
 			_update_hud()
 
@@ -2582,15 +2616,19 @@ func _trigger_slowmo_death() -> void:
 
 func _on_death_explosion_finished() -> void:
 	if continues_left > 0:
-		_show_continue_prompt()
+		_show_continue_prompt(true)
 	else:
 		_show_end_screen(false)
 
-func _show_continue_prompt() -> void:
+func _show_continue_prompt(reset_timer: bool = true) -> void:
 	is_continue_prompt = true
-	continue_countdown = 10.0
-	_last_countdown_sec = 10
-	countdown_label.text = "10"
+	if reset_timer:
+		continue_countdown = 10.0
+		_last_countdown_sec = 10
+		countdown_label.text = "10"
+	else:
+		_last_countdown_sec = int(ceilf(continue_countdown))
+		countdown_label.text = str(_last_countdown_sec)
 	continues_left_label.text = _t("CONTINUACIONES: %d / %d", "CONTINUES: %d / %d") % [continues_left, MAX_CONTINUES]
 	continue_score_label.text = "SCORE: %06d" % current_score
 	continue_dimmer.visible = true
@@ -2603,7 +2641,7 @@ func _toggle_pause(pause: bool) -> void:
 	Haptics.pulse_light()
 
 func _on_pause_pressed() -> void:
-	if is_active and not is_dying and not is_continue_prompt:
+	if is_active and not is_dying and not is_continue_prompt and not is_story_card and not is_galaxy_map:
 		_toggle_pause(not is_paused)
 
 func _on_resume_pressed() -> void:
@@ -2651,7 +2689,7 @@ func on_game_end(won: bool) -> void:
 		SaveManager.update_high_score("astro_burst", current_score)
 
 	if won:
-		RetroAudio.play_insert_jingle()
+		RetroAudio.play_victory()
 		gameover_dimmer.visible = false
 		_show_victory_overlay(is_new_record)
 		return
@@ -2673,9 +2711,10 @@ func on_game_end(won: bool) -> void:
 		var retry_b := end_vbox.get_node_or_null("RetryBtn") as Button
 		var eject_b := end_vbox.get_node_or_null("EjectBtn") as Button
 		if retry_b != null:
-			retry_b.visible = false
+			retry_b.visible = true
+			retry_b.text = _t("COMENZAR DE NUEVO", "START OVER")
 		if eject_b != null:
-			eject_b.text = _t("COMENZAR DE NUEVO", "START OVER")
+			eject_b.text = _t("MENÚ PRINCIPAL", "MAIN MENU")
 	final_score_label.text = _t("SCORE FINAL: %06d", "FINAL SCORE: %06d") % current_score
 	new_record_label.visible = is_new_record
 
@@ -2788,6 +2827,7 @@ func _on_retry_pressed() -> void:
 	Haptics.pulse_medium()
 	RetroAudio.play_ui_click()
 	RetroAudio.set_music_ducking(false)
+	_save_current_score()
 	reset_minigame()
 	start_minigame()
 
@@ -3818,16 +3858,22 @@ func _show_story_card(lvl: int, is_intro: bool) -> void:
 
 	var full_txt: String = String(data.get("intro" if is_intro else "defeat", ""))
 	var split_idx: int = full_txt.find("¡")
-	if split_idx == -1:
-		split_idx = full_txt.find("!")
-	if split_idx > 0 and _story_warn_label:
-		_story_text_label.text = full_txt.substr(0, split_idx).strip_edges().to_upper()
-		_story_warn_label.text = full_txt.substr(split_idx).strip_edges().to_upper()
-		_story_warn_label.visible = true
+	var top_txt: String = full_txt
+	var warn_txt: String = ""
+	if split_idx > 0:
+		top_txt = full_txt.substr(0, split_idx).strip_edges()
+		warn_txt = full_txt.substr(split_idx).strip_edges()
 	else:
-		_story_text_label.text = full_txt.to_upper()
-		if _story_warn_label:
-			_story_warn_label.visible = false
+		var dot_idx: int = full_txt.rfind(". ")
+		if dot_idx > 0:
+			top_txt = full_txt.substr(0, dot_idx + 1).strip_edges()
+			warn_txt = full_txt.substr(dot_idx + 2).strip_edges()
+	_story_text_label.text = top_txt.to_upper()
+	if not warn_txt.is_empty() and _story_warn_label:
+		_story_warn_label.text = warn_txt.to_upper()
+		_story_warn_label.visible = true
+	elif _story_warn_label:
+		_story_warn_label.visible = false
 
 	var img_path: String = "res://assets/nueva-interface/%d-fondo-jefe-level%d.png" % [lvl, lvl] if is_intro else "res://assets/nueva-interface/%d-fondo-jefe-level%d_defeat.png" % [lvl, lvl]
 	if ResourceLoader.exists(img_path):

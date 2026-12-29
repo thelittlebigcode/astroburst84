@@ -269,6 +269,13 @@ func _on_starfield_draw() -> void:
 		var p := Vector2(float(s["pos"].x), float(s["pos"].y) * h)
 		starfield_canvas.draw_rect(Rect2(p, Vector2(sz, sz)), col)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and active_minigame == null:
+		if settings_dimmer.visible:
+			_on_settings_close_pressed()
+		else:
+			_on_exit_game_pressed()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if active_minigame != null or is_transitioning:
 		return
@@ -535,8 +542,8 @@ func _on_minigame_exit_requested() -> void:
 
 func _record_score(score: int) -> void:
 	var cart_id: String = CARTRIDGES[current_index]["id"]
-	if SaveManager.update_high_score(cart_id, score):
-		high_scores[cart_id] = score
+	SaveManager.update_high_score(cart_id, score)
+	high_scores[cart_id] = SaveManager.get_high_score(cart_id)
 
 func _exit_active_minigame() -> void:
 	RetroAudio.stop_cartridge_music()

@@ -46,7 +46,7 @@ func _apply_shake(delta: float) -> void:
 ## Pausa casi total del motor durante milisegundos para enfatizar un impacto fuerte
 func hit_stop(duration: float = 0.06, time_scale: float = 0.02) -> void:
 	Engine.time_scale = time_scale
-	await get_tree().create_timer(duration * time_scale, true, false, true).timeout
+	await get_tree().create_timer(duration, true, false, true).timeout
 	Engine.time_scale = 1.0
 
 ## Efecto de flash blanco en un nodo visual

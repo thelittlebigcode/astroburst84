@@ -162,8 +162,7 @@ func play_sfx_by_name(sfx_name: String, volume_db: float = 0.0, vary_pitch: bool
 	p.play()
 
 func _play_sfx(wav: AudioStreamWAV, volume_db: float = 0.0, vary_pitch: bool = true) -> void:
-	return
-	if wav == null or sfx_pool.is_empty():
+	if is_sound_muted or wav == null or sfx_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
 	for _k in range(sfx_pool.size()):
@@ -178,7 +177,11 @@ func _play_sfx(wav: AudioStreamWAV, volume_db: float = 0.0, vary_pitch: bool = t
 	p.play()
 
 func play_tv_static() -> void:
-	_play_sfx(sfx_static_wav)
+	if is_sound_muted:
+		return
+	if sfx_static_wav == null:
+		_build_all_sfx()
+	_play_sfx(sfx_static_wav, -8.0, false)
 
 func play_ui_click() -> void:
 	if is_sound_muted:
