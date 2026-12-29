@@ -85,6 +85,7 @@ func _ready() -> void:
 	if crt_overlay:
 		crt_overlay.visible = crt_enabled
 	RetroAudio.set_music_muted(SaveManager.music_muted)
+	RetroAudio.set_sound_muted(SaveManager.sound_muted)
 	_init_scores()
 	_update_cartridge_display(false)
 	_update_music_switch_visual()
@@ -379,7 +380,7 @@ func _on_music_switch_pressed() -> void:
 	_update_music_switch_visual()
 
 func _update_music_switch_visual() -> void:
-	var active: bool = not RetroAudio.is_music_muted
+	var active: bool = not (RetroAudio.is_music_muted or RetroAudio.is_sound_muted)
 	var bg: StyleBoxFlat = music_switch_btn.get_theme_stylebox("normal") as StyleBoxFlat
 	if bg:
 		bg.bg_color = Color(1.0, 0.3020, 0.4275, 1.0) if active else Color(0.3608, 0.8824, 0.9020, 0.5)
@@ -404,7 +405,12 @@ func _on_settings_close_pressed() -> void:
 	settings_dimmer.visible = false
 
 func _on_settings_sound_pressed() -> void:
-	_on_music_switch_pressed()
+	Haptics.pulse_light()
+	var muted: bool = RetroAudio.toggle_sound_mute()
+	SaveManager.set_sound_muted(muted)
+	if not muted:
+		RetroAudio.play_ui_click()
+	_update_music_switch_visual()
 	_update_settings_ui()
 
 func _on_settings_crt_pressed() -> void:
@@ -469,7 +475,7 @@ func _on_settings_reset_score_pressed() -> void:
 
 func _update_settings_ui() -> void:
 	var is_es: bool = TranslationServer.get_locale().begins_with("es")
-	var active: bool = not RetroAudio.is_music_muted
+	var active: bool = not RetroAudio.is_sound_muted
 	if is_es:
 		sound_toggle_btn.text = "SONIDO: SI" if active else "SONIDO: NO"
 		crt_toggle_btn.text = "MODO CRT: SI" if crt_enabled else "MODO CRT: NO"

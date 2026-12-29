@@ -28,6 +28,7 @@ var _sfx_clock_fire_wav: AudioStreamWAV
 var _sfx_clock_bounce_wav: AudioStreamWAV
 
 var is_music_muted: bool = false
+var is_sound_muted: bool = false
 var _current_music_path: String = ""
 var _pending_music_path: String = ""
 var _web_audio_unlocked: bool = false
@@ -81,7 +82,7 @@ func play_cartridge_music(music_path: String, force_restart: bool = false) -> vo
 	_pending_music_path = music_path
 	music_player.stream = stream
 	music_player.volume_db = linear_to_db(0.5)
-	if not is_music_muted:
+	if not is_music_muted and not is_sound_muted:
 		music_player.play()
 
 func stop_cartridge_music() -> void:
@@ -93,17 +94,38 @@ func stop_cartridge_music() -> void:
 
 func set_music_muted(muted: bool) -> void:
 	is_music_muted = muted
+	var effective_mute: bool = is_music_muted or is_sound_muted
 	var bus_idx: int = AudioServer.get_bus_index(&"Music")
 	if bus_idx >= 0:
-		AudioServer.set_bus_mute(bus_idx, is_music_muted)
-	if is_music_muted and music_player.playing:
+		AudioServer.set_bus_mute(bus_idx, effective_mute)
+	if effective_mute and music_player.playing:
 		music_player.stop()
-	elif not is_music_muted and not _current_music_path.is_empty() and not music_player.playing:
+	elif not effective_mute and not _current_music_path.is_empty() and not music_player.playing:
 		music_player.play()
 
 func toggle_music_mute() -> bool:
 	set_music_muted(not is_music_muted)
 	return is_music_muted
+
+func set_sound_muted(muted: bool) -> void:
+	is_sound_muted = muted
+	for bus_name in [&"SFX", &"UI"]:
+		var bus_idx: int = AudioServer.get_bus_index(bus_name)
+		if bus_idx >= 0:
+			AudioServer.set_bus_mute(bus_idx, is_sound_muted)
+	if is_sound_muted:
+		if hyper_player and hyper_player.playing:
+			hyper_player.stop()
+		if ui_player and ui_player.playing:
+			ui_player.stop()
+		for p in sfx_pool:
+			if p.playing:
+				p.stop()
+	set_music_muted(is_music_muted)
+
+func toggle_sound_mute() -> bool:
+	set_sound_muted(not is_sound_muted)
+	return is_sound_muted
 
 func set_music_ducking(ducked: bool) -> void:
 	music_player.volume_db = linear_to_db(0.25) if ducked else linear_to_db(0.5)
@@ -122,6 +144,8 @@ func _get_sfx_stream(sfx_name: String) -> AudioStream:
 	return null
 
 func play_sfx_by_name(sfx_name: String, volume_db: float = 0.0, vary_pitch: bool = true) -> void:
+	if is_sound_muted:
+		return
 	var st: AudioStream = _get_sfx_stream(sfx_name)
 	if st == null or sfx_pool.is_empty():
 		return
@@ -157,6 +181,8 @@ func play_tv_static() -> void:
 	_play_sfx(sfx_static_wav)
 
 func play_ui_click() -> void:
+	if is_sound_muted:
+		return
 	var st: AudioStream = _get_sfx_stream("ui_click")
 	if st:
 		ui_player.stream = st
@@ -167,6 +193,8 @@ func play_pause() -> void:
 	play_sfx_by_name("pause", -4.0, false)
 
 func play_insert_jingle() -> void:
+	if is_sound_muted:
+		return
 	var st: AudioStream = _get_sfx_stream("insert_coin")
 	if st:
 		ui_player.stream = st
@@ -204,6 +232,8 @@ func play_boss_shot() -> void:
 	play_sfx_by_name("boss_shot", -5.0, true)
 
 func play_boss_beam() -> void:
+	if is_sound_muted:
+		return
 	var p: String = "res://assets/sfx/laser.mp3"
 	if ResourceLoader.exists(p):
 		var st: AudioStream = load(p) as AudioStream
@@ -235,6 +265,8 @@ func play_hit() -> void:
 	play_sfx_by_name("hit", -4.0, true)
 
 func play_hyper_beam(ship_id: int = 1) -> void:
+	if is_sound_muted:
+		return
 	var id: int = clampi(ship_id, 1, 3)
 	for base_dir in ["res://assets/sfx/", "res://assets/music/"]:
 		var p: String = "%shyper_ship_%d.mp3" % [base_dir, id]
@@ -297,7 +329,7 @@ func play_boss_warning() -> void:
 	play_sfx_by_name("boss_warning", -4.0, false)
 
 func _play_pool_stream(st: AudioStream, volume_db: float, min_pitch: float, max_pitch: float) -> void:
-	if st == null or sfx_pool.is_empty():
+	if is_sound_muted or st == null or sfx_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = sfx_pool[_sfx_pool_idx]
 	for _k in range(sfx_pool.size()):

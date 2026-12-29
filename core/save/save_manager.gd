@@ -12,6 +12,7 @@ var high_scores: Dictionary = {
 }
 var crt_enabled: bool = true
 var music_muted: bool = false
+var sound_muted: bool = false
 var language: String = ""
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func load_data() -> void:
 
 	crt_enabled = bool(cfg.get_value("settings", "crt_enabled", true))
 	music_muted = bool(cfg.get_value("settings", "music_muted", false))
+	sound_muted = bool(cfg.get_value("settings", "sound_muted", false))
 	language = String(cfg.get_value("settings", "language", ""))
 
 func save_data() -> void:
@@ -37,6 +39,7 @@ func save_data() -> void:
 
 	cfg.set_value("settings", "crt_enabled", crt_enabled)
 	cfg.set_value("settings", "music_muted", music_muted)
+	cfg.set_value("settings", "sound_muted", sound_muted)
 	cfg.set_value("settings", "language", language)
 	cfg.save(SAVE_PATH)
 
@@ -62,6 +65,10 @@ func set_crt_enabled(enabled: bool) -> void:
 
 func set_music_muted(muted: bool) -> void:
 	music_muted = muted
+	save_data()
+
+func set_sound_muted(muted: bool) -> void:
+	sound_muted = muted
 	save_data()
 
 func set_language(lang: String) -> void:
