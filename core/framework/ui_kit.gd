@@ -5,6 +5,83 @@ const SHOW_TEST_TOOLS := false # true para ver los botones de prueba de jefes y 
 const ACCENT := Color("#ffb84c")
 var armed := {}
 
+static func build_pixel_checkbox_tex(checked: bool) -> ImageTexture:
+	var img := Image.create(18, 18, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var border := Color(0.9686, 0.9451, 0.8902, 1.0)
+	var bg := Color(0.1686, 0.0980, 0.2392, 1.0)
+	var fill := Color(0.3608, 0.8824, 0.9020, 1.0)
+	var check_c := Color(1.0, 0.9608, 0.8392, 1.0)
+	for y in range(18):
+		for x in range(18):
+			if x < 2 or x >= 16 or y < 2 or y >= 16:
+				img.set_pixel(x, y, border)
+			else:
+				img.set_pixel(x, y, fill if checked else bg)
+	if checked:
+		var pts: Array[Vector2i] = [
+			Vector2i(4, 9), Vector2i(5, 10), Vector2i(6, 11), Vector2i(7, 12),
+			Vector2i(8, 11), Vector2i(9, 10), Vector2i(10, 9), Vector2i(11, 8), Vector2i(12, 7), Vector2i(13, 6),
+			Vector2i(4, 10), Vector2i(5, 11), Vector2i(6, 12), Vector2i(7, 13),
+			Vector2i(8, 12), Vector2i(9, 11), Vector2i(10, 10), Vector2i(11, 9), Vector2i(12, 8), Vector2i(13, 7)
+		]
+		for p in pts:
+			img.set_pixel(p.x, p.y, check_c)
+	return ImageTexture.create_from_image(img)
+
+static func build_pixel_grabber_tex() -> ImageTexture:
+	var img := Image.create(12, 18, false, Image.FORMAT_RGBA8)
+	var border := Color(0.9686, 0.9451, 0.8902, 1.0)
+	var core := Color(1.0, 0.7216, 0.2980, 1.0)
+	for y in range(18):
+		for x in range(12):
+			var is_edge: bool = x < 2 or x >= 10 or y < 2 or y >= 16
+			img.set_pixel(x, y, border if is_edge else core)
+	return ImageTexture.create_from_image(img)
+
+static func style_settings_controls(checks: Array, sliders: Array) -> void:
+	var tex_on: ImageTexture = build_pixel_checkbox_tex(true)
+	var tex_off: ImageTexture = build_pixel_checkbox_tex(false)
+	var box_bg := StyleBoxFlat.new()
+	box_bg.bg_color = Color(0.11, 0.06, 0.17, 0.9)
+	box_bg.border_color = Color(0.3608, 0.8824, 0.9020, 0.65)
+	box_bg.set_border_width_all(1)
+	box_bg.set_corner_radius_all(4)
+	box_bg.set_content_margin_all(6)
+	for cb in checks:
+		if cb == null:
+			continue
+		cb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		cb.add_theme_icon_override("checked", tex_on)
+		cb.add_theme_icon_override("unchecked", tex_off)
+		cb.add_theme_stylebox_override("normal", box_bg)
+		cb.add_theme_stylebox_override("hover", box_bg)
+		cb.add_theme_stylebox_override("pressed", box_bg)
+		cb.add_theme_stylebox_override("focus", box_bg)
+		cb.add_theme_color_override("font_color", Color(0.9686, 0.9451, 0.8902, 1.0))
+		cb.add_theme_font_size_override("font_size", 9)
+
+	var grabber_tex: ImageTexture = build_pixel_grabber_tex()
+	var track_bg := StyleBoxFlat.new()
+	track_bg.bg_color = Color(0.11, 0.06, 0.17, 1.0)
+	track_bg.border_color = Color(0.3608, 0.8824, 0.9020, 0.6)
+	track_bg.set_border_width_all(1)
+	track_bg.content_margin_top = 4
+	track_bg.content_margin_bottom = 4
+	var track_fill := StyleBoxFlat.new()
+	track_fill.bg_color = Color(0.3608, 0.8824, 0.9020, 1.0)
+	track_fill.content_margin_top = 4
+	track_fill.content_margin_bottom = 4
+	for sl in sliders:
+		if sl == null:
+			continue
+		sl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sl.add_theme_icon_override("grabber", grabber_tex)
+		sl.add_theme_icon_override("grabber_highlight", grabber_tex)
+		sl.add_theme_stylebox_override("slider", track_bg)
+		sl.add_theme_stylebox_override("grabber_area", track_fill)
+		sl.add_theme_stylebox_override("grabber_area_highlight", track_fill)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup.call_deferred()

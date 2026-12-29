@@ -618,7 +618,10 @@ text = "SALIR DEL JUEGO"
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="SettingsDimmer" type="ColorRect" parent="." unique_id=80953196]
+[node name="SettingsLayer" type="CanvasLayer" parent="."]
+layer = 95
+
+[node name="SettingsDimmer" type="ColorRect" parent="SettingsLayer" unique_id=80953196]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -628,7 +631,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.01, 0.02, 0.06, 0.92)
 
-[node name="Center" type="CenterContainer" parent="SettingsDimmer" unique_id=1831434961]
+[node name="Center" type="CenterContainer" parent="SettingsLayer/SettingsDimmer" unique_id=1831434961]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -636,65 +639,87 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="SettingsDimmer/Center" unique_id=1628308070]
+[node name="Panel" type="PanelContainer" parent="SettingsLayer/SettingsDimmer/Center" unique_id=1628308070]
 custom_minimum_size = Vector2(270, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_settings_panel")
 
-[node name="VBox" type="VBoxContainer" parent="SettingsDimmer/Center/Panel" unique_id=1645547527]
+[node name="VBox" type="VBoxContainer" parent="SettingsLayer/SettingsDimmer/Center/Panel" unique_id=1645547527]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="SettingsDimmer/Center/Panel/VBox" unique_id=658289258]
+[node name="Title" type="Label" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox" unique_id=658289258]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.7216, 0.298, 1)
 theme_override_font_sizes/font_size = 14
 text = "CONFIGURACIÓN"
 horizontal_alignment = 1
 
-[node name="SoundToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=1158157606]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
-text = "SONIDO: SI"
-
-[node name="MusicVolBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+[node name="SoundCheck" type="CheckBox" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox" unique_id=1158157606]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+button_pressed = true
+text = "SONIDO"
+
+[node name="MusicVolBox" type="VBoxContainer" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="MusicVolLabel" type="Label" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox/MusicVolBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.9451, 0.8902, 1)
+theme_override_font_sizes/font_size = 9
 text = "VOL. MÚSICA: 100%"
 
-[node name="SfxVolBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
-custom_minimum_size = Vector2(0, 32)
+[node name="MusicVolSlider" type="HSlider" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox/MusicVolBox"]
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="SfxVolBox" type="VBoxContainer" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SfxVolLabel" type="Label" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox/SfxVolBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.9451, 0.8902, 1)
+theme_override_font_sizes/font_size = 9
 text = "VOL. SFX: 100%"
 
-[node name="HapticsToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox"]
+[node name="SfxVolSlider" type="HSlider" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox/SfxVolBox"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="HapticsCheck" type="CheckBox" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
-text = "VIBRACIÓN: SI"
+button_pressed = true
+text = "VIBRACIÓN"
 
-[node name="CrtToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=1756413830]
-custom_minimum_size = Vector2(0, 38)
+[node name="CrtCheck" type="CheckBox" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox" unique_id=1756413830]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
-text = "MODO CRT: SI"
+button_pressed = true
+text = "MODO CRT"
 
-[node name="LangToggleBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=46132684]
+[node name="LangToggleBtn" type="Button" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox" unique_id=46132684]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
 text = "IDIOMA: ESPAÑOL"
 
-[node name="ResetScoreBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=1507621698]
+[node name="ResetScoreBtn" type="Button" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox" unique_id=1507621698]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_play_btn")
 text = "RESETEAR PUNTAJE"
 
-[node name="CloseSettingsBtn" type="Button" parent="SettingsDimmer/Center/Panel/VBox" unique_id=450639884]
+[node name="CloseSettingsBtn" type="Button" parent="SettingsLayer/SettingsDimmer/Center/Panel/VBox" unique_id=450639884]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_nav_btn")
@@ -718,11 +743,13 @@ mouse_filter = 2
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/PlayButton" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/ExitButton" to="." method="_on_exit_game_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/SoundToggleBtn" to="." method="_on_settings_sound_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/MusicVolBtn" to="." method="_on_settings_music_vol_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/SfxVolBtn" to="." method="_on_settings_sfx_vol_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/HapticsToggleBtn" to="." method="_on_settings_haptics_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CrtToggleBtn" to="." method="_on_settings_crt_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/LangToggleBtn" to="." method="_on_settings_lang_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/ResetScoreBtn" to="." method="_on_settings_reset_score_pressed"]
-[connection signal="pressed" from="SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn" to="." method="_on_settings_close_pressed"]
+[connection signal="toggled" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/SoundCheck" to="." method="_on_settings_sound_toggled"]
+[connection signal="value_changed" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/MusicVolBox/MusicVolSlider" to="." method="_on_settings_music_vol_changed"]
+[connection signal="drag_ended" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/MusicVolBox/MusicVolSlider" to="." method="_on_settings_music_vol_drag_ended"]
+[connection signal="value_changed" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/SfxVolBox/SfxVolSlider" to="." method="_on_settings_sfx_vol_changed"]
+[connection signal="drag_ended" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/SfxVolBox/SfxVolSlider" to="." method="_on_settings_sfx_vol_drag_ended"]
+[connection signal="toggled" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/HapticsCheck" to="." method="_on_settings_haptics_toggled"]
+[connection signal="toggled" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/CrtCheck" to="." method="_on_settings_crt_toggled"]
+[connection signal="pressed" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/LangToggleBtn" to="." method="_on_settings_lang_pressed"]
+[connection signal="pressed" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/ResetScoreBtn" to="." method="_on_settings_reset_score_pressed"]
+[connection signal="pressed" from="SettingsLayer/SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn" to="." method="_on_settings_close_pressed"]

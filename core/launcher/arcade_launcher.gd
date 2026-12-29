@@ -53,16 +53,18 @@ const CARTRIDGES: Array[Dictionary] = [
 @onready var settings_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/SettingsButton
 @onready var exit_button: Button = $SafeAreaRoot/LauncherUI/MainVBox/ActionButtons/ExitButton
 @onready var starfield_canvas: Control = $StarfieldCanvas
-@onready var settings_dimmer: ColorRect = $SettingsDimmer
-@onready var settings_title_label: Label = $SettingsDimmer/Center/Panel/VBox/Title
-@onready var sound_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/SoundToggleBtn
-@onready var music_vol_btn: Button = $SettingsDimmer/Center/Panel/VBox/MusicVolBtn
-@onready var sfx_vol_btn: Button = $SettingsDimmer/Center/Panel/VBox/SfxVolBtn
-@onready var haptics_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/HapticsToggleBtn
-@onready var crt_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/CrtToggleBtn
-@onready var lang_toggle_btn: Button = $SettingsDimmer/Center/Panel/VBox/LangToggleBtn
-@onready var reset_score_btn: Button = $SettingsDimmer/Center/Panel/VBox/ResetScoreBtn
-@onready var close_settings_btn: Button = $SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn
+@onready var settings_dimmer: ColorRect = $SettingsLayer/SettingsDimmer
+@onready var settings_title_label: Label = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/Title
+@onready var sound_check: CheckBox = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/SoundCheck
+@onready var music_vol_label: Label = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/MusicVolBox/MusicVolLabel
+@onready var music_vol_slider: HSlider = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/MusicVolBox/MusicVolSlider
+@onready var sfx_vol_label: Label = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/SfxVolBox/SfxVolLabel
+@onready var sfx_vol_slider: HSlider = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/SfxVolBox/SfxVolSlider
+@onready var haptics_check: CheckBox = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/HapticsCheck
+@onready var crt_check: CheckBox = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/CrtCheck
+@onready var lang_toggle_btn: Button = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/LangToggleBtn
+@onready var reset_score_btn: Button = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/ResetScoreBtn
+@onready var close_settings_btn: Button = $SettingsLayer/SettingsDimmer/Center/Panel/VBox/CloseSettingsBtn
 @onready var crt_overlay: ColorRect = $CRTLayer/CRTOverlay
 
 var crt_enabled: bool = true
@@ -83,6 +85,7 @@ func _ready() -> void:
 	_init_locale()
 	_apply_safe_area()
 	_setup_retro_icons()
+	_setup_settings_controls()
 	_init_menu_stars()
 	crt_enabled = SaveManager.crt_enabled
 	if crt_overlay:
@@ -317,10 +320,10 @@ func _on_starfield_draw() -> void:
 		starfield_canvas.draw_rect(Rect2(p, Vector2(sz, sz)), col)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and active_minigame == null:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if settings_dimmer.visible:
 			_on_settings_close_pressed()
-		else:
+		elif active_minigame == null and not is_transitioning:
 			_on_exit_game_pressed()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -333,6 +336,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_next_pressed()
 	elif event.is_action_pressed("ui_accept"):
 		_on_play_pressed()
+
+func _setup_settings_controls() -> void:
+	preload("res://core/framework/ui_kit.gd").style_settings_controls(
+		[sound_check, haptics_check, crt_check],
+		[music_vol_slider, sfx_vol_slider]
+	)
 
 func _setup_retro_icons() -> void:
 	var sky: Color = Color(0.4980, 0.6863, 0.7686, 1.0)     # #7FAFC4
@@ -454,67 +463,82 @@ func _on_exit_game_pressed() -> void:
 func _on_settings_pressed() -> void:
 	Haptics.pulse_light()
 	RetroAudio.play_ui_click()
+	if lang_toggle_btn:
+		lang_toggle_btn.visible = true
+	if reset_score_btn:
+		reset_score_btn.visible = true
 	_update_settings_ui()
 	settings_dimmer.visible = true
+
+func open_in_game_settings() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	if lang_toggle_btn:
+		lang_toggle_btn.visible = false
+	if reset_score_btn:
+		reset_score_btn.visible = false
+	_update_settings_ui()
+	settings_dimmer.visible = true
+
+func is_settings_open() -> bool:
+	return settings_dimmer != null and settings_dimmer.visible
 
 func _on_settings_close_pressed() -> void:
 	Haptics.pulse_light()
 	RetroAudio.play_ui_click()
 	settings_dimmer.visible = false
 
-func _on_settings_sound_pressed() -> void:
+func _on_settings_sound_toggled(toggled_on: bool) -> void:
 	Haptics.pulse_light()
-	var muted: bool = RetroAudio.toggle_sound_mute()
+	var muted: bool = not toggled_on
+	RetroAudio.set_sound_muted(muted)
 	SaveManager.set_sound_muted(muted)
 	if not muted:
 		RetroAudio.play_ui_click()
 	_update_music_switch_visual()
 	_update_settings_ui()
 
-func _next_vol_step(cur: float) -> float:
-	var pct: int = int(round(cur * 100.0))
-	if pct >= 100:
-		return 0.75
-	if pct >= 75:
-		return 0.50
-	if pct >= 50:
-		return 0.25
-	if pct >= 25:
-		return 0.0
-	return 1.0
+func _on_settings_music_vol_changed(val: float) -> void:
+	RetroAudio.set_music_volume(val)
+	if music_vol_label:
+		var is_es: bool = TranslationServer.get_locale().begins_with("es")
+		music_vol_label.text = ("%s: %d%%" % ["VOL. MÚSICA" if is_es else "MUSIC VOL", int(round(val * 100.0))])
 
-func _on_settings_music_vol_pressed() -> void:
-	Haptics.pulse_light()
-	var next_v: float = _next_vol_step(RetroAudio.music_volume)
-	RetroAudio.set_music_volume(next_v)
-	SaveManager.set_music_volume(next_v)
-	RetroAudio.play_ui_click()
-	_update_settings_ui()
+func _on_settings_music_vol_drag_ended(value_changed: bool) -> void:
+	if value_changed and music_vol_slider:
+		SaveManager.set_music_volume(music_vol_slider.value)
+		Haptics.pulse_light()
 
-func _on_settings_sfx_vol_pressed() -> void:
-	Haptics.pulse_light()
-	var next_v: float = _next_vol_step(RetroAudio.sfx_volume)
-	RetroAudio.set_sfx_volume(next_v)
-	SaveManager.set_sfx_volume(next_v)
-	RetroAudio.play_ui_click()
-	_update_settings_ui()
+func _on_settings_sfx_vol_changed(val: float) -> void:
+	RetroAudio.set_sfx_volume(val)
+	if sfx_vol_label:
+		var is_es: bool = TranslationServer.get_locale().begins_with("es")
+		sfx_vol_label.text = ("%s: %d%%" % ["VOL. SFX" if is_es else "SFX VOL", int(round(val * 100.0))])
 
-func _on_settings_haptics_pressed() -> void:
-	var next_h: bool = not Haptics.enabled
-	Haptics.set_enabled(next_h)
-	SaveManager.set_haptics_enabled(next_h)
-	if next_h:
+func _on_settings_sfx_vol_drag_ended(value_changed: bool) -> void:
+	if value_changed and sfx_vol_slider:
+		SaveManager.set_sfx_volume(sfx_vol_slider.value)
+		Haptics.pulse_light()
+		RetroAudio.play_ui_click()
+
+func _on_settings_haptics_toggled(toggled_on: bool) -> void:
+	Haptics.set_enabled(toggled_on)
+	SaveManager.set_haptics_enabled(toggled_on)
+	if toggled_on:
 		Haptics.pulse_medium()
 	RetroAudio.play_ui_click()
 	_update_settings_ui()
 
-func _on_settings_crt_pressed() -> void:
-	Haptics.pulse_light()
-	RetroAudio.play_ui_click()
-	crt_enabled = not crt_enabled
+func set_crt_enabled(enabled: bool) -> void:
+	crt_enabled = enabled
 	if crt_overlay:
 		crt_overlay.visible = crt_enabled
 	SaveManager.set_crt_enabled(crt_enabled)
+
+func _on_settings_crt_toggled(toggled_on: bool) -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	set_crt_enabled(toggled_on)
 	_update_settings_ui()
 
 func _init_locale() -> void:
@@ -575,20 +599,27 @@ func _update_settings_ui() -> void:
 	var active: bool = not RetroAudio.is_sound_muted
 	var m_pct: int = int(round(RetroAudio.music_volume * 100.0))
 	var s_pct: int = int(round(RetroAudio.sfx_volume * 100.0))
+	if sound_check:
+		sound_check.set_pressed_no_signal(active)
+		sound_check.text = "SONIDO" if is_es else "SOUND"
+	if music_vol_slider:
+		music_vol_slider.set_value_no_signal(RetroAudio.music_volume)
+	if music_vol_label:
+		music_vol_label.text = ("%s: %d%%" % ["VOL. MÚSICA" if is_es else "MUSIC VOL", m_pct])
+	if sfx_vol_slider:
+		sfx_vol_slider.set_value_no_signal(RetroAudio.sfx_volume)
+	if sfx_vol_label:
+		sfx_vol_label.text = ("%s: %d%%" % ["VOL. SFX" if is_es else "SFX VOL", s_pct])
+	if haptics_check:
+		haptics_check.set_pressed_no_signal(Haptics.enabled)
+		haptics_check.text = "VIBRACIÓN" if is_es else "VIBRATION"
+	if crt_check:
+		crt_check.set_pressed_no_signal(crt_enabled)
+		crt_check.text = "MODO CRT" if is_es else "CRT MODE"
 	if is_es:
-		sound_toggle_btn.text = "SONIDO: SI" if active else "SONIDO: NO"
-		if music_vol_btn: music_vol_btn.text = "VOL. MÚSICA: %d%%" % m_pct
-		if sfx_vol_btn: sfx_vol_btn.text = "VOL. SFX: %d%%" % s_pct
-		if haptics_toggle_btn: haptics_toggle_btn.text = "VIBRACIÓN: SI" if Haptics.enabled else "VIBRACIÓN: NO"
-		crt_toggle_btn.text = "MODO CRT: SI" if crt_enabled else "MODO CRT: NO"
 		lang_toggle_btn.text = "IDIOMA: ESPAÑOL"
 		reset_score_btn.text = "RESETEAR PUNTAJE"
 	else:
-		sound_toggle_btn.text = "SOUND: ON" if active else "SOUND: OFF"
-		if music_vol_btn: music_vol_btn.text = "MUSIC VOL: %d%%" % m_pct
-		if sfx_vol_btn: sfx_vol_btn.text = "SFX VOL: %d%%" % s_pct
-		if haptics_toggle_btn: haptics_toggle_btn.text = "VIBRATION: ON" if Haptics.enabled else "VIBRATION: OFF"
-		crt_toggle_btn.text = "CRT MODE: ON" if crt_enabled else "CRT MODE: OFF"
 		lang_toggle_btn.text = "LANGUAGE: ENGLISH"
 		reset_score_btn.text = "RESET HIGH SCORE"
 

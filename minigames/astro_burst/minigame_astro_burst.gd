@@ -508,6 +508,17 @@ class BossRig extends Node2D:
 @onready var map_status_label: Label = $HUDLayer/HUD/GalaxyMapDimmer/Center/MapPanel/VBox/MapStatusLabel
 
 @onready var pause_dimmer: ColorRect = $HUDLayer/HUD/PauseDimmer
+@onready var pause_title_label: Label = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseTitle
+@onready var pause_actions_box: VBoxContainer = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseActionsBox
+@onready var pause_settings_box: VBoxContainer = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox
+@onready var pause_sound_check: CheckBox = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/SoundCheck
+@onready var pause_music_vol_label: Label = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/MusicVolBox/MusicVolLabel
+@onready var pause_music_vol_slider: HSlider = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/MusicVolBox/MusicVolSlider
+@onready var pause_sfx_vol_label: Label = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/SfxVolBox/SfxVolLabel
+@onready var pause_sfx_vol_slider: HSlider = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/SfxVolBox/SfxVolSlider
+@onready var pause_haptics_check: CheckBox = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/HapticsCheck
+@onready var pause_crt_check: CheckBox = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/CrtCheck
+@onready var pause_back_btn: Button = $HUDLayer/HUD/PauseDimmer/Center/PausePanel/VBox/PauseSettingsBox/BackToPauseBtn
 @onready var ship_select_dimmer: ColorRect = $HUDLayer/HUD/ShipSelectDimmer
 @onready var continue_dimmer: ColorRect = $HUDLayer/HUD/ContinueDimmer
 @onready var countdown_label: Label = $HUDLayer/HUD/ContinueDimmer/Center/ContinuePanel/VBox/CountdownLabel
@@ -637,6 +648,10 @@ var _item_texs: Dictionary = {}
 
 func _ready() -> void:
 	add_child(preload("res://core/framework/ui_kit.gd").new())
+	preload("res://core/framework/ui_kit.gd").style_settings_controls(
+		[pause_sound_check, pause_haptics_check, pause_crt_check],
+		[pause_music_vol_slider, pause_sfx_vol_slider]
+	)
 	fx = FxLayer.new(self)
 	$Playfield.add_child(fx)
 	super._ready()
@@ -666,6 +681,9 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if is_paused and pause_settings_box != null and pause_settings_box.visible:
+			_set_pause_settings_view(false)
+			return
 		if is_active and not is_dying and not is_continue_prompt and not is_story_card and not is_galaxy_map and not is_ship_select and not _is_end_screen_visible():
 			_toggle_pause(not is_paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -730,15 +748,18 @@ func on_game_start() -> void:
 
 func _apply_locale_texts() -> void:
 	var es: bool = _is_es()
-	if pause_dimmer != null:
-		var pt := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/PauseTitle") as Label
-		if pt: pt.text = "PAUSA" if es else "PAUSED"
-		var rb := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/ResumeBtn") as Button
+	if pause_actions_box != null:
+		var rb := pause_actions_box.get_node_or_null("ResumeBtn") as Button
 		if rb: rb.text = "CONTINUAR" if es else "RESUME"
-		var rsb := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/RestartBtn") as Button
+		var psb := pause_actions_box.get_node_or_null("PauseSettingsBtn") as Button
+		if psb: psb.text = "CONFIGURACIÓN" if es else "SETTINGS"
+		var rsb := pause_actions_box.get_node_or_null("RestartBtn") as Button
 		if rsb: rsb.text = "REINICIAR" if es else "RESTART"
-		var peb := pause_dimmer.get_node_or_null("Center/PausePanel/VBox/PauseExitBtn") as Button
+		var peb := pause_actions_box.get_node_or_null("PauseExitBtn") as Button
 		if peb: peb.text = "SALIR" if es else "EXIT"
+	if pause_title_label != null:
+		var in_cfg: bool = pause_settings_box != null and pause_settings_box.visible
+		pause_title_label.text = ("CONFIGURACIÓN" if es else "SETTINGS") if in_cfg else ("PAUSA" if es else "PAUSED")
 	if continue_dimmer != null:
 		var ct := continue_dimmer.get_node_or_null("Center/ContinuePanel/VBox/ContinueTitle") as Label
 		if ct: ct.text = "¿CONTINUAR?" if es else "CONTINUE?"
@@ -994,6 +1015,9 @@ func _input(event: InputEvent) -> void:
 				return
 
 	if event.is_action_pressed("ui_cancel") and not is_dying and not is_continue_prompt and not is_ship_select and not is_story_card and not is_galaxy_map and not _is_end_screen_visible():
+		if is_paused and pause_settings_box != null and pause_settings_box.visible:
+			_set_pause_settings_view(false)
+			return
 		_toggle_pause(not is_paused)
 		return
 
@@ -2814,9 +2838,45 @@ func _show_continue_prompt(reset_timer: bool = true) -> void:
 func _toggle_pause(pause: bool) -> void:
 	is_paused = pause
 	pause_dimmer.visible = pause
+	_set_pause_settings_view(false)
 	RetroAudio.set_music_ducking(pause)
 	RetroAudio.play_ui_click()
 	Haptics.pulse_light()
+
+func _set_pause_settings_view(show_settings: bool) -> void:
+	if pause_actions_box:
+		pause_actions_box.visible = not show_settings
+	if pause_settings_box:
+		pause_settings_box.visible = show_settings
+	var es: bool = _is_es()
+	if pause_title_label:
+		pause_title_label.text = ("CONFIGURACIÓN" if es else "SETTINGS") if show_settings else ("PAUSA" if es else "PAUSED")
+	if show_settings:
+		_sync_pause_settings_ui()
+
+func _sync_pause_settings_ui() -> void:
+	var es: bool = _is_es()
+	var m_pct: int = int(round(RetroAudio.music_volume * 100.0))
+	var s_pct: int = int(round(RetroAudio.sfx_volume * 100.0))
+	if pause_sound_check:
+		pause_sound_check.set_pressed_no_signal(not RetroAudio.is_sound_muted)
+		pause_sound_check.text = "SONIDO" if es else "SOUND"
+	if pause_music_vol_slider:
+		pause_music_vol_slider.set_value_no_signal(RetroAudio.music_volume)
+	if pause_music_vol_label:
+		pause_music_vol_label.text = ("%s: %d%%" % ["VOL. MÚSICA" if es else "MUSIC VOL", m_pct])
+	if pause_sfx_vol_slider:
+		pause_sfx_vol_slider.set_value_no_signal(RetroAudio.sfx_volume)
+	if pause_sfx_vol_label:
+		pause_sfx_vol_label.text = ("%s: %d%%" % ["VOL. SFX" if es else "SFX VOL", s_pct])
+	if pause_haptics_check:
+		pause_haptics_check.set_pressed_no_signal(Haptics.enabled)
+		pause_haptics_check.text = "VIBRACIÓN" if es else "VIBRATION"
+	if pause_crt_check:
+		pause_crt_check.set_pressed_no_signal(SaveManager.crt_enabled)
+		pause_crt_check.text = "MODO CRT" if es else "CRT MODE"
+	if pause_back_btn:
+		pause_back_btn.text = "VOLVER" if es else "BACK"
 
 func _on_pause_pressed() -> void:
 	if is_active and not is_dying and not is_continue_prompt and not is_story_card and not is_galaxy_map:
@@ -2824,6 +2884,61 @@ func _on_pause_pressed() -> void:
 
 func _on_resume_pressed() -> void:
 	_toggle_pause(false)
+
+func _on_pause_settings_pressed() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	_set_pause_settings_view(true)
+
+func _on_pause_settings_back_pressed() -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	_set_pause_settings_view(false)
+
+func _on_pause_sound_toggled(toggled_on: bool) -> void:
+	Haptics.pulse_light()
+	var muted: bool = not toggled_on
+	RetroAudio.set_sound_muted(muted)
+	SaveManager.set_sound_muted(muted)
+	if not muted:
+		RetroAudio.play_ui_click()
+
+func _on_pause_music_vol_changed(val: float) -> void:
+	RetroAudio.set_music_volume(val)
+	if pause_music_vol_label:
+		pause_music_vol_label.text = ("%s: %d%%" % ["VOL. MÚSICA" if _is_es() else "MUSIC VOL", int(round(val * 100.0))])
+
+func _on_pause_music_vol_drag_ended(value_changed: bool) -> void:
+	if value_changed and pause_music_vol_slider:
+		SaveManager.set_music_volume(pause_music_vol_slider.value)
+		Haptics.pulse_light()
+
+func _on_pause_sfx_vol_changed(val: float) -> void:
+	RetroAudio.set_sfx_volume(val)
+	if pause_sfx_vol_label:
+		pause_sfx_vol_label.text = ("%s: %d%%" % ["VOL. SFX" if _is_es() else "SFX VOL", int(round(val * 100.0))])
+
+func _on_pause_sfx_vol_drag_ended(value_changed: bool) -> void:
+	if value_changed and pause_sfx_vol_slider:
+		SaveManager.set_sfx_volume(pause_sfx_vol_slider.value)
+		Haptics.pulse_light()
+		RetroAudio.play_ui_click()
+
+func _on_pause_haptics_toggled(toggled_on: bool) -> void:
+	Haptics.set_enabled(toggled_on)
+	SaveManager.set_haptics_enabled(toggled_on)
+	if toggled_on:
+		Haptics.pulse_medium()
+	RetroAudio.play_ui_click()
+
+func _on_pause_crt_toggled(toggled_on: bool) -> void:
+	Haptics.pulse_light()
+	RetroAudio.play_ui_click()
+	var cs: Node = get_tree().current_scene if get_tree() else null
+	if cs != null and cs.has_method("set_crt_enabled"):
+		cs.call("set_crt_enabled", toggled_on)
+	else:
+		SaveManager.set_crt_enabled(toggled_on)
 
 func _on_continue_pressed() -> void:
 	if not is_continue_prompt or continues_left <= 0:
