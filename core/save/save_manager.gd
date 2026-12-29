@@ -48,6 +48,11 @@ func update_high_score(cart_id: String, score: int) -> bool:
 		return true
 	return false
 
+func reset_high_scores() -> void:
+	for key in high_scores.keys():
+		high_scores[key] = 0
+	save_data()
+
 func set_crt_enabled(enabled: bool) -> void:
 	crt_enabled = enabled
 	save_data()
