@@ -921,7 +921,7 @@ func _check_double_tap() -> void:
 		_last_tap_msec = now
 
 func _input(event: InputEvent) -> void:
-	if is_ship_select and event is InputEventKey and event.pressed and not event.echo:
+	if OS.is_debug_build() and is_ship_select and event is InputEventKey and event.pressed and not event.echo:
 		var kev: InputEventKey = event as InputEventKey
 		if kev.keycode >= KEY_1 and kev.keycode <= KEY_7:
 			var target_lvl: int = kev.keycode - KEY_1 + 1
