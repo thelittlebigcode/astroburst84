@@ -738,7 +738,7 @@ func _start_selected_ship() -> void:
 		life_bar_timer = 3.0
 		shield_timer = 3.0
 		invuln_timer = 0.0
-		beam_tier = 1
+		beam_tier = 0
 		beam_timer = 0.0
 		weapon_items = 0
 		graze_charge = 100.0
@@ -801,7 +801,7 @@ func _reset_state() -> void:
 	fire_timer = 0.0
 	spawn_timer = 0.8
 	elapsed_time = 0.0
-	beam_tier = 1
+	beam_tier = 0
 	beam_timer = 0.0
 	weapon_items = 0
 	graze_charge = 0.0
@@ -2750,8 +2750,11 @@ func _update_timer_label() -> void:
 func _update_weapon_label() -> void:
 	if not weapon_label:
 		return
-	if beam_tier == 1:
+	if beam_tier == 0:
 		weapon_label.text = "RAYO %d/%d" % [weapon_items, MEDIO_REQ]
+		weapon_label.add_theme_color_override("font_color", COL_SKY)
+	elif beam_tier == 1:
+		weapon_label.text = "RAYO I · %ds" % int(ceilf(beam_timer))
 		weapon_label.add_theme_color_override("font_color", COL_SKY)
 	elif beam_tier == 2:
 		weapon_label.text = "RAYO II · %ds" % int(ceilf(beam_timer))
