@@ -2076,44 +2076,53 @@ func _on_map_canvas_draw() -> void:
 	for i in range(30):
 		map_canvas.draw_rect(Rect2(rng.randf_range(4, w - 4), rng.randf_range(4, h - 4), 2, 2), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.4))
 
-	# Coordenadas normalizadas de los 11 planetas/sectores en ruta de aventura
-	var pts: Array[Vector2] = [
-		Vector2(0.10, 0.86),
-		Vector2(0.22, 0.66),
-		Vector2(0.32, 0.80),
-		Vector2(0.42, 0.52),
-		Vector2(0.52, 0.68),
-		Vector2(0.60, 0.36),
-		Vector2(0.70, 0.54),
-		Vector2(0.76, 0.24),
-		Vector2(0.84, 0.42),
-		Vector2(0.88, 0.20),
-		Vector2(0.92, 0.10)
-	]
+	# Coordenadas en espiral hacia el centro (Nivel 11 = villano final en el centro)
+	var center := Vector2(0.50, 0.50)
+	var start_ang: float = deg_to_rad(145.0)
+	var total_sweep: float = 1.85 * TAU
+	var max_rx: float = 0.40
+	var max_ry: float = 0.39
+	var pts: Array[Vector2] = []
+	for i in range(MAX_LEVELS):
+		var u: float = float(i) / float(MAX_LEVELS - 1)
+		var ang: float = start_ang + u * total_sweep
+		var rad_scale: float = pow(1.0 - u, 0.85)
+		pts.append(center + Vector2(cos(ang) * max_rx * rad_scale, sin(ang) * max_ry * rad_scale))
 
-	# Rutas entre planetas
+	# Rutas suaves en espiral entre planetas
 	for i in range(MAX_LEVELS - 1):
-		var p1: Vector2 = pts[i] * Vector2(w, h)
-		var p2: Vector2 = pts[i + 1] * Vector2(w, h)
 		var line_col: Color = Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.85) if i < current_level else Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.3)
-		map_canvas.draw_line(p1, p2, line_col, 2.0)
+		var u0: float = float(i) / float(MAX_LEVELS - 1)
+		var u1: float = float(i + 1) / float(MAX_LEVELS - 1)
+		var prev_p: Vector2 = pts[i] * Vector2(w, h)
+		for s in range(1, 7):
+			var us: float = lerpf(u0, u1, float(s) / 6.0)
+			var ang_s: float = start_ang + us * total_sweep
+			var rs: float = pow(1.0 - us, 0.85)
+			var cur_p: Vector2 = (center + Vector2(cos(ang_s) * max_rx * rs, sin(ang_s) * max_ry * rs)) * Vector2(w, h)
+			map_canvas.draw_line(prev_p, cur_p, line_col, 2.0)
+			prev_p = cur_p
 
-	# Planetas (1..7)
+	# Planetas (1..11), con el villano final destacado en el centro
 	for i in range(MAX_LEVELS):
 		var p: Vector2 = pts[i] * Vector2(w, h)
 		var lvl_num: int = i + 1
 		var p_col: Color = LEVEL_COLORS[i]
-		if lvl_num <= current_level:
-			map_canvas.draw_circle(p, 9.0, Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.3))
-			map_canvas.draw_circle(p, 6.0, COL_PISTACHIO)
-			map_canvas.draw_circle(p, 2.5, COL_VANILLA)
+		if lvl_num == MAX_LEVELS and lvl_num > current_level:
+			var boss_pulse: float = 10.0 + sin(galaxy_map_timer * 6.0) * 2.0
+			map_canvas.draw_circle(p, boss_pulse, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.32))
+			map_canvas.draw_circle(p, 7.0, COL_STRAWBERRY)
+			map_canvas.draw_circle(p, 3.0, COL_VANILLA)
+		elif lvl_num <= current_level:
+			map_canvas.draw_circle(p, 8.5, Color(COL_PISTACHIO.r, COL_PISTACHIO.g, COL_PISTACHIO.b, 0.3))
+			map_canvas.draw_circle(p, 5.5, COL_PISTACHIO)
+			map_canvas.draw_circle(p, 2.2, COL_VANILLA)
 		elif lvl_num == current_level + 1:
 			var pulse: float = 7.5 + sin(galaxy_map_timer * 8.0) * 2.0
 			map_canvas.draw_circle(p, pulse, Color(COL_STRAWBERRY.r, COL_STRAWBERRY.g, COL_STRAWBERRY.b, 0.35))
-			map_canvas.draw_circle(p, 6.0, COL_STRAWBERRY)
+			map_canvas.draw_circle(p, 5.5, COL_STRAWBERRY)
 		else:
-
-			map_canvas.draw_circle(p, 5.0, Color(p_col.r, p_col.g, p_col.b, 0.55))
+			map_canvas.draw_circle(p, 4.5, Color(p_col.r, p_col.g, p_col.b, 0.55))
 
 	# Nave viajando del planeta completado al siguiente
 	var from_p: Vector2 = pts[current_level - 1] * Vector2(w, h)
