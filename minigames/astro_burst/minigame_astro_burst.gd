@@ -40,11 +40,11 @@ const LEVEL_NAMES: Array[String] = [
 	"ABISMO ESTELAR",
 	"CINTURÓN KRONOS",
 	"ESTRELLA CARMESÍ",
-	"PORTAL ANDRÓMEDA",
+	"BASTIÓN DRAKOR",
 	"CENIZAS DE TARON",
 	"NIDO ENJAMBRE",
 	"CÚMULO KRYSTHAL",
-	"BASTIÓN DRAKOR",
+	"PORTAL ANDRÓMEDA",
 	"ECLIPSE OMEGA"
 ]
 
@@ -54,11 +54,11 @@ const LEVEL_NAMES_EN: Array[String] = [
 	"STAR ABYSS",
 	"KRONOS BELT",
 	"CRIMSON STAR",
-	"ANDROMEDA GATE",
+	"DRAKOR BASTION",
 	"TARON ASHES",
 	"SWARM NEST",
 	"KRYSTHAL CLUSTER",
-	"DRAKOR BASTION",
+	"ANDROMEDA GATE",
 	"OMEGA ECLIPSE"
 ]
 
@@ -72,11 +72,11 @@ const LEVEL_COLORS: Array[Color] = [
 	COL_PISTACHIO,
 	COL_SKY,
 	COL_STRAWBERRY,
-	COL_APRICOT,
+	COL_STRAWBERRY,
 	COL_APRICOT,
 	COL_PISTACHIO,
 	COL_SKY,
-	COL_STRAWBERRY,
+	COL_APRICOT,
 	COL_STRAWBERRY
 ]
 
@@ -86,11 +86,11 @@ const LEVEL_BG_TOP_COLORS: Array[Color] = [
 	Color(0.015, 0.045, 0.080), # Azul abismo
 	Color(0.060, 0.035, 0.015), # Bronce espacial
 	Color(0.085, 0.012, 0.035), # Carmesí oscuro
-	Color(0.010, 0.055, 0.060), # Teal profundo
+	Color(0.065, 0.010, 0.025), # Rojo bastión (Drakor)
 	Color(0.075, 0.025, 0.010), # Ceniza solar (Taron)
 	Color(0.015, 0.055, 0.020), # Verde enjambre (Vylan)
 	Color(0.020, 0.030, 0.090), # Índigo cristal
-	Color(0.065, 0.010, 0.025), # Rojo bastión
+	Color(0.010, 0.055, 0.060), # Teal profundo (Zoltar)
 	Color(0.030, 0.012, 0.085)  # Eclipse índigo
 ]
 
@@ -100,11 +100,11 @@ const LEVEL_BG_BOTTOM_COLORS: Array[Color] = [
 	Color(0.025, 0.115, 0.16),
 	Color(0.22, 0.105, 0.035),
 	Color(0.29, 0.035, 0.11),
-	Color(0.025, 0.16, 0.14),
+	Color(0.22, 0.03, 0.08),
 	Color(0.24, 0.08, 0.02),
 	Color(0.04, 0.18, 0.05),
 	Color(0.06, 0.10, 0.24),
-	Color(0.22, 0.03, 0.08),
+	Color(0.025, 0.16, 0.14),
 	Color(0.12, 0.025, 0.23)
 ]
 
@@ -116,11 +116,11 @@ const BOSS_NAMES: Array[String] = [
 	"PHANTOM VIPER",
 	"BIO-LEVIATHAN",
 	"SOLAR TITAN",
-	"CRIMSON CITADEL",
+	"DRAKOR ADMIRAL",
 	"TARON PHOENIX",
 	"VYLAN OVERLORD",
 	"KRYSTHAL CORE",
-	"DRAKOR ADMIRAL",
+	"CRIMSON CITADEL",
 	"OMEGA ECLIPSE"
 ]
 
@@ -130,11 +130,11 @@ const BOSS_PALETTES: Array[Dictionary] = [
 	{"primary": Color("#00E5FF"), "secondary": Color("#0066FF"), "complement": Color("#E0FFFF")}, # 3 Crion
 	{"primary": Color("#FF8C00"), "secondary": Color("#FF2A00"), "complement": Color("#FFEE00")}, # 4 Vulkan
 	{"primary": Color("#0099FF"), "secondary": Color("#B0C4DE"), "complement": Color("#00FFFF")}, # 5 Unit-09
-	{"primary": Color("#FF00CC"), "secondary": Color("#FF4500"), "complement": Color("#7A00CC")}, # 6 Zoltar
+	{"primary": Color("#FF4D1A"), "secondary": Color("#8A0038"), "complement": Color("#FFE066")}, # 6 Drakor
 	{"primary": Color("#FF731A"), "secondary": Color("#CC2200"), "complement": Color("#FFD24C")}, # 7 Taron
 	{"primary": Color("#8CFF1A"), "secondary": Color("#2E8B57"), "complement": Color("#E0FF80")}, # 8 Vylan
 	{"primary": Color("#FFD426"), "secondary": Color("#00C8FF"), "complement": Color("#FFF8B8")}, # 9 Krysthal
-	{"primary": Color("#FF4D1A"), "secondary": Color("#8A0038"), "complement": Color("#FFE066")}, # 10 Drakor
+	{"primary": Color("#FF00CC"), "secondary": Color("#FF4500"), "complement": Color("#7A00CC")}, # 10 Zoltar
 	{"primary": Color("#FF1744"), "secondary": Color("#AA00FF"), "complement": Color("#FFC400")}  # 11 Omega-Core
 ]
 
@@ -213,9 +213,9 @@ const STORY_DATA_EN: Array[Dictionary] = [
 		"defeat": "Unit-09's optical matrix powers down. The Cyber Sector is liberated."
 	},
 	{
-		"villain": "ZOLTAR",
-		"intro": "Zoltar's cyber-octopus saucer bends space with aimed mental rays and bouncing orbs!",
-		"defeat": "Zoltar's psychic dome cracks open. The outer sectors lie ahead."
+		"villain": "DRAKOR",
+		"intro": "Drakor, Admiral of Chaos, commands a pirate dreadnought with heavy cannons and crossfire bursts. Break his blockade!",
+		"defeat": "Drakor's banner burns among the wreckage. The outer sectors lie ahead."
 	},
 	{
 		"villain": "TARON",
@@ -233,9 +233,9 @@ const STORY_DATA_EN: Array[Dictionary] = [
 		"defeat": "Krysthal's floating gems dim and drift into the void. Only two sectors remain ahead."
 	},
 	{
-		"villain": "DRAKOR",
-		"intro": "Drakor, Admiral of Chaos, commands a pirate dreadnought with heavy cannons and crossfire bursts. Break his blockade!",
-		"defeat": "Drakor's banner burns among the wreckage. The path to Emperor Omega-Core is wide open."
+		"villain": "ZOLTAR",
+		"intro": "Zoltar's cyber-octopus saucer bends space with aimed mental rays and bouncing orbs!",
+		"defeat": "Zoltar's psychic dome cracks open. The path to Emperor Omega-Core is wide open."
 	},
 	{
 		"villain": "EMPEROR OMEGA-CORE",
@@ -271,9 +271,9 @@ const STORY_DATA: Array[Dictionary] = [
 		"defeat": "Los drones escudo de Unit-09 colapsan. La Red Central pierde el control del sector."
 	},
 	{
-		"villain": "ZOLTAR",
-		"intro": "El ser abisal Zoltar manipula energía psíquica desde su platillo con tentáculos metálicos. ¡No caigas en su trance!",
-		"defeat": "El orbe magenta de Zoltar implosiona en silencio. Los sectores exteriores se abren ante ti."
+		"villain": "DRAKOR",
+		"intro": "Drakor, el Almirante del Caos, comanda un acorazado pirata con cañones pesados y ráfagas cruzadas. ¡Rompe su bloqueo!",
+		"defeat": "El estandarte de Drakor arde entre escombros. Los sectores exteriores se abren ante ti."
 	},
 	{
 		"villain": "TARON",
@@ -291,9 +291,9 @@ const STORY_DATA: Array[Dictionary] = [
 		"defeat": "Las gemas de Krysthal pierden su brillo y caen al vacío. Solo dos sectores quedan delante."
 	},
 	{
-		"villain": "DRAKOR",
-		"intro": "Drakor, el Almirante del Caos, comanda un acorazado pirata con cañones pesados y ráfagas cruzadas. ¡Rompe su bloqueo!",
-		"defeat": "El estandarte de Drakor arde entre escombros. El camino hacia el Emperador Omega-Core está abierto."
+		"villain": "ZOLTAR",
+		"intro": "El ser abisal Zoltar manipula energía psíquica desde su platillo con tentáculos metálicos. ¡No caigas en su trance!",
+		"defeat": "El orbe magenta de Zoltar implosiona en silencio. El camino hacia el Emperador Omega-Core está abierto."
 	},
 	{
 		"villain": "EMPERADOR OMEGA-CORE",
@@ -469,11 +469,11 @@ class BossRig extends Node2D:
 		flash_amt = 0.0
 		recoil_amt = 0.0
 		modulate = Color.WHITE
-		parts = [Boss1Rig, Boss2Rig, Boss3Rig, Boss4Rig, Boss5Rig, Boss6Rig, BossTaronRig, BossVylanRig, BossKrysthalRig, BossDrakorRig, Boss7Rig][level - 1].new()
-		if level >= 2 and level <= 6: # vuelo y efectos especiales
+		parts = [Boss1Rig, Boss2Rig, Boss3Rig, Boss4Rig, Boss5Rig, BossDrakorRig, BossTaronRig, BossVylanRig, BossKrysthalRig, Boss6Rig, Boss7Rig][level - 1].new()
+		if (level >= 2 and level <= 5) or level == 10: # vuelo y efectos especiales
 			var fx_rig: Node2D = BossFx.new()
 			add_child(fx_rig)
-			fx_rig.setup(parts, level)
+			fx_rig.setup(parts, 6 if level == 10 else level)
 			parts = fx_rig
 		else:
 			add_child(parts)
@@ -1644,8 +1644,8 @@ func _update_boss(delta: float) -> void:
 					RetroAudio.play_hyper_beam(2)
 					_add_shake(0.45)
 
-		# Jefe 6 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes laterales
-		if boss.level == 6:
+		# Jefe 10 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes laterales
+		if boss.level == 10:
 			var origin6: Vector2 = boss.pos + Vector2(0, 16.0)
 			var dir6: Vector2 = (boss.target_pos - origin6).normalized()
 			if dir6.length_squared() < 0.01:
@@ -1821,12 +1821,10 @@ func _trigger_boss_special() -> void:
 			boss.fire_timer = 2.8
 			RetroAudio.play_boss_warning()
 		6:
-			# Jefe 6 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes
-			boss.special_lock_timer = 1.65
-			boss.hyper_warn_timer = 0.75
-			boss.fire_timer = 1.85
-			boss.target_pos = player_pos
-			RetroAudio.play_boss_warning()
+			# Jefe 6 (Drakor): Salva en X de 6 bolas rebotantes pesadas
+			for ang_off in [-0.95, -0.58, -0.22, 0.22, 0.58, 0.95]:
+				var d_ang: float = PI * 0.5 + ang_off
+				enemy_bullets.append(BulletData.new(origin, Vector2(cos(d_ang), sin(d_ang)) * 205.0, 7.5, 4))
 		7:
 			# Jefe 7 (Taron): Doble bomba solar fragmentable
 			for sx7 in [-26.0, 26.0]:
@@ -1844,10 +1842,12 @@ func _trigger_boss_special() -> void:
 			boss.fire_timer = 2.6
 			RetroAudio.play_boss_warning()
 		10:
-			# Jefe 10 (Drakor): Salva en X de 6 bolas rebotantes pesadas
-			for ang_off in [-0.95, -0.58, -0.22, 0.22, 0.58, 0.95]:
-				var d_ang: float = PI * 0.5 + ang_off
-				enemy_bullets.append(BulletData.new(origin, Vector2(cos(d_ang), sin(d_ang)) * 205.0, 7.5, 4))
+			# Jefe 10 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes
+			boss.special_lock_timer = 1.65
+			boss.hyper_warn_timer = 0.75
+			boss.fire_timer = 1.85
+			boss.target_pos = player_pos
+			RetroAudio.play_boss_warning()
 		_:
 			# Jefe Final 11 (Omega-Core): Alterna entre 2 hiper-láseres rectos y 6 láminas láser rebotantes
 			boss.hyper_variant = boss.next_hyper_variant
@@ -1944,12 +1944,12 @@ func _fire_boss_pattern() -> void:
 						var bx: float = play_min.x + 20.0 + (float(k) / 5.0) * span
 						enemy_bullets.append(BulletData.new(Vector2(bx, boss.pos.y + 18), Vector2(0, 185.0)))
 		6:
-			# Jefe 6: Dificultad moderada (abanicos dobles suaves + anillo de 8)
-			boss.fire_timer = (0.85 if low_hp else 1.12) * _get_diff_fire_cd_mult()
-			_spawn_fan(boss.pos + Vector2(-28, 16), PI * 0.44, 2, 0.22, 165.0)
-			_spawn_fan(boss.pos + Vector2(28, 16), PI * 0.56, 2, 0.22, 165.0)
-			if boss.pattern_step == 0:
-				_spawn_ring(origin, 8, -elapsed_time * 1.3, 135.0)
+			# Jefe 6 (Drakor): Fuego cruzado pesado de cañones + abanico central + kamikaze
+			for cx in [-32.0, 32.0]:
+				var c_pos: Vector2 = boss.pos + Vector2(cx, 10.0)
+				_spawn_fan(c_pos, (player_pos - c_pos).angle(), 3, 0.20, 200.0)
+			if boss.pattern_step == 0 and enemies.size() < 2:
+				_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(play_min.x + 30.0, play_max.x - 30.0), play_min.y - 16.0))
 		7:
 			# Jefe 7 (Taron): Abanico solar apuntado + lluvias laterales ardientes
 			_spawn_fan(origin, (player_pos - origin).angle(), 4 if low_hp else 3, 0.18, 195.0)
@@ -1976,12 +1976,12 @@ func _fire_boss_pattern() -> void:
 					var g_ang: float = (player_pos - g_pos).angle()
 					enemy_bullets.append(BulletData.new(g_pos, Vector2(cos(g_ang), sin(g_ang)) * 195.0, 5.5))
 		10:
-			# Jefe 10 (Drakor): Fuego cruzado pesado de cañones + abanico central + kamikaze
-			for cx in [-32.0, 32.0]:
-				var c_pos: Vector2 = boss.pos + Vector2(cx, 10.0)
-				_spawn_fan(c_pos, (player_pos - c_pos).angle(), 3, 0.20, 200.0)
-			if boss.pattern_step == 0 and enemies.size() < 2:
-				_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(play_min.x + 30.0, play_max.x - 30.0), play_min.y - 16.0))
+			# Jefe 10 (Zoltar): Dificultad psíquica (abanicos dobles + anillo de 8)
+			boss.fire_timer = (0.85 if low_hp else 1.12) * _get_diff_fire_cd_mult()
+			_spawn_fan(boss.pos + Vector2(-28, 16), PI * 0.44, 2, 0.22, 165.0)
+			_spawn_fan(boss.pos + Vector2(28, 16), PI * 0.56, 2, 0.22, 165.0)
+			if boss.pattern_step == 0:
+				_spawn_ring(origin, 8, -elapsed_time * 1.3, 135.0)
 		_:
 			# Jefe Final 11 (Omega Eclipse): Disparos simples reducidos + ráfagas de 10 balas por lado
 			boss.fire_timer = (0.90 if low_hp else 1.20) * _get_diff_fire_cd_mult()
@@ -3064,12 +3064,12 @@ func _on_playfield_draw() -> void:
 				LaserFx.beam(playfield, o5, Vector2.DOWN, bh5, 15.0, c5_prim, c5_sec, 1.8 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time, int(sx5))
 				LaserFx.impact(playfield, Vector2(o5.x, play_max.y), 15.0, c5_prim, elapsed_time)
 
-	if boss != null and boss.level == 6:
+	if boss != null and boss.level == 10:
 		var origin6: Vector2 = boss.pos + Vector2(0, 16.0)
 		var dir6: Vector2 = (boss.target_pos - origin6).normalized()
 		if dir6.length_squared() < 0.01:
 			dir6 = Vector2.DOWN
-		var p6: Dictionary = _get_boss_palette(6)
+		var p6: Dictionary = _get_boss_palette(10)
 		var c6_prim: Color = p6["primary"]
 		var c6_sec: Color = p6["secondary"]
 		var len6: float = 650.0
@@ -3812,11 +3812,11 @@ const BOSS_BG_COLORS: Array[Color] = [
 	Color("#07012f"), # 3: Emperador de Hielo
 	Color("#2c0110"), # 4: Gólem de Magma
 	Color("#030325"), # 5: Ángel Cibernético
-	Color("#21002e"), # 6: Ser del Vacío Cósmico
+	Color("#1d001a"), # 6: Drakor
 	Color("#170013"), # 7: Taron
 	Color("#011416"), # 8: Vylan
 	Color("#13001e"), # 9: Krysthal
-	Color("#1d001a"), # 10: Drakor
+	Color("#21002e"), # 10: Zoltar
 	Color("#250030"), # 11: Emperador del Vacío
 ]
 const BOSS_POWERS_ES: Array[String] = [
@@ -3825,11 +3825,11 @@ const BOSS_POWERS_ES: Array[String] = [
 	"TORMENTA CRIOGÉNICA",
 	"NÚCLEO DE MAGMA",
 	"JUICIO CIBERNÉTICO",
-	"SINGULARIDAD OSCURA",
+	"CAÑÓN DEL CAOS",
 	"FÉNIX INCANDESCENTE",
 	"ENJAMBRE CORROSIVO",
 	"PRISMA CRISTALINO",
-	"CAÑÓN DEL CAOS",
+	"SINGULARIDAD OSCURA",
 	"DOMINIO DEL VACÍO",
 ]
 const BOSS_POWERS_EN: Array[String] = [
@@ -3838,11 +3838,11 @@ const BOSS_POWERS_EN: Array[String] = [
 	"CRYOGENIC STORM",
 	"MAGMA CORE",
 	"CYBERNETIC JUDGMENT",
-	"DARK SINGULARITY",
+	"CHAOS CANNON",
 	"BLAZING PHOENIX",
 	"CORROSIVE SWARM",
 	"CRYSTAL PRISM",
-	"CHAOS CANNON",
+	"DARK SINGULARITY",
 	"VOID DOMINION",
 ]
 var _story_margin: MarginContainer = null
