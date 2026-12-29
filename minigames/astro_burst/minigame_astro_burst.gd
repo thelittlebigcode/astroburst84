@@ -20,7 +20,7 @@ const COL_STRAWBERRY := Color(1.0, 0.3020, 0.4275, 1.0)    # #FF4D6D (Magenta Co
 const MAX_HP: int = 100
 const HIT_DAMAGE: int = 25
 const HEAL_AMOUNT: int = 35
-const MAX_LEVELS: int = 7
+const MAX_LEVELS: int = 11
 const MAX_CONTINUES: int = 3
 
 const MEDIO_REQ: int = 3
@@ -41,6 +41,10 @@ const LEVEL_NAMES: Array[String] = [
 	"CINTURÓN KRONOS",
 	"ESTRELLA CARMESÍ",
 	"PORTAL ANDRÓMEDA",
+	"CENIZAS DE TARON",
+	"NIDO ENJAMBRE",
+	"CÚMULO KRYSTHAL",
+	"BASTIÓN DRAKOR",
 	"ECLIPSE OMEGA"
 ]
 
@@ -51,6 +55,10 @@ const LEVEL_NAMES_EN: Array[String] = [
 	"KRONOS BELT",
 	"CRIMSON STAR",
 	"ANDROMEDA GATE",
+	"TARON ASHES",
+	"SWARM NEST",
+	"KRYSTHAL CLUSTER",
+	"DRAKOR BASTION",
 	"OMEGA ECLIPSE"
 ]
 
@@ -65,6 +73,10 @@ const LEVEL_COLORS: Array[Color] = [
 	COL_SKY,
 	COL_STRAWBERRY,
 	COL_APRICOT,
+	COL_APRICOT,
+	COL_PISTACHIO,
+	COL_SKY,
+	COL_STRAWBERRY,
 	COL_STRAWBERRY
 ]
 
@@ -75,6 +87,10 @@ const LEVEL_BG_TOP_COLORS: Array[Color] = [
 	Color(0.060, 0.035, 0.015), # Bronce espacial
 	Color(0.085, 0.012, 0.035), # Carmesí oscuro
 	Color(0.010, 0.055, 0.060), # Teal profundo
+	Color(0.075, 0.025, 0.010), # Ceniza solar (Taron)
+	Color(0.015, 0.055, 0.020), # Verde enjambre (Vylan)
+	Color(0.020, 0.030, 0.090), # Índigo cristal
+	Color(0.065, 0.010, 0.025), # Rojo bastión
 	Color(0.030, 0.012, 0.085)  # Eclipse índigo
 ]
 
@@ -85,6 +101,10 @@ const LEVEL_BG_BOTTOM_COLORS: Array[Color] = [
 	Color(0.22, 0.105, 0.035),
 	Color(0.29, 0.035, 0.11),
 	Color(0.025, 0.16, 0.14),
+	Color(0.24, 0.08, 0.02),
+	Color(0.04, 0.18, 0.05),
+	Color(0.06, 0.10, 0.24),
+	Color(0.22, 0.03, 0.08),
 	Color(0.12, 0.025, 0.23)
 ]
 
@@ -97,6 +117,10 @@ const BOSS_NAMES: Array[String] = [
 	"BIO-LEVIATHAN",
 	"SOLAR TITAN",
 	"CRIMSON CITADEL",
+	"TARON PHOENIX",
+	"VYLAN OVERLORD",
+	"KRYSTHAL CORE",
+	"DRAKOR ADMIRAL",
 	"OMEGA ECLIPSE"
 ]
 
@@ -107,7 +131,11 @@ const BOSS_PALETTES: Array[Dictionary] = [
 	{"primary": Color("#FF8C00"), "secondary": Color("#FF2A00"), "complement": Color("#FFEE00")}, # 4 Vulkan
 	{"primary": Color("#0099FF"), "secondary": Color("#B0C4DE"), "complement": Color("#00FFFF")}, # 5 Unit-09
 	{"primary": Color("#FF00CC"), "secondary": Color("#FF4500"), "complement": Color("#7A00CC")}, # 6 Zoltar
-	{"primary": Color("#FF1744"), "secondary": Color("#AA00FF"), "complement": Color("#FFC400")}  # 7 Omega-Core
+	{"primary": Color("#FF731A"), "secondary": Color("#CC2200"), "complement": Color("#FFD24C")}, # 7 Taron
+	{"primary": Color("#8CFF1A"), "secondary": Color("#2E8B57"), "complement": Color("#E0FF80")}, # 8 Vylan
+	{"primary": Color("#FFD426"), "secondary": Color("#00C8FF"), "complement": Color("#FFF8B8")}, # 9 Krysthal
+	{"primary": Color("#FF4D1A"), "secondary": Color("#8A0038"), "complement": Color("#FFE066")}, # 10 Drakor
+	{"primary": Color("#FF1744"), "secondary": Color("#AA00FF"), "complement": Color("#FFC400")}  # 11 Omega-Core
 ]
 
 func _get_boss_palette(lvl: int) -> Dictionary:
@@ -187,7 +215,27 @@ const STORY_DATA_EN: Array[Dictionary] = [
 	{
 		"villain": "ZOLTAR",
 		"intro": "Zoltar's cyber-octopus saucer bends space with aimed mental rays and bouncing orbs!",
-		"defeat": "Zoltar's psychic dome cracks open. Only the Omega-Core remains."
+		"defeat": "Zoltar's psychic dome cracks open. The outer sectors lie ahead."
+	},
+	{
+		"villain": "TARON",
+		"intro": "Taron, the Mechanical Phoenix, unleashes solar blades and blazing plasma storms. Dodge his fiery dive!",
+		"defeat": "Taron's fiery wings fade into stellar ash. The Swarm Nest lies ahead."
+	},
+	{
+		"villain": "VYLAN",
+		"intro": "Vylan, Swarm Overlord, unleashes drones and acid bursts from his biomechanical dome. Don't get surrounded!",
+		"defeat": "Vylan's swarm dome shatters into the void. The Swarm Nest has fallen."
+	},
+	{
+		"villain": "KRYSTHAL",
+		"intro": "Krysthal, the Crystal Core, focuses floating gems into high-precision golden beams. Move before they fire!",
+		"defeat": "Krysthal's floating gems dim and drift into the void. Only two sectors remain ahead."
+	},
+	{
+		"villain": "DRAKOR",
+		"intro": "Drakor, Admiral of Chaos, commands a pirate dreadnought with heavy cannons and crossfire bursts. Break his blockade!",
+		"defeat": "Drakor's banner burns among the wreckage. The path to Emperor Omega-Core is wide open."
 	},
 	{
 		"villain": "EMPEROR OMEGA-CORE",
@@ -225,7 +273,27 @@ const STORY_DATA: Array[Dictionary] = [
 	{
 		"villain": "ZOLTAR",
 		"intro": "El ser abisal Zoltar manipula energía psíquica desde su platillo con tentáculos metálicos. ¡No caigas en su trance!",
-		"defeat": "El orbe magenta de Zoltar implosiona en silencio. El portal hacia el trono final se abre."
+		"defeat": "El orbe magenta de Zoltar implosiona en silencio. Los sectores exteriores se abren ante ti."
+	},
+	{
+		"villain": "TARON",
+		"intro": "Taron, el Fénix Mecánico, despliega cuchillas solares y lluvias de plasma ardiente. ¡Esquiva su vuelo incandescente!",
+		"defeat": "Las alas de fuego de Taron se apagan en cenizas estelares. El Nido Enjambre espera delante."
+	},
+	{
+		"villain": "VYLAN",
+		"intro": "Vylan, el Señor del Enjambre, libera drones y ráfagas ácidas desde su cúpula biomecánica. ¡No dejes que te rodeen!",
+		"defeat": "La cúpula de Vylan se fragmenta en el espacio. El Nido Enjambre ha caído."
+	},
+	{
+		"villain": "KRYSTHAL",
+		"intro": "Krysthal, el Núcleo Cristalino, enfoca gemas flotantes en rayos dorados de alta precisión. ¡Muévete antes de que disparen!",
+		"defeat": "Las gemas de Krysthal pierden su brillo y caen al vacío. Solo dos sectores quedan delante."
+	},
+	{
+		"villain": "DRAKOR",
+		"intro": "Drakor, el Almirante del Caos, comanda un acorazado pirata con cañones pesados y ráfagas cruzadas. ¡Rompe su bloqueo!",
+		"defeat": "El estandarte de Drakor arde entre escombros. El camino hacia el Emperador Omega-Core está abierto."
 	},
 	{
 		"villain": "EMPERADOR OMEGA-CORE",
@@ -393,7 +461,7 @@ class BossRig extends Node2D:
 	var parts: Node2D = null # jefes hechos con piezas de pixel art
 
 	func setup(p_level: int, p_accent: Color) -> void:
-		level = clampi(p_level, 1, 7)
+		level = clampi(p_level, 1, MAX_LEVELS)
 		accent_col = p_accent
 		time_acc = 0.0
 		hp_ratio = 1.0
@@ -401,7 +469,7 @@ class BossRig extends Node2D:
 		flash_amt = 0.0
 		recoil_amt = 0.0
 		modulate = Color.WHITE
-		parts = [Boss1Rig, Boss2Rig, Boss3Rig, Boss4Rig, Boss5Rig, Boss6Rig, Boss7Rig][level - 1].new()
+		parts = [Boss1Rig, Boss2Rig, Boss3Rig, Boss4Rig, Boss5Rig, Boss6Rig, BossTaronRig, BossVylanRig, BossKrysthalRig, BossDrakorRig, Boss7Rig][level - 1].new()
 		if level >= 2 and level <= 6: # vuelo y efectos especiales
 			var fx_rig: Node2D = BossFx.new()
 			add_child(fx_rig)
@@ -495,6 +563,10 @@ const Boss3Rig := preload("res://minigames/astro_burst/boss3_rig.gd")
 const Boss4Rig := preload("res://minigames/astro_burst/boss4_rig.gd")
 const Boss5Rig := preload("res://minigames/astro_burst/boss5_rig.gd")
 const Boss6Rig := preload("res://minigames/astro_burst/boss6_rig.gd")
+const BossVylanRig := preload("res://minigames/astro_burst/boss_vylan_rig.gd")
+const BossTaronRig := preload("res://minigames/astro_burst/boss_taron_rig.gd")
+const BossKrysthalRig := preload("res://minigames/astro_burst/boss_krysthal_rig.gd")
+const BossDrakorRig := preload("res://minigames/astro_burst/boss_drakor_rig.gd")
 const Boss7Rig := preload("res://minigames/astro_burst/boss7_rig.gd")
 const BossFx := preload("res://minigames/astro_burst/boss_fx.gd")
 const BossExplosion := preload("res://minigames/astro_burst/boss_explosion.gd")
@@ -1434,7 +1506,7 @@ func _spawn_boss() -> void:
 	boss.pos = Vector2((play_min.x + play_max.x) * 0.5, play_min.y - 48.0)
 	boss.target_pos = Vector2((play_min.x + play_max.x) * 0.5, play_min.y + 100.0)
 	# Jefes imponentes con mucha resistencia incluso contra Rayo Super
-	boss.max_hp = maxi(100, int(round(float(650 + (current_level - 1) * 200) * _get_diff_hp_mult())))
+	boss.max_hp = maxi(100, int(round(float(650 + (current_level - 1) * 165) * _get_diff_hp_mult())))
 	boss.hp = boss.max_hp
 	boss.fire_timer = 1.0
 	if current_level == 4:
@@ -1474,7 +1546,7 @@ func _update_boss(delta: float) -> void:
 			boss.entered = true
 			_pick_boss_waypoint()
 	else:
-		if boss.level == 7 and boss.hyper_beam_timer > 0.0:
+		if boss.level == MAX_LEVELS and boss.hyper_beam_timer > 0.0:
 			if boss.special_lock_timer > 0.0:
 				boss.special_lock_timer = maxf(0.0, boss.special_lock_timer - delta)
 			# Desplazamiento lateral suave dejando espacio del ancho de la nave en cada extremo
@@ -1597,8 +1669,26 @@ func _update_boss(delta: float) -> void:
 						var b_ang: float = PI * 0.5 + ang_off
 						enemy_bullets.append(BulletData.new(origin6, Vector2(cos(b_ang), sin(b_ang)) * 185.0, 6.0, 3))
 
-		# Jefe 7: ráfagas de 10 balas por cada lado + 2 variantes de hyper-láser
-		if boss.level == 7:
+		# Jefe 9 (Krysthal): 2 rayos dorados paralelos desde sus cañones
+		if boss.level == 9:
+			if boss.hyper_beam_timer > 0.0:
+				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
+				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 8.0:
+					for sx9 in [-26.0, 26.0]:
+						if absf(player_pos.x - (boss.pos.x + sx9)) <= 11.0:
+							_damage_player()
+							break
+			elif boss.hyper_warn_timer > 0.0:
+				boss.hyper_warn_timer -= delta
+				if boss.hyper_warn_timer <= 0.0:
+					boss.hyper_warn_timer = 0.0
+					boss.hyper_beam_timer = 1.6
+					RetroAudio.play_boss_beam()
+					RetroAudio.play_hyper_beam(2)
+					_add_shake(0.35)
+
+		# Jefe Final 11 (Omega-Core): ráfagas de 10 balas por cada lado + 2 variantes de hyper-láser
+		if boss.level == MAX_LEVELS:
 			# Ráfaga semicircular (en onda: reloj 8, 7, 6, 5, 4) de 10 balas desde cada cañón lateral
 			if boss.burst_shots_left > 0:
 				boss.burst_timer -= delta
@@ -1737,8 +1827,29 @@ func _trigger_boss_special() -> void:
 			boss.fire_timer = 1.85
 			boss.target_pos = player_pos
 			RetroAudio.play_boss_warning()
+		7:
+			# Jefe 7 (Taron): Doble bomba solar fragmentable
+			for sx7 in [-26.0, 26.0]:
+				enemy_bullets.append(BulletData.new(boss.pos + Vector2(sx7, 20.0), Vector2(0.0, 150.0), 10.0, 0, 0.95))
+			_add_shake(0.3)
+		8:
+			# Jefe 8 (Vylan): Abanico de 5 bolas ácidas rebotantes
+			for ang_off in [-0.90, -0.45, 0.0, 0.45, 0.90]:
+				var v_ang: float = PI * 0.5 + ang_off
+				enemy_bullets.append(BulletData.new(origin, Vector2(cos(v_ang), sin(v_ang)) * 185.0, 6.8, 4))
+		9:
+			# Jefe 9 (Krysthal): 2 rayos prismáticos dorados paralelos
+			boss.special_lock_timer = 2.45
+			boss.hyper_warn_timer = 0.8
+			boss.fire_timer = 2.6
+			RetroAudio.play_boss_warning()
+		10:
+			# Jefe 10 (Drakor): Salva en X de 6 bolas rebotantes pesadas
+			for ang_off in [-0.95, -0.58, -0.22, 0.22, 0.58, 0.95]:
+				var d_ang: float = PI * 0.5 + ang_off
+				enemy_bullets.append(BulletData.new(origin, Vector2(cos(d_ang), sin(d_ang)) * 205.0, 7.5, 4))
 		_:
-			# Jefe 7 (Omega-Core): Alterna entre 2 hiper-láseres rectos y 6 láminas láser rebotantes
+			# Jefe Final 11 (Omega-Core): Alterna entre 2 hiper-láseres rectos y 6 láminas láser rebotantes
 			boss.hyper_variant = boss.next_hyper_variant
 			boss.next_hyper_variant = (boss.next_hyper_variant + 1) % 2
 			if boss.hyper_variant == 1:
@@ -1839,8 +1950,40 @@ func _fire_boss_pattern() -> void:
 			_spawn_fan(boss.pos + Vector2(28, 16), PI * 0.56, 2, 0.22, 165.0)
 			if boss.pattern_step == 0:
 				_spawn_ring(origin, 8, -elapsed_time * 1.3, 135.0)
+		7:
+			# Jefe 7 (Taron): Abanico solar apuntado + lluvias laterales ardientes
+			_spawn_fan(origin, (player_pos - origin).angle(), 4 if low_hp else 3, 0.18, 195.0)
+			if boss.pattern_step != 1:
+				for ang_s in [-0.52, -0.26, 0.26, 0.52]:
+					var rad7: float = PI * 0.5 + ang_s
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rad7), sin(rad7)) * 165.0))
+		8:
+			# Jefe 8 (Vylan): Anillo ácido + disparos desde pinzas + escolta del enjambre
+			if boss.pattern_step == 0:
+				_spawn_ring(origin, 10, elapsed_time * 1.4, 150.0 * spd_mult)
+				if enemies.size() < 3:
+					_spawn_enemy(EnemyType.KAMIKAZE, boss.pos + Vector2(randf_range(-28, 28), 22))
+			else:
+				_spawn_fan(boss.pos + Vector2(-34, 14), (player_pos - origin).angle(), 3, 0.20, 175.0)
+				_spawn_fan(boss.pos + Vector2(34, 14), (player_pos - origin).angle(), 3, 0.20, 175.0)
+		9:
+			# Jefe 9 (Krysthal): Anillo cristalino de 12 balas + disparos de gemas laterales
+			if boss.pattern_step == 1:
+				_spawn_ring(origin, 12, -elapsed_time * 1.5, 155.0 * spd_mult)
+			else:
+				for gx in [-42.0, -24.0, 24.0, 42.0]:
+					var g_pos: Vector2 = boss.pos + Vector2(gx, 12.0)
+					var g_ang: float = (player_pos - g_pos).angle()
+					enemy_bullets.append(BulletData.new(g_pos, Vector2(cos(g_ang), sin(g_ang)) * 195.0, 5.5))
+		10:
+			# Jefe 10 (Drakor): Fuego cruzado pesado de cañones + abanico central + kamikaze
+			for cx in [-32.0, 32.0]:
+				var c_pos: Vector2 = boss.pos + Vector2(cx, 10.0)
+				_spawn_fan(c_pos, (player_pos - c_pos).angle(), 3, 0.20, 200.0)
+			if boss.pattern_step == 0 and enemies.size() < 2:
+				_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(play_min.x + 30.0, play_max.x - 30.0), play_min.y - 16.0))
 		_:
-			# Jefe 7 (Omega Eclipse): Disparos simples reducidos + ráfagas de 10 balas por lado
+			# Jefe Final 11 (Omega Eclipse): Disparos simples reducidos + ráfagas de 10 balas por lado
 			boss.fire_timer = (0.90 if low_hp else 1.20) * _get_diff_fire_cd_mult()
 			if boss.pattern_step == 0:
 				_spawn_ring(origin, 10, elapsed_time * 2.0, 135.0 * spd_mult)
@@ -1949,15 +2092,19 @@ func _on_map_canvas_draw() -> void:
 	for i in range(30):
 		map_canvas.draw_rect(Rect2(rng.randf_range(4, w - 4), rng.randf_range(4, h - 4), 2, 2), Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, 0.4))
 
-	# Coordenadas normalizadas de los 7 planetas/sectores en ruta de aventura
+	# Coordenadas normalizadas de los 11 planetas/sectores en ruta de aventura
 	var pts: Array[Vector2] = [
-		Vector2(0.12, 0.80),
-		Vector2(0.28, 0.58),
-		Vector2(0.45, 0.72),
-		Vector2(0.56, 0.42),
-		Vector2(0.72, 0.56),
-		Vector2(0.82, 0.28),
-		Vector2(0.88, 0.14)
+		Vector2(0.10, 0.86),
+		Vector2(0.22, 0.66),
+		Vector2(0.32, 0.80),
+		Vector2(0.42, 0.52),
+		Vector2(0.52, 0.68),
+		Vector2(0.60, 0.36),
+		Vector2(0.70, 0.54),
+		Vector2(0.76, 0.24),
+		Vector2(0.84, 0.42),
+		Vector2(0.88, 0.20),
+		Vector2(0.92, 0.10)
 	]
 
 	# Rutas entre planetas
@@ -2368,7 +2515,7 @@ func _collect_powerup(pu: PowerUpData) -> void:
 func _spawn_boss7_clock_lasers() -> void:
 	if boss == null:
 		return
-	var pal: Dictionary = _get_boss_palette(7)
+	var pal: Dictionary = _get_boss_palette(MAX_LEVELS)
 	for k in range(BOSS7_CLOCK_COUNT):
 		var ang: float = deg_to_rad(20.0) + (TAU / float(BOSS7_CLOCK_COUNT)) * float(k)
 		var dir := Vector2(cos(ang), sin(ang))
@@ -2380,7 +2527,7 @@ func _update_bouncing_lasers(delta: float) -> void:
 	if bouncing_lasers.is_empty():
 		return
 	var can_hit_player: bool = invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0
-	var pal7: Dictionary = _get_boss_palette(7)
+	var pal7: Dictionary = _get_boss_palette(MAX_LEVELS)
 	for i in range(bouncing_lasers.size() - 1, -1, -1):
 		var bl: BouncingLaserData = bouncing_lasers[i]
 		bl.life -= delta
@@ -2937,8 +3084,23 @@ func _on_playfield_draw() -> void:
 			LaserFx.beam(playfield, origin6, dir6, len6, 12.0, c6_prim, c6_sec, 0.75 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time)
 			LaserFx.impact(playfield, origin6 + dir6 * len6, 8.0, c6_prim, elapsed_time)
 
-	if boss != null and boss.level == 7:
-		var hb_pal: Dictionary = _get_boss_palette(7)
+	if boss != null and boss.level == 9:
+		var by9: float = boss.pos.y + 12.0
+		var bh9: float = play_max.y - by9
+		var p9: Dictionary = _get_boss_palette(9)
+		var c9_prim: Color = p9["primary"]
+		var c9_sec: Color = p9["secondary"]
+		var c9_comp: Color = p9["complement"]
+		for sx9 in [-26.0, 26.0]:
+			var o9 := Vector2(boss.pos.x + sx9, by9)
+			if boss.hyper_warn_timer > 0.0:
+				LaserFx.warning(playfield, o9, Vector2.DOWN, bh9, 11.0, c9_comp, 1.0 - boss.hyper_warn_timer / 0.8, elapsed_time)
+			elif boss.hyper_beam_timer > 0.0:
+				LaserFx.beam(playfield, o9, Vector2.DOWN, bh9, 11.0, c9_prim, c9_sec, 1.6 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time, int(sx9))
+				LaserFx.impact(playfield, Vector2(o9.x, play_max.y), 11.0, c9_prim, elapsed_time)
+
+	if boss != null and boss.level == MAX_LEVELS:
+		var hb_pal: Dictionary = _get_boss_palette(MAX_LEVELS)
 		if boss.hyper_variant == 1 and boss.hyper_warn_timer > 0.0:
 			var prog7: float = 1.0 - boss.hyper_warn_timer / BOSS7_CLOCK_WARN_DURATION
 			var w_alpha: float = 0.25 + 0.55 * prog7 * (0.7 + 0.3 * sin(elapsed_time * 32.0))
@@ -3651,7 +3813,11 @@ const BOSS_BG_COLORS: Array[Color] = [
 	Color("#2c0110"), # 4: Gólem de Magma
 	Color("#030325"), # 5: Ángel Cibernético
 	Color("#21002e"), # 6: Ser del Vacío Cósmico
-	Color("#250030"), # 7: Emperador del Vacío
+	Color("#170013"), # 7: Taron
+	Color("#011416"), # 8: Vylan
+	Color("#13001e"), # 9: Krysthal
+	Color("#1d001a"), # 10: Drakor
+	Color("#250030"), # 11: Emperador del Vacío
 ]
 const BOSS_POWERS_ES: Array[String] = [
 	"ENJAMBRE ÁCIDO",
@@ -3660,6 +3826,10 @@ const BOSS_POWERS_ES: Array[String] = [
 	"NÚCLEO DE MAGMA",
 	"JUICIO CIBERNÉTICO",
 	"SINGULARIDAD OSCURA",
+	"FÉNIX INCANDESCENTE",
+	"ENJAMBRE CORROSIVO",
+	"PRISMA CRISTALINO",
+	"CAÑÓN DEL CAOS",
 	"DOMINIO DEL VACÍO",
 ]
 const BOSS_POWERS_EN: Array[String] = [
@@ -3669,6 +3839,10 @@ const BOSS_POWERS_EN: Array[String] = [
 	"MAGMA CORE",
 	"CYBERNETIC JUDGMENT",
 	"DARK SINGULARITY",
+	"BLAZING PHOENIX",
+	"CORROSIVE SWARM",
+	"CRYSTAL PRISM",
+	"CHAOS CANNON",
 	"VOID DOMINION",
 ]
 var _story_margin: MarginContainer = null
@@ -3692,7 +3866,7 @@ func _init_victory_overlay() -> void:
 	_victory_dimmer = ColorRect.new()
 	_victory_dimmer.name = "VictoryDimmer"
 	_victory_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_victory_dimmer.color = BOSS_BG_COLORS[6]
+	_victory_dimmer.color = BOSS_BG_COLORS[MAX_LEVELS - 1]
 	_victory_dimmer.visible = false
 	_victory_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	hud_root.add_child(_victory_dimmer)
@@ -3806,7 +3980,7 @@ func _show_victory_overlay(is_new_record: bool) -> void:
 		return
 	var es: bool = _is_es()
 	_victory_title_label.text = "¡FINAL FELIZ · GALAXIA A SALVO!" if es else "HAPPY ENDING · GALAXY SAVED!"
-	var end_story: String = String(STORY_DATA[6]["defeat"] if es else STORY_DATA_EN[6]["defeat"]).to_upper()
+	var end_story: String = String(STORY_DATA[MAX_LEVELS - 1]["defeat"] if es else STORY_DATA_EN[MAX_LEVELS - 1]["defeat"]).to_upper()
 	_victory_desc_label.text = end_story
 	_victory_score_label.text = (_t("SCORE FINAL: %06d", "FINAL SCORE: %06d")) % current_score
 	_victory_record_label.text = _t("¡NUEVO RÉCORD!", "NEW RECORD!")
