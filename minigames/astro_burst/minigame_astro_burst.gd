@@ -44,6 +44,20 @@ const LEVEL_NAMES: Array[String] = [
 	"ECLIPSE OMEGA"
 ]
 
+const LEVEL_NAMES_EN: Array[String] = [
+	"CENTRY GALAXY",
+	"VORTEX NEBULA",
+	"STAR ABYSS",
+	"KRONOS BELT",
+	"CRIMSON STAR",
+	"ANDROMEDA GATE",
+	"OMEGA ECLIPSE"
+]
+
+func _get_level_name(lvl: int) -> String:
+	var idx: int = clampi(lvl - 1, 0, LEVEL_NAMES.size() - 1)
+	return LEVEL_NAMES[idx] if _is_es() else LEVEL_NAMES_EN[idx]
+
 const LEVEL_COLORS: Array[Color] = [
 	COL_STRAWBERRY,
 	COL_APRICOT,
@@ -1880,7 +1894,7 @@ func _show_galaxy_map() -> void:
 		RetroAudio.hyper_player.stop()
 	RetroAudio.play_cartridge_music("res://assets/music/map.mp3", true)
 	var next_lvl: int = current_level + 1
-	map_status_label.text = _t("MISIÓN %d COMPLETADA\nRUMBO A MISIÓN %d: %s", "MISSION %d COMPLETE\nHEADING TO MISSION %d: %s") % [current_level, next_lvl, LEVEL_NAMES[next_lvl - 1]]
+	map_status_label.text = _t("MISIÓN %d COMPLETADA\nRUMBO A MISIÓN %d: %s", "MISSION %d COMPLETE\nHEADING TO MISSION %d: %s") % [current_level, next_lvl, _get_level_name(next_lvl)]
 	if map_canvas:
 		map_canvas.queue_redraw()
 
@@ -2304,15 +2318,15 @@ func _collect_powerup(pu: PowerUpData) -> void:
 			if player_hp < MAX_HP:
 				player_hp = mini(MAX_HP, player_hp + HEAL_AMOUNT)
 				life_bar_timer = 3.0
-				_show_banner("+%d VIDA!" % HEAL_AMOUNT, COL_PISTACHIO, 0.9, 13)
+				_show_banner(_t("+%d VIDA!", "+%d HP!") % HEAL_AMOUNT, COL_PISTACHIO, 0.9, 13)
 			else:
 
 				add_score(250)
-				_show_banner("MAX VIDA +250", COL_PISTACHIO, 0.8, 12)
+				_show_banner(_t("MAX VIDA +250", "MAX HP +250"), COL_PISTACHIO, 0.8, 12)
 			_spawn_explosion(pu.pos, COL_PISTACHIO, 10)
 		PowerUpType.ENERGY:
 			graze_charge = minf(100.0, graze_charge + 35.0)
-			_show_banner("+35% ENERGÍA!", COL_SKY, 0.8, 12)
+			_show_banner(_t("+35% ENERGÍA!", "+35% ENERGY!"), COL_SKY, 0.8, 12)
 			_spawn_explosion(pu.pos, COL_SKY, 10)
 
 	_update_hud()
@@ -2751,16 +2765,16 @@ func _update_weapon_label() -> void:
 	if not weapon_label:
 		return
 	if beam_tier == 0:
-		weapon_label.text = "RAYO %d/%d" % [weapon_items, MEDIO_REQ]
+		weapon_label.text = _t("RAYO %d/%d", "BEAM %d/%d") % [weapon_items, MEDIO_REQ]
 		weapon_label.add_theme_color_override("font_color", COL_SKY)
 	elif beam_tier == 1:
-		weapon_label.text = "RAYO I · %ds" % int(ceilf(beam_timer))
+		weapon_label.text = _t("RAYO I · %ds", "BEAM I · %ds") % int(ceilf(beam_timer))
 		weapon_label.add_theme_color_override("font_color", COL_SKY)
 	elif beam_tier == 2:
-		weapon_label.text = "RAYO II · %ds" % int(ceilf(beam_timer))
+		weapon_label.text = _t("RAYO II · %ds", "BEAM II · %ds") % int(ceilf(beam_timer))
 		weapon_label.add_theme_color_override("font_color", COL_VANILLA)
 	else:
-		weapon_label.text = "RAYO III · %ds" % int(ceilf(beam_timer))
+		weapon_label.text = _t("RAYO III · %ds", "BEAM III · %ds") % int(ceilf(beam_timer))
 		weapon_label.add_theme_color_override("font_color", COL_STRAWBERRY)
 
 func _update_hud() -> void:
@@ -2772,7 +2786,7 @@ func _update_hud() -> void:
 	_update_weapon_label()
 	if hyper_hint_label:
 		hyper_hint_label.visible = (graze_charge >= 100.0 and hyper_active_timer <= 0.0)
-		hyper_hint_label.tooltip_text = "Doble toque para activar Hyper"
+		hyper_hint_label.tooltip_text = _t("Doble toque para activar Hyper", "Double tap to activate Hyper")
 	_update_timer_label()
 
 func _on_retry_pressed() -> void:
@@ -3704,8 +3718,8 @@ func _on_story_continue_pressed() -> void:
 	if _story_is_intro:
 		is_active = true
 		level_intro_timer = 1.6
-		var sec_name: String = LEVEL_NAMES[current_level - 1]
-		_show_banner("MISIÓN %d:\n%s" % [current_level, sec_name], COL_SKY, 1.8, 16)
+		var sec_name: String = _get_level_name(current_level)
+		_show_banner(_t("MISIÓN %d:\n%s", "MISSION %d:\n%s") % [current_level, sec_name], COL_SKY, 1.8, 16)
 		_play_level_music(current_level)
 	else:
 		if current_level >= MAX_LEVELS:
