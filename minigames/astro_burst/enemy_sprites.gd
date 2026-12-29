@@ -1,31 +1,43 @@
 extends RefCounted
-## Naves enemigas en pixel art definidas por código: 6 tipos x 7 niveles.
+## Naves enemigas en pixel art definidas por código: 6 tipos x 11 niveles.
 ## Cada letra es una celda de CELL x CELL pixeles y "." es transparente. Para retocar una nave basta con cambiar letras;
 ## para cambiar los colores de un nivel, editar su entrada en PALETTES.
 ##   X contorno   L luz     M color principal   D sombra
 ##   T detalle    S detalle oscuro   G brillo   C núcleo
 
-const LEVELS := 7
+const LEVELS := 11
 ## Tamaño en pantalla de cada celda, para que se note el pixel art.
 const CELL := 2
 const NAMES: Array[String] = ["pawn", "kamikaze", "squad", "dasher", "sniper", "fortress"]
 const FLASH_COLOR := Color("fff5d6")
 
+## Mapeo temático de silueta (índice en SHIPS) por nivel (1..11):
+## 0=Insectos, 1=Acorazados/Mechas, 2=Cristales, 3=Magma/Solar, 4=Drones, 5=Abisales, 6=Flota Imperial
+const LEVEL_SHIP_SET: Array[int] = [0, 1, 2, 3, 4, 1, 3, 0, 2, 5, 6]
+
 const PALETTES: Array[Dictionary] = [
-	# Nivel 1: Insectos biomecánicos verdes
-	{"X": Color("0e0618"), "L": Color("d8ff3a"), "M": Color("7ccf12"), "D": Color("2f7a1c"), "T": Color("b9b4cc"), "S": Color("6c6786"), "G": Color("3dffb0"), "C": Color("ff8a00")},
-	# Nivel 2: Mechas naranjas
-	{"X": Color("0e0618"), "L": Color("ffb13a"), "M": Color("f26a0a"), "D": Color("9c2f08"), "T": Color("8d8496"), "S": Color("453c52"), "G": Color("fff06a"), "C": Color("ffd21a")},
-	# Nivel 3: Naves de hielo
-	{"X": Color("0e0618"), "L": Color("e8f4ff"), "M": Color("9fb4e0"), "D": Color("4a5a9c"), "T": Color("2a8cff"), "S": Color("1638a8"), "G": Color("6ff4ff"), "C": Color("ffffff")},
-	# Nivel 4: Roca de magma
-	{"X": Color("0e0618"), "L": Color("9a7f8c"), "M": Color("66505f"), "D": Color("3a2a38"), "T": Color("ff7a0a"), "S": Color("c22c05"), "G": Color("ffd61a"), "C": Color("fff29a")},
-	# Nivel 5: Máquinas azul y plata
-	{"X": Color("0e0618"), "L": Color("f0f2fa"), "M": Color("aeb4cc"), "D": Color("5c6288"), "T": Color("1f8cff"), "S": Color("1446b0"), "G": Color("5cf6ff"), "C": Color("e0ffff")},
-	# Nivel 6: Alienígenas violetas
-	{"X": Color("0e0618"), "L": Color("c95cf0"), "M": Color("8a22c4"), "D": Color("4a0f78"), "T": Color("ffa01a"), "S": Color("c85a05"), "G": Color("ff3fd0"), "C": Color("ffd0f6")},
-	# Nivel 7: Flota carmesí y oro
-	{"X": Color("0e0618"), "L": Color("ff4a55"), "M": Color("d41236"), "D": Color("7a0a30"), "T": Color("ffc41f"), "S": Color("b87405"), "G": Color("c63cff"), "C": Color("fff3b0")},
+	# Nivel 1 — Zyrax (#7CFF00 / #9D00FF / #E6FF99): Insectos biomecánicos verde lima y violeta
+	{"X": Color("0e0618"), "L": Color("c8ff5a"), "M": Color("7cff00"), "D": Color("2f7a1c"), "T": Color("b84dff"), "S": Color("6a00b8"), "G": Color("e6ff99"), "C": Color("ffffff")},
+	# Nivel 2 — Kragor (#FF4500 / #D50000 / #FFD600): Cazas dracónicos naranja fuego y rojo
+	{"X": Color("140508"), "L": Color("ff8c3a"), "M": Color("ff4500"), "D": Color("a61408"), "T": Color("d50000"), "S": Color("6b0a14"), "G": Color("ffd600"), "C": Color("fff4a3")},
+	# Nivel 3 — Crion (#00E5FF / #0066FF / #E0FFFF): Naves prismáticas de hielo cian y azul
+	{"X": Color("070c1e"), "L": Color("b8f6ff"), "M": Color("00e5ff"), "D": Color("0066ff"), "T": Color("6fb8ff"), "S": Color("1638a8"), "G": Color("e0ffff"), "C": Color("ffffff")},
+	# Nivel 4 — Vulkan (#FF8C00 / #FF2A00 / #FFEE00): Roca obsidiana con vetas de magma
+	{"X": Color("12080d"), "L": Color("9a7f8c"), "M": Color("66505f"), "D": Color("3a2a38"), "T": Color("ff8c00"), "S": Color("ff2a00"), "G": Color("ffee00"), "C": Color("fff7b2")},
+	# Nivel 5 — Unit-09 (#0099FF / #B0C4DE / #00FFFF): Drones tácticos plata y azul eléctrico
+	{"X": Color("080d1a"), "L": Color("e8f1fa"), "M": Color("b0c4de"), "D": Color("586c8e"), "T": Color("0099ff"), "S": Color("004ca3"), "G": Color("00ffff"), "C": Color("e6ffff")},
+	# Nivel 6 — Drakor (#FF4D1A / #8A0038 / #FFE066): Acorazados pirata burdeos, rojo caos y oro
+	{"X": Color("16040e"), "L": Color("ff7a4d"), "M": Color("ff4d1a"), "D": Color("8a0038"), "T": Color("c4164f"), "S": Color("4f0022"), "G": Color("ffe066"), "C": Color("fff6c2")},
+	# Nivel 7 — Taron (#FF731A / #CC2200 / #FFD24C): Flota fénix naranja solar, brasas y dorado
+	{"X": Color("160606"), "L": Color("ffb24c"), "M": Color("ff731a"), "D": Color("991800"), "T": Color("ffd24c"), "S": Color("cc2200"), "G": Color("ffe680"), "C": Color("ffffff")},
+	# Nivel 8 — Vylan (#8CFF1A / #2E8B57 / #E0FF80): Enjambre corrosivo verde ácido y esmeralda
+	{"X": Color("06140c"), "L": Color("c4ff66"), "M": Color("8cff1a"), "D": Color("2e8b57"), "T": Color("48c978"), "S": Color("144d2e"), "G": Color("e0ff80"), "C": Color("f6ffd6")},
+	# Nivel 9 — Krysthal (#FFD426 / #00C8FF / #FFF8B8): Cristales dorados con núcleo cian prisma
+	{"X": Color("120e05"), "L": Color("fff08a"), "M": Color("ffd426"), "D": Color("a67408"), "T": Color("00c8ff"), "S": Color("006d99"), "G": Color("fff8b8"), "C": Color("ffffff")},
+	# Nivel 10 — Zoltar (#FF00CC / #FF4500 / #7A00CC): Naves abisales magenta psíquico y púrpura
+	{"X": Color("12041c"), "L": Color("ff66e0"), "M": Color("ff00cc"), "D": Color("7a00cc"), "T": Color("ff4500"), "S": Color("4a0080"), "G": Color("ffb3f0"), "C": Color("fff0fc")},
+	# Nivel 11 — Omega-Core (#FF1744 / #AA00FF / #FFC400): Flota imperial carmesí, violeta y oro
+	{"X": Color("120414"), "L": Color("ff5c77"), "M": Color("ff1744"), "D": Color("880828"), "T": Color("ffc400"), "S": Color("aa00ff"), "G": Color("ffe57f"), "C": Color("ffffff")},
 ]
 
 const SHIPS: Array[Dictionary] = [
@@ -902,7 +914,8 @@ static func get_tex(level: int, ship: String, white: bool = false) -> Texture2D:
 	var idx: int = clampi(level, 1, LEVELS) - 1
 	var key: String = "%d/%s/%d" % [idx, ship, int(white)]
 	if not _cache.has(key):
-		var rows: Array = SHIPS[idx][ship]
+		var ship_set_idx: int = LEVEL_SHIP_SET[idx]
+		var rows: Array = SHIPS[ship_set_idx][ship]
 		_cache[key] = _build(rows, PALETTES[idx], white)
 	return _cache[key] as Texture2D
 

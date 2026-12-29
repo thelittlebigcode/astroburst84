@@ -67,17 +67,17 @@ func _get_level_name(lvl: int) -> String:
 	return LEVEL_NAMES[idx] if _is_es() else LEVEL_NAMES_EN[idx]
 
 const LEVEL_COLORS: Array[Color] = [
-	COL_STRAWBERRY,
-	COL_APRICOT,
-	COL_PISTACHIO,
-	COL_SKY,
-	COL_STRAWBERRY,
-	COL_STRAWBERRY,
-	COL_APRICOT,
-	COL_PISTACHIO,
-	COL_SKY,
-	COL_APRICOT,
-	COL_STRAWBERRY
+	Color("#7CFF00"), # 1 Zyrax
+	Color("#FF4500"), # 2 Kragor
+	Color("#00E5FF"), # 3 Crion
+	Color("#FF8C00"), # 4 Vulkan
+	Color("#0099FF"), # 5 Unit-09
+	Color("#FF4D1A"), # 6 Drakor
+	Color("#FF731A"), # 7 Taron
+	Color("#8CFF1A"), # 8 Vylan
+	Color("#FFD426"), # 9 Krysthal
+	Color("#FF00CC"), # 10 Zoltar
+	Color("#FF1744")  # 11 Omega-Core
 ]
 
 const LEVEL_BG_TOP_COLORS: Array[Color] = [
@@ -345,6 +345,12 @@ class EnemyData extends RefCounted:
 	var hyper_warn_timer: float = 0.0
 	var hyper_beam_timer: float = 0.0
 	var hyper_cd: float = 4.5
+	var ai_flags: int = 0
+	var formation_id: int = 0
+	var feint_done: bool = false
+	var dash_passes: int = 0
+	var target_x: float = -1.0
+	var enraged_timer: float = 0.0
 
 class BulletData extends RefCounted:
 	var pos: Vector2
@@ -414,6 +420,12 @@ class BossData extends RefCounted:
 	var next_hyper_variant: int = 0
 	var burst_shots_left: int = 0
 	var burst_timer: float = 0.0
+	var phase2_triggered: bool = false
+	var hyper_total_warn: float = 0.85
+	var hyper_total_beam: float = 1.8
+	var hyper_retarget_left: int = 0
+	var hyper_mid_triggered: bool = false
+	var move_step: int = 0
 
 class BouncingLaserData extends RefCounted:
 	var pos: Vector2
@@ -572,6 +584,9 @@ const BossFx := preload("res://minigames/astro_burst/boss_fx.gd")
 const BossExplosion := preload("res://minigames/astro_burst/boss_explosion.gd")
 const EnemySprites := preload("res://minigames/astro_burst/enemy_sprites.gd")
 const LaserFx := preload("res://minigames/astro_burst/laser_fx.gd")
+const LevelTactics := preload("res://minigames/astro_burst/level_tactics.gd")
+const BossProfiles := preload("res://minigames/astro_burst/boss_profiles.gd")
+var player_vel: Vector2 = Vector2.ZERO
 var fx: Node2D
 var hyper_active_timer: float = 0.0
 var _hyper_burst_cd: float = 0.0
@@ -1218,6 +1233,7 @@ func _update_beam_duration(delta: float) -> void:
 		_update_weapon_label()
 
 func _handle_movement(delta: float) -> void:
+	var prev_p: Vector2 = player_pos
 	var dir: Vector2 = Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		dir.x -= 1.0
@@ -1247,6 +1263,8 @@ func _handle_movement(delta: float) -> void:
 		player_tilt = move_toward(player_tilt, 0.0, delta * 6.0)
 
 	_clamp_player()
+	var inst_vel: Vector2 = (player_pos - prev_p) / maxf(delta, 0.001)
+	player_vel = player_vel.lerp(inst_vel, clampf(delta * 12.0, 0.0, 1.0))
 
 	if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_SPACE):
 		if graze_charge >= 100.0 and hyper_active_timer <= 0.0:
@@ -1381,7 +1399,8 @@ func _handle_level_and_spawning(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
 		var lvl_factor: float = float(current_level - 1) / float(MAX_LEVELS - 1)
-		spawn_timer = lerpf(1.45, 0.85, lvl_factor) * _get_diff_spawn_mult()
+		var tac_prof: Dictionary = LevelTactics.get_level_profile(current_level)
+		spawn_timer = lerpf(1.50, 0.92, lvl_factor) * float(tac_prof["wave_cd_mult"]) * _get_diff_spawn_mult()
 		_spawn_wave_by_role()
 
 	meteor_spawn_timer -= delta
@@ -1390,63 +1409,22 @@ func _handle_level_and_spawning(delta: float) -> void:
 		_spawn_meteor()
 
 func _spawn_wave_by_role() -> void:
-	var roll: float = randf()
-	var x_min: float = play_min.x + 26.0
-	var x_max: float = play_max.x - 26.0
-	var y_top: float = play_min.y - 20.0
-	var y_side_min: float = play_min.y + 72.0
-	var y_side_max: float = play_max.y - 165.0
-
-	# 40% de probabilidad de aparecer desde los costados (izquierda o derecha)
-	if randf() < 0.40:
-		var side: int = -1 if randf() < 0.5 else 1
-		var spawn_x: float = (play_min.x - 16.0) if side == -1 else (play_max.x + 16.0)
-		var spawn_y: float = randf_range(y_side_min, y_side_max)
-		if roll < 0.35:
-			# Grupo lateral de 3 naves cruzando en diagonal
-			for k in range(3):
-				var off: Vector2 = Vector2(float(-side * k) * 34.0, float(k) * 30.0)
-				_spawn_enemy(EnemyType.SQUAD, Vector2(spawn_x, spawn_y) + off, side)
-		elif roll < 0.70:
-			_spawn_enemy(EnemyType.DASHER, Vector2(spawn_x, spawn_y), side)
-		else:
-
-			_spawn_enemy(EnemyType.KAMIKAZE, Vector2(spawn_x, spawn_y), side)
-		return
-
-	if roll < 0.16:
-		# Ataque solitario de PAWN
-		_spawn_enemy(EnemyType.PAWN, Vector2(randf_range(x_min, x_max), y_top))
-	elif roll < 0.30:
-		# Grupo sincronizado de 3 PAWNs
-		var px: float = clampf(randf_range(x_min + 28.0, x_max - 28.0), x_min + 28.0, x_max - 28.0)
-		for k in range(3):
-			_spawn_enemy(EnemyType.PAWN, Vector2(px + (float(k) - 1.0) * 26.0, y_top - absf(float(k) - 1.0) * 8.0))
-			enemies[enemies.size() - 1].fire_timer = 0.85
-	elif roll < 0.45:
-		# Ataque solitario de KAMIKAZE
-		_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(x_min, x_max), y_top))
-	elif roll < 0.60:
-		var base_x: float = randf_range(x_min + 48.0, x_max - 48.0)
-		for k in range(4):
-			var offset: Vector2 = Vector2((float(k) - 1.5) * 36.0, absf(float(k) - 1.5) * -24.0)
-			_spawn_enemy(EnemyType.SQUAD, Vector2(base_x, y_top) + offset)
-	elif roll < 0.74:
-		var dx: float = randf_range(x_min + 24.0, x_max - 24.0)
-		_spawn_enemy(EnemyType.DASHER, Vector2(dx - 18.0, y_top))
-		_spawn_enemy(EnemyType.DASHER, Vector2(dx + 18.0, y_top - 14.0))
-	elif roll < 0.88:
-		_spawn_enemy(EnemyType.SNIPER, Vector2(randf_range(x_min + 10.0, x_max - 10.0), y_top))
-	else:
-		var fort_count: int = 0
-		for en in enemies:
-			if en.type == EnemyType.FORTRESS:
-				fort_count += 1
-		if fort_count < 2:
-			_spawn_enemy(EnemyType.FORTRESS, Vector2(randf_range(x_min + 22.0, x_max - 22.0), y_top - 4.0))
-		else:
-
-			_spawn_enemy(EnemyType.PAWN, Vector2(randf_range(x_min, x_max), y_top))
+	var fort_count: int = 0
+	for en in enemies:
+		if en.type == EnemyType.FORTRESS:
+			fort_count += 1
+	var formation: int = LevelTactics.pick_formation(current_level)
+	var entries: Array[Dictionary] = LevelTactics.build_formation_spawns(formation, play_min, play_max, current_level, fort_count)
+	for entry in entries:
+		var etype: EnemyType = int(entry["type"]) as EnemyType
+		_spawn_enemy(etype, entry["pos"] as Vector2, int(entry["from_side"]))
+		var spawned: EnemyData = enemies[enemies.size() - 1]
+		spawned.ai_flags = int(entry["ai_flags"])
+		spawned.formation_id = int(entry["formation_id"])
+		spawned.target_x = float(entry["target_x"])
+		var fdelay: float = float(entry["fire_delay"])
+		if fdelay > 0.0:
+			spawned.fire_timer = fdelay * _get_diff_fire_cd_mult()
 
 func _spawn_enemy(etype: EnemyType, start_pos: Vector2, from_side: int = 0) -> void:
 	var e: EnemyData = EnemyData.new()
@@ -1509,8 +1487,8 @@ func _spawn_boss() -> void:
 	boss.max_hp = maxi(100, int(round(float(650 + (current_level - 1) * 165) * _get_diff_hp_mult())))
 	boss.hp = boss.max_hp
 	boss.fire_timer = 1.0
-	if current_level == 4:
-		boss.special_cooldown = 3.0
+	if current_level < MAX_LEVELS:
+		boss.special_cooldown = 3.2
 
 	_clear_boss_rig()
 	boss_rig = BossRig.new()
@@ -1526,6 +1504,13 @@ func _spawn_boss() -> void:
 	boss_box.visible = false
 
 func _pick_boss_waypoint() -> void:
+	if boss != null and boss.level < MAX_LEVELS:
+		var wp: Dictionary = BossProfiles.pick_waypoint(boss.level, boss.pos, player_pos, play_min, play_max, boss.phase2_triggered, boss.move_step)
+		boss.move_step += 1
+		boss.target_pos = wp["target"] as Vector2
+		boss.move_speed = float(wp["speed"])
+		boss.move_timer = float(wp["timer"])
+		return
 	var x: float = randf_range(play_min.x + 44.0, play_max.x - 44.0)
 	var y: float = randf_range(play_min.y + 68.0, play_min.y + 165.0)
 	boss.target_pos = Vector2(x, y)
@@ -1576,116 +1561,90 @@ func _update_boss(delta: float) -> void:
 		if boss.fire_timer <= 0.0:
 			_fire_boss_pattern()
 
-		# Jefe 3 (Crion): 3 láseres de cristal largos (cierran de 38° a 16° y se mantienen)
-		if boss.level == 3:
+		# Jefes 1 al 10: Transición a Fase 2 (<50% HP) y sistema unificado de Hyper-Rayos personalizados
+		if boss.level < MAX_LEVELS:
+			if not boss.phase2_triggered and boss.hp <= int(boss.max_hp * 0.50):
+				boss.phase2_triggered = true
+				var p2_pal: Dictionary = _get_boss_palette(boss.level)
+				_spawn_explosion(boss.pos, p2_pal["primary"], 22, 190.0, 0.45, 5.0)
+				_spawn_explosion(boss.pos, p2_pal["complement"], 12, 140.0, 0.35, 3.5)
+				RetroAudio.play_boss_charge()
+				Haptics.pulse_light()
+				_add_shake(0.38)
+
 			if boss.special_cooldown > 0.0:
 				boss.special_cooldown = maxf(0.0, boss.special_cooldown - delta)
-			if boss.hyper_beam_timer > 0.0:
-				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
-				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 12.0:
-					var origin3: Vector2 = boss.pos + Vector2(0, 18.0)
-					var spread3: float = _get_boss3_beam_spread()
-					for ang_off in [-spread3, 0.0, spread3]:
-						var dir3 := Vector2(cos(PI * 0.5 + ang_off), sin(PI * 0.5 + ang_off))
-						var to_p: Vector2 = player_pos - origin3
-						var proj: float = to_p.dot(dir3)
-						if proj > 0.0 and (to_p - dir3 * proj).length() <= 11.0:
-							_damage_player()
-							break
-			elif boss.hyper_warn_timer > 0.0:
-				boss.hyper_warn_timer -= delta
-				if boss.hyper_warn_timer <= 0.0:
-					boss.hyper_warn_timer = 0.0
-					boss.hyper_beam_timer = 2.2
-					RetroAudio.play_boss_beam()
-					RetroAudio.play_hyper_beam(2)
-					_add_shake(0.35)
 
-		# Jefe 4 (Vulkan): Rayo hyper-espacial barrido (derecha->izquierda o a veces viceversa)
-		if boss.level == 4:
-			if boss.special_cooldown > 0.0:
-				boss.special_cooldown = maxf(0.0, boss.special_cooldown - delta)
+			var bprof: Dictionary = BossProfiles.get_profile(boss.level)
 			if boss.hyper_beam_timer > 0.0:
 				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
-				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 12.0:
-					var b4_info: Dictionary = _get_boss4_beam_info()
-					var origin4: Vector2 = b4_info["origin"]
-					var dir4: Vector2 = b4_info["dir"]
-					var to_p4: Vector2 = player_pos - origin4
-					var proj4: float = to_p4.dot(dir4)
-					if proj4 > 0.0 and (to_p4 - dir4 * proj4).length() <= BOSS4_BEAM_HALF_WIDTH:
-						_damage_player()
-			elif boss.hyper_warn_timer > 0.0:
-				var center_x4: float = (play_min.x + play_max.x) * 0.5
-				boss.pos.x = lerpf(boss.pos.x, center_x4, clampf(4.5 * delta, 0.0, 1.0))
-				boss.hyper_warn_timer -= delta
-				if boss.hyper_warn_timer <= 0.0:
-					boss.hyper_warn_timer = 0.0
-					boss.hyper_beam_timer = BOSS4_BEAM_DURATION
-					RetroAudio.play_boss_beam()
-					RetroAudio.play_hyper_beam(2)
-					_add_shake(0.4)
-
-		# Jefe 5 (Unit-09): 2 Súper Láseres estacionarios desde sus esferas laterales
-		if boss.level == 5:
-			if boss.hyper_beam_timer > 0.0:
-				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
-				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 4.0:
-					for sx5 in [-36.0, 36.0]:
-						if absf(player_pos.x - (boss.pos.x + sx5)) <= 15.0:
-							_damage_player()
-							break
-			elif boss.hyper_warn_timer > 0.0:
-				boss.hyper_warn_timer -= delta
-				if boss.hyper_warn_timer <= 0.0:
-					boss.hyper_warn_timer = 0.0
-					boss.hyper_beam_timer = 1.8
-					RetroAudio.play_boss_beam()
-					RetroAudio.play_hyper_beam(2)
-					_add_shake(0.45)
-
-		# Jefe 10 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes laterales
-		if boss.level == 10:
-			var origin6: Vector2 = boss.pos + Vector2(0, 16.0)
-			var dir6: Vector2 = (boss.target_pos - origin6).normalized()
-			if dir6.length_squared() < 0.01:
-				dir6 = Vector2.DOWN
-			if boss.hyper_beam_timer > 0.0:
-				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
+				var elapsed_b: float = maxf(0.0, boss.hyper_total_beam - boss.hyper_beam_timer)
+				var segs: Array[Dictionary] = BossProfiles.compute_hyper_segments(
+					boss.level, boss.pos, boss.target_pos, play_min, play_max,
+					elapsed_b, boss.hyper_total_beam, boss.sweep_dir, boss.phase2_triggered, false
+				)
+				# Efectos a mitad del rayo para jefes específicos
+				if not boss.hyper_mid_triggered and elapsed_b >= boss.hyper_total_beam * 0.50:
+					boss.hyper_mid_triggered = true
+					if boss.level == 4 and boss.phase2_triggered:
+						for mx4 in [-32.0, 32.0]:
+							enemy_bullets.append(BulletData.new(boss.pos + Vector2(mx4, 22.0), Vector2(0.0, 140.0), 10.5, 0, 1.05))
+					elif boss.level == 8:
+						for ang8 in [-0.75, 0.75]:
+							var r8: float = PI * 0.5 + ang8
+							var vb8 := BulletData.new(boss.pos + Vector2(0.0, 20.0), Vector2(cos(r8), sin(r8)) * 170.0, 6.2, 2)
+							vb8.wave_amp = 48.0
+							enemy_bullets.append(vb8)
 				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0:
-					var to_p6: Vector2 = player_pos - origin6
-					var proj6: float = to_p6.dot(dir6)
-					if proj6 > 0.0 and (to_p6 - dir6 * proj6).length() <= 12.0:
-						_damage_player()
-			elif boss.hyper_warn_timer > 0.0:
-				boss.hyper_warn_timer -= delta
-				if boss.hyper_warn_timer <= 0.0:
-					boss.hyper_warn_timer = 0.0
-					boss.hyper_beam_timer = 0.75
-					RetroAudio.play_boss_beam()
-					RetroAudio.play_hyper_beam(2)
-					_add_shake(0.35)
-					for ang_off in [-0.85, -0.45, 0.45, 0.85]:
-						var b_ang: float = PI * 0.5 + ang_off
-						enemy_bullets.append(BulletData.new(origin6, Vector2(cos(b_ang), sin(b_ang)) * 185.0, 6.0, 3))
-
-		# Jefe 9 (Krysthal): 2 rayos dorados paralelos desde sus cañones
-		if boss.level == 9:
-			if boss.hyper_beam_timer > 0.0:
-				boss.hyper_beam_timer = maxf(0.0, boss.hyper_beam_timer - delta)
-				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > boss.pos.y + 8.0:
-					for sx9 in [-26.0, 26.0]:
-						if absf(player_pos.x - (boss.pos.x + sx9)) <= 11.0:
+					for seg in segs:
+						var s_orig: Vector2 = seg["origin"] as Vector2
+						var s_dir: Vector2 = seg["dir"] as Vector2
+						var s_len: float = float(seg["length"])
+						var s_hw: float = float(seg["hw"])
+						var to_p: Vector2 = player_pos - s_orig
+						var proj: float = to_p.dot(s_dir)
+						if proj > 0.0 and proj <= s_len and (to_p - s_dir * proj).length() <= s_hw:
 							_damage_player()
 							break
+				if boss.hyper_beam_timer <= 0.0 and boss.hyper_retarget_left > 0:
+					boss.hyper_retarget_left -= 1
+					boss.target_pos = player_pos
+					boss.hyper_total_warn = 0.45
+					boss.hyper_warn_timer = 0.45
+					boss.special_lock_timer = 0.45 + boss.hyper_total_beam + 0.15
+					boss.fire_timer = boss.special_lock_timer + 0.25
+					RetroAudio.play_boss_warning()
 			elif boss.hyper_warn_timer > 0.0:
+				if bool(bprof["center_on_warn"]):
+					var center_xb: float = (play_min.x + play_max.x) * 0.5
+					boss.pos.x = lerpf(boss.pos.x, center_xb, clampf(4.5 * delta, 0.0, 1.0))
 				boss.hyper_warn_timer -= delta
 				if boss.hyper_warn_timer <= 0.0:
 					boss.hyper_warn_timer = 0.0
-					boss.hyper_beam_timer = 1.6
+					boss.hyper_beam_timer = boss.hyper_total_beam
+					boss.hyper_mid_triggered = false
 					RetroAudio.play_boss_beam()
 					RetroAudio.play_hyper_beam(2)
-					_add_shake(0.35)
+					_add_shake(0.38)
+					var launch_o: Vector2 = boss.pos + Vector2(0.0, 20.0)
+					match boss.level:
+						1:
+							for ang1 in [-0.72, 0.72]:
+								var r1: float = PI * 0.5 + ang1
+								enemy_bullets.append(BulletData.new(launch_o, Vector2(cos(r1), sin(r1)) * 185.0, 6.0, 2))
+						2:
+							for hx2 in [-26.0, 26.0]:
+								var hp2: Vector2 = boss.pos + Vector2(hx2, 18.0)
+								var hd2: Vector2 = (player_pos - hp2).normalized()
+								enemy_bullets.append(BulletData.new(hp2, hd2 * 135.0, 5.5, 0, 0.0, 0.0, 0.0, 2.4))
+						6:
+							for ang6 in [-0.88, -0.46, 0.46, 0.88]:
+								var r6: float = PI * 0.5 + ang6
+								enemy_bullets.append(BulletData.new(launch_o, Vector2(cos(r6), sin(r6)) * 195.0, 7.2, 3))
+						10:
+							for ang10 in [-0.85, -0.45, 0.45, 0.85]:
+								var r10: float = PI * 0.5 + ang10
+								enemy_bullets.append(BulletData.new(launch_o, Vector2(cos(r10), sin(r10)) * 185.0, 6.0, 3))
 
 		# Jefe Final 11 (Omega-Core): ráfagas de 10 balas por cada lado + 2 variantes de hyper-láser
 		if boss.level == MAX_LEVELS:
@@ -1778,212 +1737,221 @@ func _is_boss_hyper_active() -> bool:
 func _trigger_boss_special() -> void:
 	if boss == null:
 		return
-	if boss.level >= 3 and _is_boss_hyper_active():
+	if _is_boss_hyper_active():
 		return
 	var origin: Vector2 = boss.pos + Vector2(0, 20.0)
 	if boss_rig != null:
 		boss_rig.trigger_recoil()
-	RetroAudio.play_boss_shot()
-	match boss.level:
-		1:
-			for ang_off in [-0.85, 0.0, 0.85]:
-				var b_ang: float = PI * 0.5 + ang_off
-				enemy_bullets.append(BulletData.new(origin, Vector2(cos(b_ang), sin(b_ang)) * 225.0, 6.5, 4))
-		2:
-			for ang_off in [-0.42, 0.0, 0.42]:
-				var p_ang: float = PI * 0.5 + ang_off
-				enemy_bullets.append(BulletData.new(origin, Vector2(cos(p_ang), sin(p_ang)) * 135.0, 10.5))
-			for hx in [-28.0, 0.0, 28.0]:
-				var h_pos: Vector2 = boss.pos + Vector2(hx, 18.0)
-				var h_dir: Vector2 = (player_pos - h_pos).normalized()
-				enemy_bullets.append(BulletData.new(h_pos, h_dir * 145.0, 5.5, 0, 0.0, 0.0, 0.0, 3.0))
-		3:
-			boss.special_lock_timer = 3.05
-			boss.hyper_warn_timer = 0.75
-			boss.fire_timer = 3.2
+
+	if boss.level < MAX_LEVELS:
+		if boss.special_cooldown <= 0.0:
+			var prof: Dictionary = BossProfiles.get_profile(boss.level)
+			var w_dur: float = float(prof["warn_dur"])
+			var b_dur: float = float(prof["beam_dur"])
+			boss.special_cooldown = float(prof["cooldown"]) * (0.82 if boss.phase2_triggered else 1.0)
+			boss.hyper_total_warn = w_dur
+			boss.hyper_total_beam = b_dur
+			boss.hyper_warn_timer = w_dur
+			boss.special_lock_timer = w_dur + b_dur + 0.15
+			boss.fire_timer = w_dur + b_dur + 0.35
+			boss.sweep_dir = -1.0 if randf() < 0.6 else 1.0
+			boss.hyper_retarget_left = 1 if (bool(prof["retarget_p2"]) and boss.phase2_triggered) else 0
+			if boss.level == 10:
+				boss.target_pos = player_pos
 			RetroAudio.play_boss_warning()
-		4:
-			# Jefe 4 (Vulkan): Rayo hyper-espacial barrido (D->I o a veces I->D) o Bomba magma gigante
-			if boss.special_cooldown <= 0.0:
-				boss.special_cooldown = 7.5
-				boss.sweep_dir = -1.0 if randf() < 0.65 else 1.0
-				boss.special_lock_timer = BOSS4_WARN_DURATION + BOSS4_BEAM_DURATION + 0.1
-				boss.hyper_warn_timer = BOSS4_WARN_DURATION
-				boss.fire_timer = BOSS4_WARN_DURATION + BOSS4_BEAM_DURATION + 0.3
-				RetroAudio.play_boss_warning()
-			else:
-				enemy_bullets.append(BulletData.new(origin, Vector2(0, 145.0), 12.0, 0, 1.15))
+			return
+		# Si el Hyper-Rayo está en enfriamiento, ejecuta un ataque especial secundario propio
+		RetroAudio.play_boss_shot()
+		match boss.level:
+			4:
+				enemy_bullets.append(BulletData.new(origin, Vector2(0.0, 145.0), 12.0, 0, 1.15))
 				_add_shake(0.35)
-		5:
-			# Jefe 5 (Unit-09): Súper Láser estacionario
-			boss.special_lock_timer = 2.65
-			boss.hyper_warn_timer = 0.85
-			boss.fire_timer = 2.8
-			RetroAudio.play_boss_warning()
-		6:
-			# Jefe 6 (Drakor): Salva en X de 6 bolas rebotantes pesadas
-			for ang_off in [-0.95, -0.58, -0.22, 0.22, 0.58, 0.95]:
-				var d_ang: float = PI * 0.5 + ang_off
-				enemy_bullets.append(BulletData.new(origin, Vector2(cos(d_ang), sin(d_ang)) * 205.0, 7.5, 4))
-		7:
-			# Jefe 7 (Taron): Doble bomba solar fragmentable
-			for sx7 in [-26.0, 26.0]:
-				enemy_bullets.append(BulletData.new(boss.pos + Vector2(sx7, 20.0), Vector2(0.0, 150.0), 10.0, 0, 0.95))
-			_add_shake(0.3)
-		8:
-			# Jefe 8 (Vylan): Abanico de 5 bolas ácidas rebotantes
-			for ang_off in [-0.90, -0.45, 0.0, 0.45, 0.90]:
-				var v_ang: float = PI * 0.5 + ang_off
-				enemy_bullets.append(BulletData.new(origin, Vector2(cos(v_ang), sin(v_ang)) * 185.0, 6.8, 4))
-		9:
-			# Jefe 9 (Krysthal): 2 rayos prismáticos dorados paralelos
-			boss.special_lock_timer = 2.45
-			boss.hyper_warn_timer = 0.8
-			boss.fire_timer = 2.6
-			RetroAudio.play_boss_warning()
-		10:
-			# Jefe 10 (Zoltar): Rayo Mental Dirigido + 4 bolas rebotantes
-			boss.special_lock_timer = 1.65
-			boss.hyper_warn_timer = 0.75
-			boss.fire_timer = 1.85
-			boss.target_pos = player_pos
-			RetroAudio.play_boss_warning()
-		_:
-			# Jefe Final 11 (Omega-Core): Alterna entre 2 hiper-láseres rectos y 6 láminas láser rebotantes
-			boss.hyper_variant = boss.next_hyper_variant
-			boss.next_hyper_variant = (boss.next_hyper_variant + 1) % 2
-			if boss.hyper_variant == 1:
-				boss.special_lock_timer = BOSS7_CLOCK_WARN_DURATION + 0.15
-				boss.hyper_warn_timer = BOSS7_CLOCK_WARN_DURATION
-				boss.fire_timer = 2.6
-				RetroAudio.play_boss_warning()
-			else:
-				boss.special_lock_timer = 2.85
-				boss.hyper_warn_timer = 0.85
-				boss.fire_timer = 3.0
-				boss.sweep_dir = -1.0 if boss.pos.x > (play_min.x + play_max.x) * 0.5 else 1.0
-				RetroAudio.play_boss_warning()
-				for ang_off in [-0.85, -0.40, 0.40, 0.85]:
-					var o_ang: float = PI * 0.5 + ang_off
-					enemy_bullets.append(BulletData.new(origin, Vector2(cos(o_ang), sin(o_ang)) * 195.0, 8.5, 4))
+			7:
+				for sx7 in [-26.0, 26.0]:
+					enemy_bullets.append(BulletData.new(boss.pos + Vector2(sx7, 20.0), Vector2(0.0, 150.0), 10.0, 0, 0.95))
+				_add_shake(0.3)
+			_:
+				for ang_s in [-0.75, 0.0, 0.75]:
+					var b_ang: float = PI * 0.5 + ang_s
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(b_ang), sin(b_ang)) * 195.0, 6.5, 3))
+		return
+
+	# Jefe Final 11 (Omega-Core): Intacto — Alterna entre 2 hiper-láseres rectos y 6 láminas láser rebotantes
+	RetroAudio.play_boss_shot()
+	boss.hyper_variant = boss.next_hyper_variant
+	boss.next_hyper_variant = (boss.next_hyper_variant + 1) % 2
+	if boss.hyper_variant == 1:
+		boss.special_lock_timer = BOSS7_CLOCK_WARN_DURATION + 0.15
+		boss.hyper_warn_timer = BOSS7_CLOCK_WARN_DURATION
+		boss.fire_timer = 2.6
+		RetroAudio.play_boss_warning()
+	else:
+		boss.special_lock_timer = 2.85
+		boss.hyper_warn_timer = 0.85
+		boss.fire_timer = 3.0
+		boss.sweep_dir = -1.0 if boss.pos.x > (play_min.x + play_max.x) * 0.5 else 1.0
+		RetroAudio.play_boss_warning()
+		for ang_off in [-0.85, -0.40, 0.40, 0.85]:
+			var o_ang: float = PI * 0.5 + ang_off
+			enemy_bullets.append(BulletData.new(origin, Vector2(cos(o_ang), sin(o_ang)) * 195.0, 8.5, 4))
 
 func _fire_boss_pattern() -> void:
-	if not _is_boss_hyper_active() and boss.special_lock_timer <= 0.0 and randf() < 0.28:
+	if not _is_boss_hyper_active() and boss.special_lock_timer <= 0.0 and randf() < (0.34 if boss.level < MAX_LEVELS else 0.28):
 		_trigger_boss_special()
 		if boss.special_lock_timer > 0.0:
 			return
 	var low_hp: bool = boss.hp <= int(boss.max_hp * 0.45)
 	boss.pattern_step = (boss.pattern_step + 1) % 3
 	var origin: Vector2 = boss.pos + Vector2(0, 20.0)
-	var spd_mult: float = 1.0 + float(boss.level - 1) * 0.09
-	var base_cd: float = maxf(0.58, 0.96 - float(boss.level - 1) * 0.05) * _get_diff_fire_cd_mult()
-	boss.fire_timer = (base_cd * 0.72) if low_hp else base_cd
+	var spd_mult: float = 1.0 + float(boss.level - 1) * 0.08
+	var base_cd: float = maxf(0.60, 0.98 - float(boss.level - 1) * 0.045) * _get_diff_fire_cd_mult()
+	boss.fire_timer = (base_cd * 0.74) if low_hp else base_cd
 	if boss_rig != null:
 		boss_rig.trigger_recoil()
 	RetroAudio.play_boss_shot()
 
 	match boss.level:
 		1:
-			# Jefe 1 (Zyrax): Abanico, lluvia vertical o bolas de ácido rebotantes en paredes
+			# Jefe 1 (Zyrax): Abanico ácido, lluvia alterna o bolas rebotantes
 			if boss.pattern_step == 0:
-				_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.24, 165.0)
+				_spawn_fan(origin, (player_pos - origin).angle(), 4 if low_hp else 3, 0.22, 165.0)
 			elif boss.pattern_step == 1:
-				for x_off in [-28, -10, 10, 28]:
+				for x_off in [-30, -10, 10, 30]:
 					enemy_bullets.append(BulletData.new(boss.pos + Vector2(x_off, 18), Vector2(0, 180.0)))
 			else:
 				for ang_off in [-0.85, 0.0, 0.85]:
 					var b_ang: float = PI * 0.5 + ang_off
-					enemy_bullets.append(BulletData.new(origin, Vector2(cos(b_ang), sin(b_ang)) * 225.0, 6.5, 4))
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(b_ang), sin(b_ang)) * 215.0, 6.5, 3))
 		2:
-			# Jefe 2 (Kragor): Fuego cruzado, ráfaga en X o 2 orbes gigantes de plasma
+			# Jefe 2 (Kragor): Fuego cruzado en X, triple cañón de hombros u orbes de plasma
 			if boss.pattern_step == 0:
-				for ang_deg in [45.0, 75.0, 105.0, 135.0]:
+				for ang_deg in [42.0, 72.0, 108.0, 138.0]:
 					var rad: float = deg_to_rad(ang_deg)
-					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rad), sin(rad)) * 165.0))
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rad), sin(rad)) * 170.0))
 			elif boss.pattern_step == 1:
-				for ox in [-24, 0, 24]:
+				for ox in [-26, 0, 26]:
 					var p: Vector2 = boss.pos + Vector2(ox, 16)
 					var ang: float = (player_pos - p).angle()
-					enemy_bullets.append(BulletData.new(p, Vector2(cos(ang), sin(ang)) * 190.0))
+					enemy_bullets.append(BulletData.new(p, Vector2(cos(ang), sin(ang)) * 195.0))
 			else:
 				for ang_off in [-0.42, 0.0, 0.42]:
 					var p_ang: float = PI * 0.5 + ang_off
-					enemy_bullets.append(BulletData.new(origin, Vector2(cos(p_ang), sin(p_ang)) * 135.0, 10.5))
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(p_ang), sin(p_ang)) * 140.0, 10.5))
 		3:
-			# Jefe 3 (Crion): Espiral, abanico o 3 láseres de cristal largos (con cooldown de 12s)
-			if boss.pattern_step == 2 and boss.special_cooldown <= 0.0 and not _is_boss_hyper_active():
-				boss.special_cooldown = 6.5
-				boss.special_lock_timer = 3.05
-				boss.hyper_warn_timer = 0.75
-				boss.fire_timer = 3.2
-				RetroAudio.play_boss_warning()
+			# Jefe 3 (Crion): Espiral criogénica, abanico + lanzas laterales o anillo congelado
+			if boss.pattern_step == 0:
+				_spawn_ring(origin, 10, elapsed_time * 1.8, 155.0)
 			elif boss.pattern_step == 1:
-				_spawn_ring(origin, 10, elapsed_time * 1.8, 160.0)
-			else:
-				_spawn_fan(origin, (player_pos - origin).angle(), 5, 0.16, 205.0)
-				for mx in [-38.0, -28.0, 28.0, 38.0]:
+				_spawn_fan(origin, (player_pos - origin).angle(), 5, 0.16, 195.0)
+				for mx in [-36.0, 36.0]:
 					var m_pos: Vector2 = boss.pos + Vector2(mx, 14.0)
 					var m_ang: float = (player_pos - m_pos).angle()
-					enemy_bullets.append(BulletData.new(m_pos, Vector2(cos(m_ang), sin(m_ang)) * 185.0, 5.8))
-		4:
-			# Jefe 4: Barrido en onda lateral + despliegue de escolta kamikaze
-			var sweep_ang: float = PI * 0.5 + sin(elapsed_time * 3.0) * 0.55
-			_spawn_fan(origin, sweep_ang, 5, 0.14, 160.0 * spd_mult)
-			if boss.pattern_step == 0 and enemies.size() < 3:
-				_spawn_enemy(EnemyType.KAMIKAZE, boss.pos + Vector2(randf_range(-26, 26), 24))
-		5:
-			# Jefe 5: Muro de energía con hueco móvil + anillo solar de 14 balas
-			if boss.pattern_step == 1:
-				_spawn_ring(origin, 14, elapsed_time * 0.9, 145.0 * spd_mult)
+					var dart3 := BulletData.new(m_pos, Vector2(cos(m_ang), sin(m_ang)) * 215.0, 5.2)
+					dart3.style = 1
+					enemy_bullets.append(dart3)
 			else:
-
+				var c_start: int = enemy_bullets.size()
+				_spawn_ring(origin, 8, elapsed_time * 0.9, 175.0)
+				for ci in range(c_start, enemy_bullets.size()):
+					enemy_bullets[ci].freeze_timer = 0.35
+		4:
+			# Jefe 4 (Vulkan): Barrido en onda de lava, bomba magma fragmentable o escolta kamikaze
+			if boss.pattern_step == 1:
+				enemy_bullets.append(BulletData.new(origin, Vector2(0.0, 145.0), 12.0, 0, 1.15))
+				_add_shake(0.28)
+			else:
+				var sweep_ang: float = PI * 0.5 + sin(elapsed_time * 3.0) * 0.55
+				_spawn_fan(origin, sweep_ang, 5, 0.15, 160.0 * spd_mult)
+				if boss.pattern_step == 0 and enemies.size() < 2:
+					_spawn_enemy(EnemyType.KAMIKAZE, boss.pos + Vector2(randf_range(-26, 26), 24))
+		5:
+			# Jefe 5 (Unit-09): Muro de energía con hueco móvil, anillo táctico o ráfaga predictiva
+			if boss.pattern_step == 0:
 				var gap_idx: int = randi() % 6
 				var span: float = (play_max.x - play_min.x) - 40.0
 				for k in range(6):
 					if k != gap_idx:
 						var bx: float = play_min.x + 20.0 + (float(k) / 5.0) * span
 						enemy_bullets.append(BulletData.new(Vector2(bx, boss.pos.y + 18), Vector2(0, 185.0)))
+			elif boss.pattern_step == 1:
+				_spawn_ring(origin, 12, elapsed_time * 0.9, 150.0 * spd_mult)
+			else:
+				for sx5 in [-32.0, 32.0]:
+					var p5: Vector2 = boss.pos + Vector2(sx5, 16.0)
+					var a5: float = _aim_toward_player(p5, 230.0, true)
+					var d5 := BulletData.new(p5, Vector2(cos(a5), sin(a5)) * 230.0, 5.0)
+					d5.style = 1
+					enemy_bullets.append(d5)
 		6:
-			# Jefe 6 (Drakor): Fuego cruzado pesado de cañones + abanico central + kamikaze
-			for cx in [-32.0, 32.0]:
-				var c_pos: Vector2 = boss.pos + Vector2(cx, 10.0)
-				_spawn_fan(c_pos, (player_pos - c_pos).angle(), 3, 0.20, 200.0)
-			if boss.pattern_step == 0 and enemies.size() < 2:
-				_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(play_min.x + 30.0, play_max.x - 30.0), play_min.y - 16.0))
-		7:
-			# Jefe 7 (Taron): Abanico solar apuntado + lluvias laterales ardientes
-			_spawn_fan(origin, (player_pos - origin).angle(), 4 if low_hp else 3, 0.18, 195.0)
-			if boss.pattern_step != 1:
-				for ang_s in [-0.52, -0.26, 0.26, 0.52]:
-					var rad7: float = PI * 0.5 + ang_s
-					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rad7), sin(rad7)) * 165.0))
-		8:
-			# Jefe 8 (Vylan): Anillo ácido + disparos desde pinzas + escolta del enjambre
+			# Jefe 6 (Drakor): Andanada de babor/estribor, salva en X rebotante o barrido corsario
 			if boss.pattern_step == 0:
-				_spawn_ring(origin, 10, elapsed_time * 1.4, 150.0 * spd_mult)
-				if enemies.size() < 3:
+				for cx in [-32.0, 32.0]:
+					var c_pos: Vector2 = boss.pos + Vector2(cx, 10.0)
+					_spawn_fan(c_pos, (player_pos - c_pos).angle(), 3, 0.20, 195.0)
+			elif boss.pattern_step == 1:
+				for ang_off in [-0.92, -0.52, -0.18, 0.18, 0.52, 0.92]:
+					var d_ang: float = PI * 0.5 + ang_off
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(d_ang), sin(d_ang)) * 195.0, 7.2, 3))
+			else:
+				_spawn_fan(origin, PI * 0.5 + (-0.35 if int(elapsed_time) % 2 == 0 else 0.35), 4, 0.16, 185.0)
+				if enemies.size() < 2:
+					_spawn_enemy(EnemyType.KAMIKAZE, Vector2(randf_range(play_min.x + 30.0, play_max.x - 30.0), play_min.y - 16.0))
+		7:
+			# Jefe 7 (Taron): Plumas solares apuntadas, lluvia incendiaria alar o doble bomba solar
+			if boss.pattern_step == 0:
+				_spawn_fan(origin, _aim_toward_player(origin, 200.0, true), 4 if low_hp else 3, 0.18, 195.0)
+			elif boss.pattern_step == 1:
+				for wx in [-38.0, -22.0, 22.0, 38.0]:
+					enemy_bullets.append(BulletData.new(boss.pos + Vector2(wx, 14.0), Vector2(wx * 1.4, 180.0), 5.8))
+			else:
+				for sx7 in [-26.0, 26.0]:
+					enemy_bullets.append(BulletData.new(boss.pos + Vector2(sx7, 20.0), Vector2(0.0, 150.0), 10.0, 0, 0.95))
+		8:
+			# Jefe 8 (Vylan): Anillo ácido ondulante, pinzas laterales o despliegue de enjambre
+			if boss.pattern_step == 0:
+				var v_start: int = enemy_bullets.size()
+				_spawn_ring(origin, 10, elapsed_time * 1.3, 148.0 * spd_mult)
+				for vi in range(v_start, enemy_bullets.size()):
+					enemy_bullets[vi].wave_amp = 46.0
+			elif boss.pattern_step == 1:
+				_spawn_fan(boss.pos + Vector2(-34, 14), _aim_toward_player(origin, 180.0, true), 3, 0.20, 175.0)
+				_spawn_fan(boss.pos + Vector2(34, 14), _aim_toward_player(origin, 180.0, true), 3, 0.20, 175.0)
+			else:
+				for ang_off in [-0.85, -0.42, 0.0, 0.42, 0.85]:
+					var v_ang: float = PI * 0.5 + ang_off
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(v_ang), sin(v_ang)) * 180.0, 6.5, 3))
+				if enemies.size() < 2:
 					_spawn_enemy(EnemyType.KAMIKAZE, boss.pos + Vector2(randf_range(-28, 28), 22))
-			else:
-				_spawn_fan(boss.pos + Vector2(-34, 14), (player_pos - origin).angle(), 3, 0.20, 175.0)
-				_spawn_fan(boss.pos + Vector2(34, 14), (player_pos - origin).angle(), 3, 0.20, 175.0)
 		9:
-			# Jefe 9 (Krysthal): Anillo cristalino de 12 balas + disparos de gemas laterales
-			if boss.pattern_step == 1:
+			# Jefe 9 (Krysthal): Anillo prismático contrarrotatorio, 4 gemas precisas o ráfaga diamante
+			if boss.pattern_step == 0:
 				_spawn_ring(origin, 12, -elapsed_time * 1.5, 155.0 * spd_mult)
-			else:
+			elif boss.pattern_step == 1:
 				for gx in [-42.0, -24.0, 24.0, 42.0]:
 					var g_pos: Vector2 = boss.pos + Vector2(gx, 12.0)
-					var g_ang: float = (player_pos - g_pos).angle()
-					enemy_bullets.append(BulletData.new(g_pos, Vector2(cos(g_ang), sin(g_ang)) * 195.0, 5.5))
+					var g_ang: float = _aim_toward_player(g_pos, 225.0, true)
+					var gd := BulletData.new(g_pos, Vector2(cos(g_ang), sin(g_ang)) * 225.0, 5.2)
+					gd.style = 1
+					enemy_bullets.append(gd)
+			else:
+				for ang_k in [-0.36, -0.12, 0.12, 0.36]:
+					var rk: float = _aim_toward_player(origin, 195.0, false) + ang_k
+					enemy_bullets.append(BulletData.new(origin, Vector2(cos(rk), sin(rk)) * 195.0, 6.0, 1))
 		10:
-			# Jefe 10 (Zoltar): Dificultad psíquica (abanicos dobles + anillo de 8)
-			boss.fire_timer = (0.85 if low_hp else 1.12) * _get_diff_fire_cd_mult()
-			_spawn_fan(boss.pos + Vector2(-28, 16), PI * 0.44, 2, 0.22, 165.0)
-			_spawn_fan(boss.pos + Vector2(28, 16), PI * 0.56, 2, 0.22, 165.0)
+			# Jefe 10 (Zoltar): Abanicos asimétricos, orbes psíquicos congelados o anillo inverso
+			boss.fire_timer = (0.85 if low_hp else 1.10) * _get_diff_fire_cd_mult()
 			if boss.pattern_step == 0:
-				_spawn_ring(origin, 8, -elapsed_time * 1.3, 135.0)
+				_spawn_fan(boss.pos + Vector2(-28, 16), PI * 0.44, 3, 0.20, 165.0)
+				_spawn_fan(boss.pos + Vector2(28, 16), PI * 0.56, 3, 0.20, 165.0)
+			elif boss.pattern_step == 1:
+				var z_start: int = enemy_bullets.size()
+				_spawn_fan(origin, _aim_toward_player(origin, 185.0, true), 5, 0.24, 185.0)
+				for zi in range(z_start, enemy_bullets.size()):
+					enemy_bullets[zi].freeze_timer = 0.36
+			else:
+				_spawn_ring(origin, 9, -elapsed_time * 1.4, 140.0)
 		_:
-			# Jefe Final 11 (Omega Eclipse): Disparos simples reducidos + ráfagas de 10 balas por lado
+			# Jefe Final 11 (Omega Eclipse): INTACTO — Disparos simples reducidos + ráfagas de 10 balas por lado
 			boss.fire_timer = (0.90 if low_hp else 1.20) * _get_diff_fire_cd_mult()
 			if boss.pattern_step == 0:
 				_spawn_ring(origin, 10, elapsed_time * 2.0, 135.0 * spd_mult)
@@ -2174,91 +2142,135 @@ func _update_player_bullets(delta: float) -> void:
 		if b.pos.y < min_y or b.pos.y > max_y or b.pos.x < min_x or b.pos.x > max_x:
 			_swap_remove(player_bullets, i)
 
+func _aim_toward_player(origin: Vector2, bullet_spd: float, use_lead: bool) -> float:
+	if not use_lead or player_vel.length_squared() < 25.0:
+		return (player_pos - origin).angle()
+	var dist: float = origin.distance_to(player_pos)
+	var t_flight: float = clampf(dist / maxf(120.0, bullet_spd), 0.0, 0.55)
+	var predicted: Vector2 = player_pos + player_vel * (t_flight * 0.55)
+	predicted.x = clampf(predicted.x, play_min.x + 14.0, play_max.x - 14.0)
+	predicted.y = clampf(predicted.y, play_min.y + 40.0, play_max.y - 18.0)
+	return (predicted - origin).angle()
+
 func _update_enemies(delta: float) -> void:
 	for i in range(enemies.size() - 1, -1, -1):
 		var e: EnemyData = enemies[i]
 		e.flash = maxf(0.0, e.flash - delta * 8.0)
+		var rage_spd: float = 1.0
+		if e.enraged_timer > 0.0:
+			e.enraged_timer = maxf(0.0, e.enraged_timer - delta)
+			rage_spd = 1.32
 
 		match e.type:
 			EnemyType.PAWN:
-				# Avance táctico en zigzag suave propio del soldado mecha
-				e.pos.y += e.speed * delta
-				e.pos.x += sin(elapsed_time * 3.2 + e.phase) * 32.0 * delta
+				# Avance táctico; en niveles con AI_FEINT_SHIFT cambia de carril antes de disparar
+				e.pos.y += e.speed * rage_spd * delta
+				if (e.ai_flags & LevelTactics.AI_FEINT_SHIFT) != 0 and e.target_x > 0.0 and e.pos.y > play_min.y + 72.0:
+					e.pos.x = move_toward(e.pos.x, e.target_x, 145.0 * delta)
+					if absf(e.pos.x - e.target_x) < 4.0:
+						e.feint_done = true
+				else:
+					var sway_freq: float = 3.2 + float(current_level - 1) * 0.12
+					var sway_amp: float = 32.0 + float(current_level - 1) * 2.5
+					e.pos.x += sin(elapsed_time * sway_freq + e.phase) * sway_amp * delta
 				e.pos.x = clampf(e.pos.x, play_min.x + 16.0, play_max.x - 16.0)
 			EnemyType.SQUAD:
 				if e.from_side != 0:
-					e.pos += e.vel * delta
+					e.pos += e.vel * rage_spd * delta
 				else:
-
-					e.pos.y += e.speed * delta
-					e.pos.x += sin(elapsed_time * 3.0 + e.phase) * 35.0 * delta
+					e.pos.y += e.speed * rage_spd * delta
+					e.pos.x += sin(elapsed_time * 3.2 + e.phase) * (35.0 + float(current_level - 1) * 3.0) * delta
 					e.pos.x = clampf(e.pos.x, play_min.x + 16.0, play_max.x - 16.0)
 			EnemyType.KAMIKAZE:
 				if e.state == 0:
 					if e.from_side != 0:
-						e.pos.x += float(-e.from_side) * e.speed * delta
+						e.pos.x += float(-e.from_side) * e.speed * rage_spd * delta
 						var enter_x: float = play_min.x + 55.0 if e.from_side == -1 else play_max.x - 55.0
 						if (e.from_side == -1 and e.pos.x >= enter_x) or (e.from_side == 1 and e.pos.x <= enter_x):
-							e.state = 1
-							e.vel = (player_pos - e.pos).normalized() * (225.0 + float(current_level - 1) * 12.0)
-							_fire_enemy_pattern(e)
+							if (e.ai_flags & LevelTactics.AI_KAMIKAZE_FEINT) != 0 and not e.feint_done:
+								e.feint_done = true
+								e.state = 2
+								e.state_timer = 0.28
+							else:
+								e.state = 1
+								var k_ang: float = _aim_toward_player(e.pos, 235.0, (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0)
+								e.vel = Vector2(cos(k_ang), sin(k_ang)) * (225.0 + float(current_level - 1) * 10.0)
+								_fire_enemy_pattern(e)
 					else:
-
-						e.pos.y += e.speed * delta
+						e.pos.y += e.speed * rage_spd * delta
 						if e.pos.y >= play_min.y + 85.0:
-							e.state = 1
-							e.vel = (player_pos - e.pos).normalized() * (220.0 + float(current_level - 1) * 12.0)
-							_fire_enemy_pattern(e)
+							if (e.ai_flags & LevelTactics.AI_KAMIKAZE_FEINT) != 0 and not e.feint_done:
+								e.feint_done = true
+								e.state = 2
+								e.state_timer = 0.28
+							else:
+								e.state = 1
+								var k_ang2: float = _aim_toward_player(e.pos, 230.0, (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0)
+								e.vel = Vector2(cos(k_ang2), sin(k_ang2)) * (220.0 + float(current_level - 1) * 10.0)
+								_fire_enemy_pattern(e)
+				elif e.state == 2:
+					# Finta telegrafiada: frena y apunta al jugador antes de lanzarse
+					e.state_timer -= delta
+					if e.state_timer <= 0.0:
+						e.state = 1
+						var k_ang3: float = _aim_toward_player(e.pos, 240.0, (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0)
+						e.vel = Vector2(cos(k_ang3), sin(k_ang3)) * (235.0 + float(current_level - 1) * 10.0)
+						_fire_enemy_pattern(e)
 				else:
-
-					e.pos += e.vel * delta
+					e.pos += e.vel * rage_spd * delta
 			EnemyType.FORTRESS:
 				var hold_y: float = play_min.y + 92.0
 				if e.pos.y < hold_y:
 					e.pos.y = move_toward(e.pos.y, hold_y, e.speed * delta)
 				else:
-
-					e.pos.x += sin(elapsed_time * 0.8 + e.phase) * 18.0 * delta
+					e.pos.x += sin(elapsed_time * 0.9 + e.phase) * 22.0 * delta
 					e.pos.x = clampf(e.pos.x, play_min.x + 34.0, play_max.x - 34.0)
 			EnemyType.DASHER:
 				if e.from_side != 0:
 					var mid_x: float = (play_min.x + play_max.x) * 0.5
 					if e.state == 0:
-						e.pos.x += float(-e.from_side) * e.speed * delta
+						e.pos.x += float(-e.from_side) * e.speed * rage_spd * delta
 						if (e.from_side == -1 and e.pos.x >= mid_x) or (e.from_side == 1 and e.pos.x <= mid_x):
 							e.state = 1
-							e.state_timer = 0.4
+							e.state_timer = 0.36
 							_fire_enemy_pattern(e)
 					elif e.state == 1:
 						e.state_timer -= delta
 						if e.state_timer <= 0.0:
-							e.state = 2
+							if (e.ai_flags & LevelTactics.AI_DOUBLE_DASH) != 0 and e.dash_passes == 0:
+								e.dash_passes = 1
+								e.from_side = -e.from_side
+								e.pos.y = clampf(e.pos.y + 42.0, play_min.y + 70.0, play_max.y - 160.0)
+								e.state = 0
+							else:
+								e.state = 2
 					else:
-
 						e.pos.x += float(-e.from_side) * e.speed * 1.15 * delta
 				else:
-
-					var dash_y: float = play_min.y + 210.0
+					var dash_y: float = play_min.y + 205.0
 					if e.state == 0:
-						e.pos.y += e.speed * delta
+						e.pos.y += e.speed * rage_spd * delta
 						if e.pos.y >= dash_y:
 							e.state = 1
-							e.state_timer = 0.45
+							e.state_timer = 0.40
 							_fire_enemy_pattern(e)
 					elif e.state == 1:
 						e.state_timer -= delta
 						if e.state_timer <= 0.0:
 							e.state = 2
 					else:
-
 						e.pos.y -= e.speed * 1.1 * delta
+						if (e.ai_flags & LevelTactics.AI_DOUBLE_DASH) != 0 and e.dash_passes == 0 and e.pos.y <= play_min.y + 68.0:
+							e.dash_passes = 1
+							e.pos.x = clampf(player_pos.x + randf_range(-28.0, 28.0), play_min.x + 28.0, play_max.x - 28.0)
+							e.state = 0
 			EnemyType.SNIPER:
 				var top_y: float = play_min.y + 62.0
 				if e.pos.y < top_y:
 					e.pos.y = move_toward(e.pos.y, top_y, e.speed * delta)
 				else:
-
-					e.pos.x += cos(elapsed_time * 1.6 + e.phase) * 75.0 * delta
+					var strafe_spd: float = 82.0 if (e.ai_flags & LevelTactics.AI_FEINT_SHIFT) != 0 else 68.0
+					e.pos.x += cos(elapsed_time * 1.65 + e.phase) * strafe_spd * delta
 					e.pos.x = clampf(e.pos.x, play_min.x + 26.0, play_max.x - 26.0)
 
 		if e.type != EnemyType.KAMIKAZE and e.type != EnemyType.DASHER:
@@ -2267,36 +2279,39 @@ func _update_enemies(delta: float) -> void:
 				e.fire_timer = e.fire_cd
 				_fire_enemy_pattern(e)
 
-		# Desde el nivel 4, todos los enemigos tienen ataque especial (FORTRESS en todos los niveles)
-		if current_level >= 4 or e.type == EnemyType.FORTRESS:
-			if e.type == EnemyType.SNIPER:
-				if e.hyper_beam_timer > 0.0:
-					e.hyper_beam_timer = maxf(0.0, e.hyper_beam_timer - delta)
-					e.state_timer -= delta
-					if e.state_timer <= 0.0:
-						e.state_timer = 0.10
-						var s_origin: Vector2 = e.pos + Vector2(0.0, 10.0)
-						var s_dir: Vector2 = (player_pos - s_origin).normalized()
-						var s_spd: float = 240.0 * (1.0 + float(current_level - 1) * 0.08)
-						var dart := BulletData.new(s_origin, s_dir * s_spd, 4.5)
-						dart.style = 1
-						enemy_bullets.append(dart)
-						RetroAudio.play_enemy_shot()
-				elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
-					e.hyper_cd -= delta
-					if e.hyper_cd <= 0.0:
-						e.hyper_beam_timer = 1.0
-						e.state_timer = 0.0
-						e.hyper_cd = randf_range(3.2, 4.8)
-			elif e.hyper_beam_timer > 0.0:
+		# Ataques especiales selectivos según rol y táctica del nivel (sin spam genérico de láseres)
+		var can_sniper_dart: bool = e.type == EnemyType.SNIPER and (e.ai_flags & LevelTactics.AI_SNIPER_DART_BURST) != 0
+		var can_beam: bool = e.type == EnemyType.FORTRESS or (e.type == EnemyType.SNIPER and (e.ai_flags & LevelTactics.AI_PRISM_LASER) != 0)
+		if can_sniper_dart and not can_beam:
+			if e.hyper_beam_timer > 0.0:
 				e.hyper_beam_timer = maxf(0.0, e.hyper_beam_timer - delta)
-				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > e.pos.y + 6.0 and absf(player_pos.x - e.pos.x) <= 8.0:
+				e.state_timer -= delta
+				if e.state_timer <= 0.0:
+					e.state_timer = 0.14
+					var s_origin: Vector2 = e.pos + Vector2(0.0, 10.0)
+					var s_spd: float = 245.0 * (1.0 + float(current_level - 1) * 0.06)
+					var s_ang: float = _aim_toward_player(s_origin, s_spd, (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0)
+					var dart := BulletData.new(s_origin, Vector2(cos(s_ang), sin(s_ang)) * s_spd, 4.5)
+					dart.style = 1
+					enemy_bullets.append(dart)
+					RetroAudio.play_enemy_shot()
+			elif e.pos.y > play_min.y + 16.0 and e.pos.y < play_max.y - 140.0:
+				e.hyper_cd -= delta
+				if e.hyper_cd <= 0.0:
+					e.hyper_beam_timer = 0.65
+					e.state_timer = 0.0
+					e.hyper_cd = randf_range(3.6, 5.2)
+		elif can_beam:
+			var beam_hw: float = 8.0 if e.type == EnemyType.FORTRESS else 6.0
+			if e.hyper_beam_timer > 0.0:
+				e.hyper_beam_timer = maxf(0.0, e.hyper_beam_timer - delta)
+				if invuln_timer <= 0.0 and shield_timer <= 0.0 and hyper_active_timer <= 0.0 and player_pos.y > e.pos.y + 6.0 and absf(player_pos.x - e.pos.x) <= beam_hw:
 					_damage_player()
 			elif e.hyper_warn_timer > 0.0:
 				e.hyper_warn_timer -= delta
 				if e.hyper_warn_timer <= 0.0:
 					e.hyper_warn_timer = 0.0
-					e.hyper_beam_timer = 3.0 if e.type == EnemyType.FORTRESS else 1.1
+					e.hyper_beam_timer = 2.6 if e.type == EnemyType.FORTRESS else 1.05
 					if e.type == EnemyType.FORTRESS:
 						RetroAudio.play_fortress_laser()
 					else:
@@ -2305,7 +2320,7 @@ func _update_enemies(delta: float) -> void:
 				e.hyper_cd -= delta
 				if e.hyper_cd <= 0.0:
 					e.hyper_warn_timer = 0.9
-					e.hyper_cd = randf_range(5.5, 8.5)
+					e.hyper_cd = randf_range(5.5, 8.2)
 
 		var hit_radius: float = _enemy_shot_radius(e.type)
 		var destroyed: bool = false
@@ -2345,29 +2360,50 @@ func _enemy_shot_radius(etype: EnemyType) -> float:
 
 func _fire_enemy_pattern(e: EnemyData) -> void:
 	var origin: Vector2 = e.pos + Vector2(0, 8.0)
-	var spd_mult: float = 1.0 + float(current_level - 1) * 0.08
+	var spd_mult: float = 1.0 + float(current_level - 1) * 0.065
+	var use_lead: bool = (e.ai_flags & LevelTactics.AI_LEAD_AIM) != 0
+	var b_bounces: int = 1 if (e.ai_flags & LevelTactics.AI_BOUNCE_SHOTS) != 0 else 0
+	var b_wave: float = 52.0 if (e.ai_flags & LevelTactics.AI_WAVE_BULLETS) != 0 else 0.0
+	var b_freeze: float = 0.28 if (e.ai_flags & LevelTactics.AI_FREEZE_BULLETS) != 0 else 0.0
+	var start_idx: int = enemy_bullets.size()
+
 	match e.type:
 		EnemyType.PAWN:
-			# Doble disparo vertical paralelo
-			enemy_bullets.append(BulletData.new(origin + Vector2(-6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
-			enemy_bullets.append(BulletData.new(origin + Vector2(6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
+			if current_level >= 9:
+				# Pares convergentes precisos
+				var p_ang: float = _aim_toward_player(origin, 185.0 * spd_mult, use_lead)
+				enemy_bullets.append(BulletData.new(origin + Vector2(-6.0, 0.0), Vector2(cos(p_ang - 0.12), sin(p_ang - 0.12)) * 180.0 * spd_mult))
+				enemy_bullets.append(BulletData.new(origin + Vector2(6.0, 0.0), Vector2(cos(p_ang + 0.12), sin(p_ang + 0.12)) * 180.0 * spd_mult))
+			else:
+				enemy_bullets.append(BulletData.new(origin + Vector2(-6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
+				enemy_bullets.append(BulletData.new(origin + Vector2(6.0, 0.0), Vector2(0.0, 170.0 * spd_mult)))
 		EnemyType.SQUAD:
-			# Formación de escuadrón que apunta al jugador para derribarlo
-			_spawn_fan(origin, (player_pos - origin).angle(), 2, 0.24, 175.0 * spd_mult)
+			var sq_ang: float = _aim_toward_player(origin, 175.0 * spd_mult, use_lead)
+			_spawn_fan(origin, sq_ang, 2, 0.24, 175.0 * spd_mult)
 		EnemyType.KAMIKAZE:
-			# Descarga en abanico de 3 balas al lanzarse en picada
-			_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.32, 160.0 * spd_mult)
+			var km_ang: float = _aim_toward_player(origin, 165.0 * spd_mult, use_lead)
+			_spawn_fan(origin, km_ang, 3, 0.30, 160.0 * spd_mult)
 		EnemyType.FORTRESS:
-			# Abanico pesado de 5 proyectiles
-			_spawn_fan(origin, (player_pos - origin).angle(), 5, 0.2, 145.0 * spd_mult)
+			var ft_ang: float = _aim_toward_player(origin, 150.0 * spd_mult, use_lead)
+			_spawn_fan(origin, ft_ang, 5, 0.20, 145.0 * spd_mult)
 		EnemyType.DASHER:
-			# Ráfaga rápida de 3 proyectiles en abanico
-			_spawn_fan(origin, (player_pos - origin).angle(), 3, 0.22, 175.0 * spd_mult)
+			var ds_ang: float = _aim_toward_player(origin, 180.0 * spd_mult, use_lead)
+			_spawn_fan(origin, ds_ang, 3, 0.22, 175.0 * spd_mult)
 		EnemyType.SNIPER:
-			# Doble disparo francotirador de alta velocidad
-			var dir: Vector2 = (player_pos - origin).normalized()
-			enemy_bullets.append(BulletData.new(origin, dir * 250.0 * spd_mult, 4.8))
-			enemy_bullets.append(BulletData.new(origin, dir * 210.0 * spd_mult, 4.2))
+			var sn_ang: float = _aim_toward_player(origin, 250.0 * spd_mult, use_lead)
+			var sn_dir := Vector2(cos(sn_ang), sin(sn_ang))
+			enemy_bullets.append(BulletData.new(origin, sn_dir * 250.0 * spd_mult, 4.8))
+			enemy_bullets.append(BulletData.new(origin, sn_dir * 210.0 * spd_mult, 4.2))
+
+	# Aplicar modificadores tácticos del nivel a los proyectiles recién creados
+	for bi in range(start_idx, enemy_bullets.size()):
+		var nb: BulletData = enemy_bullets[bi]
+		if b_bounces > 0 and (e.type == EnemyType.SQUAD or e.type == EnemyType.FORTRESS or e.type == EnemyType.DASHER):
+			nb.bounces_left = b_bounces
+		if b_wave > 0.0 and e.type != EnemyType.SNIPER:
+			nb.wave_amp = b_wave
+		if b_freeze > 0.0 and (e.type == EnemyType.PAWN or e.type == EnemyType.SQUAD):
+			nb.freeze_timer = b_freeze
 
 func _destroy_enemy(idx: int) -> void:
 	var e: EnemyData = enemies[idx]
@@ -2380,8 +2416,15 @@ func _destroy_enemy(idx: int) -> void:
 		pts = 250
 		drop_chance = 0.34
 
-	add_score(fx.kill(e.pos, pts, LEVEL_COLORS[current_level - 1]))
-	_spawn_explosion(e.pos, LEVEL_COLORS[current_level - 1], 10)
+	# Rabia de colmena (Nivel 8 Vylan): al destruir una Fortress, sus aliados cercanos aceleran brevemente
+	if e.type == EnemyType.FORTRESS and (e.ai_flags & LevelTactics.AI_SWARM_ENRAGED) != 0:
+		for ally in enemies:
+			if ally != e:
+				ally.enraged_timer = 2.6
+
+	var e_pal: Dictionary = _get_boss_palette(current_level)
+	add_score(fx.kill(e.pos, pts, e_pal["primary"]))
+	_spawn_explosion(e.pos, e_pal["primary"], 10)
 	RetroAudio.play_explosion()
 	Haptics.pulse_light()
 	_add_shake(0.32 if e.type == EnemyType.FORTRESS else 0.14)
@@ -3013,91 +3056,33 @@ func _on_playfield_draw() -> void:
 	if bomb_flash_timer > 0.0:
 		playfield.draw_rect(area_rect, Color(COL_VANILLA.r, COL_VANILLA.g, COL_VANILLA.b, bomb_flash_timer))
 
-	if boss != null and boss.level == 3:
-		var origin3: Vector2 = boss.pos + Vector2(0, 18.0)
-		var c_pal: Dictionary = _get_boss_palette(3)
-		var c_prim: Color = c_pal["primary"]
-		var c_comp: Color = c_pal["complement"]
-		var spread3: float = _get_boss3_beam_spread()
-		for i3 in range(3):
-			var ang3: float = PI * 0.5 + (float(i3) - 1.0) * spread3
-			var dir3 := Vector2(cos(ang3), sin(ang3))
-			# El rayo llega siempre hasta abajo de la pantalla sin cortarse
-			var bottom_len3: float = (play_max.y - origin3.y) / maxf(0.2, dir3.y)
-			var len3: float = bottom_len3 + 28.0
-			if boss.hyper_warn_timer > 0.0:
-				LaserFx.warning(playfield, origin3, dir3, len3, 11.0, c_prim, 1.0 - boss.hyper_warn_timer / 0.75, elapsed_time)
-			elif boss.hyper_beam_timer > 0.0:
-				LaserFx.beam(playfield, origin3, dir3, len3, 11.0, c_prim, c_pal["secondary"], 2.2 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time, i3 * 40)
-				var imp3: Vector2 = origin3 + dir3 * bottom_len3
-				if imp3.x >= play_min.x and imp3.x <= play_max.x:
-					LaserFx.impact(playfield, imp3, 11.0, c_prim, elapsed_time)
-
-	if boss != null and boss.level == 4 and (boss.hyper_warn_timer > 0.0 or boss.hyper_beam_timer > 0.0):
-		var b4_info: Dictionary = _get_boss4_beam_info()
-		var origin4: Vector2 = b4_info["origin"]
-		var dir4: Vector2 = b4_info["dir"]
-		var target4: Vector2 = b4_info["target"]
-		var p4: Dictionary = _get_boss_palette(4)
-		var c4_prim: Color = p4["primary"]
-		var c4_sec: Color = p4["secondary"]
-		var c4_comp: Color = p4["complement"]
-		var len4: float = (play_max.y - origin4.y) / maxf(0.2, dir4.y) + 24.0
-		if boss.hyper_warn_timer > 0.0:
-			LaserFx.warning(playfield, origin4, dir4, len4, BOSS4_BEAM_HALF_WIDTH, c4_comp, 1.0 - boss.hyper_warn_timer / BOSS4_WARN_DURATION, elapsed_time)
-		elif boss.hyper_beam_timer > 0.0:
-			LaserFx.beam(playfield, origin4, dir4, len4, BOSS4_BEAM_HALF_WIDTH, c4_prim, c4_sec, BOSS4_BEAM_DURATION - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time, 44)
-			LaserFx.impact(playfield, target4, BOSS4_BEAM_HALF_WIDTH, c4_prim, elapsed_time)
-
-	if boss != null and boss.level == 5:
-		var by5: float = boss.pos.y + 8.0
-		var bh5: float = play_max.y - by5
-		var p5: Dictionary = _get_boss_palette(5)
-		var c5_prim: Color = p5["primary"]
-		var c5_sec: Color = p5["secondary"]
-		var c5_comp: Color = p5["complement"]
-		for sx5 in [-36.0, 36.0]:
-			var o5 := Vector2(boss.pos.x + sx5, by5)
-			if boss.hyper_warn_timer > 0.0:
-				LaserFx.warning(playfield, o5, Vector2.DOWN, bh5, 15.0, c5_comp, 1.0 - boss.hyper_warn_timer / 0.85, elapsed_time)
-			elif boss.hyper_beam_timer > 0.0:
-				LaserFx.beam(playfield, o5, Vector2.DOWN, bh5, 15.0, c5_prim, c5_sec, 1.8 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time, int(sx5))
-				LaserFx.impact(playfield, Vector2(o5.x, play_max.y), 15.0, c5_prim, elapsed_time)
-
-	if boss != null and boss.level == 10:
-		var origin6: Vector2 = boss.pos + Vector2(0, 16.0)
-		var dir6: Vector2 = (boss.target_pos - origin6).normalized()
-		if dir6.length_squared() < 0.01:
-			dir6 = Vector2.DOWN
-		var p6: Dictionary = _get_boss_palette(10)
-		var c6_prim: Color = p6["primary"]
-		var c6_sec: Color = p6["secondary"]
-		var len6: float = 650.0
-		if dir6.y > 0.05:
-			len6 = (play_max.y - origin6.y) / dir6.y
-		if absf(dir6.x) > 0.01:
-			var wall6: float = play_max.x if dir6.x > 0.0 else play_min.x
-			len6 = minf(len6, (wall6 - origin6.x) / dir6.x)
-		if boss.hyper_warn_timer > 0.0:
-			LaserFx.warning(playfield, origin6, dir6, len6, 12.0, c6_prim, 1.0 - boss.hyper_warn_timer / 0.75, elapsed_time)
-		elif boss.hyper_beam_timer > 0.0:
-			LaserFx.beam(playfield, origin6, dir6, len6, 12.0, c6_prim, c6_sec, 0.75 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time)
-			LaserFx.impact(playfield, origin6 + dir6 * len6, 8.0, c6_prim, elapsed_time)
-
-	if boss != null and boss.level == 9:
-		var by9: float = boss.pos.y + 12.0
-		var bh9: float = play_max.y - by9
-		var p9: Dictionary = _get_boss_palette(9)
-		var c9_prim: Color = p9["primary"]
-		var c9_sec: Color = p9["secondary"]
-		var c9_comp: Color = p9["complement"]
-		for sx9 in [-26.0, 26.0]:
-			var o9 := Vector2(boss.pos.x + sx9, by9)
-			if boss.hyper_warn_timer > 0.0:
-				LaserFx.warning(playfield, o9, Vector2.DOWN, bh9, 11.0, c9_comp, 1.0 - boss.hyper_warn_timer / 0.8, elapsed_time)
-			elif boss.hyper_beam_timer > 0.0:
-				LaserFx.beam(playfield, o9, Vector2.DOWN, bh9, 11.0, c9_prim, c9_sec, 1.6 - boss.hyper_beam_timer, boss.hyper_beam_timer, elapsed_time, int(sx9))
-				LaserFx.impact(playfield, Vector2(o9.x, play_max.y), 11.0, c9_prim, elapsed_time)
+	# Renderizado unificado de Hyper-Rayos personalizados para Jefes 1 al 10 (con paleta del jefe)
+	if boss != null and boss.level < MAX_LEVELS and (boss.hyper_warn_timer > 0.0 or boss.hyper_beam_timer > 0.0):
+		var bp_draw: Dictionary = _get_boss_palette(boss.level)
+		var c_prim: Color = bp_draw["primary"]
+		var c_sec: Color = bp_draw["secondary"]
+		var is_warn: bool = boss.hyper_warn_timer > 0.0
+		var elapsed_b: float = 0.0 if is_warn else maxf(0.0, boss.hyper_total_beam - boss.hyper_beam_timer)
+		var segs_draw: Array[Dictionary] = BossProfiles.compute_hyper_segments(
+			boss.level, boss.pos, boss.target_pos, play_min, play_max,
+			elapsed_b, boss.hyper_total_beam, boss.sweep_dir, boss.phase2_triggered, is_warn
+		)
+		var warn_prog: float = clampf(1.0 - boss.hyper_warn_timer / maxf(0.01, boss.hyper_total_warn), 0.0, 1.0)
+		for seg in segs_draw:
+			var s_orig: Vector2 = seg["origin"] as Vector2
+			var s_dir: Vector2 = seg["dir"] as Vector2
+			var s_len: float = float(seg["length"])
+			var s_hw: float = float(seg["hw"])
+			var s_col: Color = c_sec if bool(seg["use_secondary"]) else c_prim
+			var s_edge: Color = c_prim if bool(seg["use_secondary"]) else c_sec
+			if is_warn:
+				LaserFx.warning(playfield, s_orig, s_dir, s_len, s_hw, s_col, warn_prog, elapsed_time)
+			else:
+				LaserFx.beam(playfield, s_orig, s_dir, s_len, s_hw, s_col, s_edge, elapsed_b, boss.hyper_beam_timer, elapsed_time, int(seg["seed_id"]))
+				if bool(seg["has_impact"]):
+					var imp_p: Vector2 = seg["impact"] as Vector2
+					if imp_p.x >= play_min.x - 4.0 and imp_p.x <= play_max.x + 4.0:
+						LaserFx.impact(playfield, imp_p, s_hw, s_col, elapsed_time)
 
 	if boss != null and boss.level == MAX_LEVELS:
 		var hb_pal: Dictionary = _get_boss_palette(MAX_LEVELS)
@@ -3207,7 +3192,7 @@ func _on_playfield_draw() -> void:
 	var col_glow := Color(eb_sec.r, eb_sec.g, eb_sec.b, 0.28)
 	for b in enemy_bullets:
 		if b.style == 1:
-			LaserFx.bolt(playfield, b.pos, b.vel, COL_STRAWBERRY, COL_APRICOT, elapsed_time, int(b.get_instance_id() % 997))
+			LaserFx.bolt(playfield, b.pos, b.vel, eb_prim, eb_sec, elapsed_time, int(b.get_instance_id() % 997))
 			continue
 		var tail_dir: Vector2 = -b.vel.normalized() if b.vel.length_squared() > 1.0 else Vector2.UP
 		playfield.draw_line(b.pos, b.pos + tail_dir * 8.0, col_tail, b.radius * 1.4)
@@ -3569,19 +3554,22 @@ func _draw_enemy(e: EnemyData, _lvl_col: Color) -> void:
 	if rotated_180:
 		playfield.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Aviso y hyper-rayo enemigo (en coordenadas de mundo, igual que la colisión)
+	# Aviso y hyper-rayo enemigo con la paleta del jefe del nivel
 	var muzzle_pos: Vector2 = e.pos.round() + Vector2(0.0, 10.0)
-	if e.type == EnemyType.SNIPER:
+	var beam_prim: Color = b_pal["primary"]
+	var beam_sec: Color = b_pal["secondary"]
+	if e.type == EnemyType.SNIPER and (e.ai_flags & LevelTactics.AI_PRISM_LASER) == 0:
 		if e.hyper_beam_timer > 0.0:
-			LaserFx.muzzle(playfield, muzzle_pos, COL_STRAWBERRY, elapsed_time)
+			LaserFx.muzzle(playfield, muzzle_pos, beam_prim, elapsed_time)
 		return
 	var beam_len: float = play_max.y - muzzle_pos.y
+	var e_hw: float = 8.0 if e.type == EnemyType.FORTRESS else 6.0
 	if e.hyper_warn_timer > 0.0:
-		LaserFx.warning(playfield, muzzle_pos, Vector2.DOWN, beam_len, 8.0, COL_STRAWBERRY, 1.0 - e.hyper_warn_timer / 0.9, elapsed_time)
+		LaserFx.warning(playfield, muzzle_pos, Vector2.DOWN, beam_len, e_hw, beam_prim, 1.0 - e.hyper_warn_timer / 0.9, elapsed_time)
 	elif e.hyper_beam_timer > 0.0:
-		var dur: float = 3.0 if e.type == EnemyType.FORTRESS else 1.1
-		LaserFx.beam(playfield, muzzle_pos, Vector2.DOWN, beam_len, 8.0, COL_STRAWBERRY, COL_APRICOT, dur - e.hyper_beam_timer, e.hyper_beam_timer, elapsed_time, int(e.phase * 100.0))
-		LaserFx.impact(playfield, Vector2(muzzle_pos.x, play_max.y), 8.0, COL_STRAWBERRY, elapsed_time)
+		var dur: float = 2.6 if e.type == EnemyType.FORTRESS else 1.05
+		LaserFx.beam(playfield, muzzle_pos, Vector2.DOWN, beam_len, e_hw, beam_prim, beam_sec, dur - e.hyper_beam_timer, e.hyper_beam_timer, elapsed_time, int(e.phase * 100.0))
+		LaserFx.impact(playfield, Vector2(muzzle_pos.x, play_max.y), e_hw, beam_prim, elapsed_time)
 
 func _spawn_meteor() -> void:
 	var x_min: float = play_min.x + 32.0
@@ -3866,7 +3854,7 @@ func _init_victory_overlay() -> void:
 	_victory_dimmer = ColorRect.new()
 	_victory_dimmer.name = "VictoryDimmer"
 	_victory_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_victory_dimmer.color = BOSS_BG_COLORS[MAX_LEVELS - 1]
+	_victory_dimmer.color = Color("#05042f")
 	_victory_dimmer.visible = false
 	_victory_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	hud_root.add_child(_victory_dimmer)
