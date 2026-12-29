@@ -529,6 +529,7 @@ var _story_title_label: Label = null
 var _story_text_label: Label = null
 var _story_continue_btn: Button = null
 var boss_death_timer: float = 0.0
+var _end_screen_won: bool = false
 var is_victory_flyout: bool = false
 var flyout_timer: float = 0.0
 var flyout_speed: float = 60.0
@@ -817,6 +818,7 @@ func _reset_state() -> void:
 	death_slowmo_timer = 0.0
 	is_boss_dying = false
 	boss_death_timer = 0.0
+	_end_screen_won = false
 	is_victory_flyout = false
 	flyout_timer = 0.0
 	is_galaxy_map = false
@@ -2609,9 +2611,8 @@ func _save_current_score() -> void:
 		SaveManager.update_high_score("astro_burst", current_score)
 
 func _show_end_screen(won: bool) -> void:
+	_end_screen_won = won
 	on_game_end(won)
-	if won:
-		minigame_completed.emit(won, current_score)
 
 func on_game_end(won: bool) -> void:
 	if not won:
@@ -2780,7 +2781,11 @@ func _on_exit_pressed() -> void:
 	RetroAudio.play_ui_click()
 	RetroAudio.set_music_ducking(false)
 	_save_current_score()
-	request_exit()
+	if gameover_dimmer.visible and _end_screen_won:
+		is_active = false
+		minigame_completed.emit(true, current_score)
+	else:
+		request_exit()
 
 func _on_playfield_draw() -> void:
 	var area_rect: Rect2 = Rect2(play_min, play_max - play_min)
